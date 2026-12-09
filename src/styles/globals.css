@@ -1,0 +1,436 @@
+/*
+ * Toujours design tokens — "The Art of Us", Romantic Editorial Minimalism.
+ * Source of truth for colour, type, space, layout, shape and motion.
+ * Rationale and usage rules: docs/DESIGN_DIRECTION.md, docs/DESIGN_SYSTEM.md
+ *
+ * Layers:
+ *   1. Brand palette (`--tj-*` raw values) per theme: light (default) and dark.
+ *   2. Tailwind theme (`@theme inline`) exposes semantic utilities:
+ *      bg-paper, text-ink, text-brand, bg-primary, ...
+ *   3. shadcn/ui aliases (background, foreground, ...) so generated
+ *      components inherit the palette. Handwritten code uses Toujours names.
+ */
+@import "tailwindcss";
+
+/* Theme follows the OS unless an ancestor sets data-theme="light|dark". */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+/* ------------------------------------------------------------ 1. Palette */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --tj-paper: #f7f4ee; /* Paper — the page */
+  --tj-ivory: #efe9df; /* Ivory — raised: fields, sheets */
+  --tj-stone: #d8d0c5; /* Stone — pressed wells */
+  --tj-line: #d8d0c5; /* dividers (decorative, 1.4:1) */
+  --tj-field: #8f8578; /* field rules & control boundaries: 3.3:1 */
+  --tj-plate: #e6dfd3; /* media plates (empty / loading photographs) */
+
+  /* Ink */
+  --tj-ink: #292724; /* Ink — text, 13.6:1 */
+  --tj-ink-soft: #6b6359; /* secondary text, 5.4:1 (taupe, darkened for text) */
+  --tj-ink-faint: #a49a8d; /* Muted Taupe — decorative and very large type only */
+
+  /* Brand */
+  --tj-primary: #713d46; /* Burgundy — fills: primary actions, the seal */
+  --tj-primary-hover: #492c35; /* Deep Wine */
+  --tj-on-primary: #f7f4ee;
+  --tj-brand: #713d46; /* Burgundy as text: active nav, drop caps, links */
+  --tj-wine: #492c35; /* Deep Wine — strong-contrast surfaces */
+  --tj-on-wine: #efe9df;
+
+  /* Accents: raw tones for fills, rules, large type; *-text variants for text */
+  --tj-gold: #b39a70; /* Soft Gold */
+  --tj-gold-text: #76613f;
+  --tj-sage: #879080; /* Sage */
+  --tj-sage-text: #5e6657;
+  --tj-clay: #b78d7b; /* Dusty Clay */
+  --tj-clay-text: #8a5e4d;
+
+  /* Partner inks: authorship, never hierarchy */
+  --tj-ink-1: var(--tj-sage-text);
+  --tj-ink-2: var(--tj-clay-text);
+
+  /* Status */
+  --tj-danger: #9e3324;
+  --tj-success: var(--tj-sage-text);
+
+  --tj-selection: rgb(113 61 70 / 0.16);
+  --tj-shadow-tint: 41 39 36;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --tj-paper: #1e1a18; /* espresso */
+    --tj-ivory: #282320;
+    --tj-stone: #3d3530;
+    --tj-line: #3d3530;
+    --tj-field: #7d7268;
+    --tj-plate: #2e2825;
+    --tj-ink: #efe9df;
+    --tj-ink-soft: #ada294;
+    --tj-ink-faint: #7d7268;
+    --tj-primary: #713d46;
+    --tj-primary-hover: #84505a;
+    --tj-on-primary: #efe9df;
+    --tj-brand: #d19aa2;
+    --tj-wine: #3a2329;
+    --tj-on-wine: #efe9df;
+    --tj-gold: #b39a70;
+    --tj-gold-text: #c9b08a;
+    --tj-sage: #879080;
+    --tj-sage-text: #a9b3a0;
+    --tj-clay: #b78d7b;
+    --tj-clay-text: #d2a795;
+    --tj-danger: #ec9484;
+    --tj-selection: rgb(209 154 162 / 0.22);
+    --tj-shadow-tint: 0 0 0;
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --tj-paper: #1e1a18;
+  --tj-ivory: #282320;
+  --tj-stone: #3d3530;
+  --tj-line: #3d3530;
+  --tj-field: #7d7268;
+  --tj-plate: #2e2825;
+  --tj-ink: #efe9df;
+  --tj-ink-soft: #ada294;
+  --tj-ink-faint: #7d7268;
+  --tj-primary: #713d46;
+  --tj-primary-hover: #84505a;
+  --tj-on-primary: #efe9df;
+  --tj-brand: #d19aa2;
+  --tj-wine: #3a2329;
+  --tj-on-wine: #efe9df;
+  --tj-gold: #b39a70;
+  --tj-gold-text: #c9b08a;
+  --tj-sage: #879080;
+  --tj-sage-text: #a9b3a0;
+  --tj-clay: #b78d7b;
+  --tj-clay-text: #d2a795;
+  --tj-danger: #ec9484;
+  --tj-selection: rgb(209 154 162 / 0.22);
+  --tj-shadow-tint: 0 0 0;
+}
+
+/* ------------------------------------------------------- 2. Tailwind theme */
+
+@theme inline {
+  /* Colour — semantic */
+  --color-paper: var(--tj-paper);
+  --color-ivory: var(--tj-ivory);
+  --color-stone: var(--tj-stone);
+  --color-line: var(--tj-line);
+  --color-field: var(--tj-field);
+  --color-plate: var(--tj-plate);
+  --color-ink: var(--tj-ink);
+  --color-ink-soft: var(--tj-ink-soft);
+  --color-ink-faint: var(--tj-ink-faint);
+  --color-primary: var(--tj-primary);
+  --color-primary-hover: var(--tj-primary-hover);
+  --color-on-primary: var(--tj-on-primary);
+  --color-brand: var(--tj-brand);
+  --color-wine: var(--tj-wine);
+  --color-on-wine: var(--tj-on-wine);
+  --color-gold: var(--tj-gold);
+  --color-gold-text: var(--tj-gold-text);
+  --color-sage: var(--tj-sage);
+  --color-sage-text: var(--tj-sage-text);
+  --color-clay: var(--tj-clay);
+  --color-clay-text: var(--tj-clay-text);
+  --color-ink-1: var(--tj-ink-1);
+  --color-ink-2: var(--tj-ink-2);
+  --color-danger: var(--tj-danger);
+  --color-success: var(--tj-success);
+
+  /* shadcn/ui aliases */
+  --color-background: var(--tj-paper);
+  --color-foreground: var(--tj-ink);
+  --color-card: var(--tj-ivory);
+  --color-card-foreground: var(--tj-ink);
+  --color-popover: var(--tj-paper);
+  --color-popover-foreground: var(--tj-ink);
+  --color-primary-foreground: var(--tj-on-primary);
+  --color-secondary: var(--tj-ivory);
+  --color-secondary-foreground: var(--tj-ink);
+  --color-muted: var(--tj-ivory);
+  --color-muted-foreground: var(--tj-ink-soft);
+  --color-accent: var(--tj-stone);
+  --color-accent-foreground: var(--tj-ink);
+  --color-destructive: var(--tj-danger);
+  --color-border: var(--tj-line);
+  --color-input: var(--tj-field);
+  --color-ring: var(--tj-brand);
+
+  /* Families (variables injected by next/font in the root layout) */
+  --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+
+  /* Sans sizes. Serif roles are the `type-*` utilities below. */
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.3;
+  --text-label--letter-spacing: 0.04em;
+  --text-subheading: 1.25rem;
+  --text-subheading--line-height: 1.35;
+
+  /* Breakpoints (Tailwind defaults, restated so they're documented here) */
+  --breakpoint-sm: 40rem; /* 640 */
+  --breakpoint-md: 48rem; /* 768 — tablets: 6-column grid */
+  --breakpoint-lg: 64rem; /* 1024 — masthead navigation, 12-column grid */
+  --breakpoint-xl: 80rem; /* 1280 */
+  --breakpoint-2xl: 96rem; /* 1536 */
+
+  /* Containers */
+  --container-measure: 34rem; /* reading text: ~65 characters of serif */
+  --container-content: 46rem; /* single-column pages */
+  --container-wide: 82rem; /* editorial grid, galleries */
+
+  /* Spacing additions (Tailwind's 4px scale otherwise) */
+  --spacing-gutter: clamp(1.25rem, 4.5vw, 3.5rem);
+  --spacing-section: clamp(4rem, 3rem + 5vw, 8rem);
+  --spacing-nav: 4.25rem;
+  --spacing-masthead: 5rem;
+
+  /* Shape: near-square everywhere; round only for seals and dots. */
+  --radius-media: 2px;
+  --radius-control: 2px;
+  --radius-sheet: 14px;
+
+  /* Elevation: only for things that float above the page. */
+  --shadow-float: 0 1px 2px rgb(var(--tj-shadow-tint) / 0.05),
+    0 18px 40px -20px rgb(var(--tj-shadow-tint) / 0.3);
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --animate-shimmer: tj-shimmer 1.8s ease-in-out infinite;
+
+  @keyframes tj-shimmer {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+/* ------------------------------------------------------------- 3. Base */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    hanging-punctuation: first last;
+    /* Keep focused/anchored elements clear of the fixed mobile tab bar. */
+    scroll-padding-bottom: calc(var(--spacing-nav) + env(safe-area-inset-bottom) + 1rem);
+  }
+
+  @media (width >= 64rem) {
+    html {
+      scroll-padding-bottom: 0;
+      scroll-padding-top: calc(var(--spacing-masthead) + 1rem);
+    }
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--tj-selection);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-brand);
+    outline-offset: 3px;
+  }
+
+  :lang(fr) q {
+    quotes: "«\00a0" "\00a0»";
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ------------------------------------------------------ 4. Type roles */
+/*
+ * Serif roles bundle family + size + weight so a serif role can never fall
+ * back to the sans. Serif is for titles, letters, quotes and dates;
+ * interface text stays in Manrope.
+ */
+
+/* The signature: oversized hairline capitals, like a magazine opener.
+   Only for page and chapter titles. Accents stay on capitals (É, À). */
+@utility type-masthead {
+  font-family: var(--font-serif);
+  font-size: clamp(3rem, 0.6rem + 10vw, 10rem);
+  line-height: 0.88;
+  letter-spacing: 0.005em;
+  font-weight: 250;
+  text-transform: uppercase;
+}
+
+/* Large sentence-case serif: statements, the home cover line. */
+@utility type-display {
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 1.7rem + 3.4vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  font-weight: 300;
+}
+
+@utility type-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 1.6rem + 1.7vw, 2.875rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  font-weight: 300;
+}
+
+@utility type-heading {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+}
+
+/* Italic serif line under a masthead title; photograph captions. */
+@utility type-standfirst {
+  font-family: var(--font-serif);
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  line-height: 1.4;
+  font-style: italic;
+  font-weight: 300;
+}
+
+@utility type-quote {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-style: italic;
+  font-weight: 300;
+}
+
+@utility type-letter {
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  line-height: 1.72;
+  font-weight: 400;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  hyphens: auto;
+}
+
+/* Large light numerals for dates and countdowns. */
+@utility type-numeral {
+  font-family: var(--font-serif);
+  font-weight: 200;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Small interface label: Manrope, semibold, lightly tracked, sentence case. */
+@utility type-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--text-label--letter-spacing);
+  font-weight: 600;
+}
+
+/* Opening letter of a letter or long text. */
+@utility drop-cap {
+  &::first-letter {
+    float: left;
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: 4.1em;
+    line-height: 0.82;
+    margin: 0.06em 0.09em 0 -0.02em;
+    color: var(--color-brand);
+  }
+}
+
+/* --------------------------------------------------------- 5. Utilities */
+
+@utility numerals-tabular {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+@utility numerals-prose {
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+
+/* The editorial grid: 4 columns on phones, 6 on tablets, 12 from lg. */
+@utility grid-editorial {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2.4vw, 2rem);
+  @media (width >= 48rem) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+@utility pb-safe-nav {
+  padding-bottom: calc(var(--spacing-nav) + env(safe-area-inset-bottom) + 2rem);
+}

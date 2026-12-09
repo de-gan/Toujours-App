@@ -1,0 +1,144 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * Phase 1 foundation: locale routing, navigation shell, design tokens.
+ * Runs on a desktop and a mobile project (see playwright.config.ts).
+ */
+
+test.describe("locale routing", () => {
+  test("a bare URL redirects using the browser language", async ({ browser }) => {
+    const context = await browser.newContext({ locale: "fr-FR", extraHTTPHeaders: { "Accept-Language": "fr-FR,fr;q=0.9" } });
+    const page = await context.newPage();
+    await page.goto("/letters");
+    await expect(page).toHaveURL(/\/fr\/letters$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lettres");
+    await context.close();
+  });
+
+  test("unsupported languages fall back to English", async ({ browser }) => {
+    const context = await browser.newContext({ extraHTTPHeaders: { "Accept-Language": "de-DE,de;q=0.9" } });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/en$/);
+    await context.close();
+  });
+
+  test("switching language keeps the page and is remembered", async ({ page }) => {
+    // Settings holds the language choice on every screen size.
+    await page.goto("/en/settings");
+    await page.getByRole("main").getByRole("link", { name: "Lire en français" }).click();
+    await expect(page).toHaveURL(/\/fr\/settings$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Réglages");
+
+    // The choice now wins over Accept-Language on a bare visit.
+    await page.goto("/together");
+    await expect(page).toHaveURL(/\/fr\/together$/);
+  });
+});
+
+test.describe("navigation shell", () => {
+  test("primary navigation reaches every section and marks the current one", async ({ page }) => {
+    await page.goto("/en");
+    const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+    await expect(nav).toHaveCount(1);
+
+    for (const [label, path] of [
+      ["Memories", "/en/memories"],
+      ["Letters", "/en/letters"],
+      ["Together", "/en/together"],
+      ["Surprises", "/en/surprises"],
+      ["Home", "/en"],
+    ] as const) {
+      await nav.getByRole("link", { name: label }).click();
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expect(nav.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
+      // Sections are titled by name; Home's title is the brand concept.
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(label === "Home" ? "The art of us" : label);
+    }
+  });
+
+  test("settings is reachable but not part of the primary navigation", async ({ page }) => {
+    await page.goto("/en");
+    const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+    await expect(nav.getByRole("link", { name: "Settings" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Settings" }).filter({ visible: true }).click();
+    await expect(page).toHaveURL(/\/en\/settings$/);
+  });
+
+  test("skip link moves focus to the main content", async ({ page, isMobile }) => {
+    test.skip(isMobile, "keyboard navigation is a desktop concern");
+    await page.goto("/en");
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Skip to content" });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#main$/);
+  });
+
+  test("unknown pages show a localized not-found page", async ({ page }) => {
+    const response = await page.goto("/fr/nowhere");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Il n’y a rien sur cette page");
+  });
+});
+
+test.describe("design foundation", () => {
+  test("type roles use the intended families", async ({ page }) => {
+    await page.goto("/en/design");
+    const family = (selector: string) =>
+      page.locator(selector).first().evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(await family("h1")).toMatch(/Newsreader/i);
+    expect(await family(".type-display")).toMatch(/Newsreader/i);
+    expect(await family(".type-letter")).toMatch(/Newsreader/i);
+    expect(await family(".type-masthead")).toMatch(/Newsreader/i);
+    expect(await family("body")).toMatch(/Manrope/i);
+  });
+
+  test("no horizontal overflow at 375px", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const page = await context.newPage();
+    for (const path of ["/en", "/fr/letters", "/fr/design"]) {
+      await page.goto(path);
+      const overflows = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(overflows, path).toBe(false);
+    }
+    await context.close();
+  });
+
+  test("the manifest makes the app installable", async ({ request }) => {
+    const response = await request.get("/manifest.webmanifest");
+    expect(response.ok()).toBe(true);
+    const manifest = await response.json();
+    expect(manifest.display).toBe("standalone");
+    expect(manifest.icons.some((icon: { purpose?: string }) => icon.purpose === "maskable")).toBe(true);
+  });
+});
+
+test.describe("interactive foundations", () => {
+  test("dialog traps focus, closes with Escape and returns focus", async ({ page }) => {
+    await page.goto("/en/design");
+    const trigger = page.getByRole("button", { name: "Delete a memory" });
+    await trigger.click();
+    const dialog = page.getByRole("dialog", { name: "Delete this memory?" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("The photo itself stays in your space.");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
+  test("a sealed surprise opens on request", async ({ page }) => {
+    await page.goto("/fr/design");
+    await page.getByRole("button", { name: "Ouvrir" }).click();
+    await expect(page.getByText("Préparé à l’avance, et prêt maintenant.")).toBeVisible();
+  });
+
+  test("the current section is marked in the visible navigation", async ({ page }) => {
+    await page.goto("/fr/letters");
+    const nav = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true });
+    await expect(nav.getByRole("link", { name: "Lettres" })).toHaveAttribute("aria-current", "page");
+  });
+});

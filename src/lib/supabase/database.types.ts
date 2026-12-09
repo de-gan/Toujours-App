@@ -1,0 +1,1282 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      affirmation_translations: {
+        Row: {
+          affirmation_id: string
+          content: string
+          id: string
+          locale: string
+        }
+        ComputedFields: never
+        Insert: {
+          affirmation_id: string
+          content: string
+          id?: string
+          locale: string
+        }
+        Update: {
+          affirmation_id?: string
+          content?: string
+          id?: string
+          locale?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affirmation_translations_affirmation_id_fkey"
+            columns: ["affirmation_id"]
+            isOneToOne: false
+            referencedRelation: "affirmations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      affirmations: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          id: string
+          publish_at: string
+          space_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          expires_at?: string | null
+          id?: string
+          publish_at?: string
+          space_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string | null
+          id?: string
+          publish_at?: string
+          space_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affirmations_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      albums: {
+        Row: {
+          cover_media_id: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          space_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cover_media_id?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          space_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          cover_media_id?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          space_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "albums_cover_media_fk"
+            columns: ["cover_media_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "albums_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bucket_list_items: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          space_id: string
+          status: string
+          target_date: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          space_id: string
+          status?: string
+          target_date?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          space_id?: string
+          status?: string
+          target_date?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bucket_list_items_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      couple_spaces: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          name?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      event_translations: {
+        Row: {
+          description: string | null
+          event_id: string
+          id: string
+          locale: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string | null
+          event_id: string
+          id?: string
+          locale: string
+          title: string
+        }
+        Update: {
+          description?: string | null
+          event_id?: string
+          id?: string
+          locale?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_translations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          cover_media_id: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          end_at: string | null
+          event_type: string
+          id: string
+          publish_at: string
+          space_id: string
+          start_at: string
+          status: string
+          timezone: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cover_media_id?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          end_at?: string | null
+          event_type: string
+          id?: string
+          publish_at?: string
+          space_id: string
+          start_at: string
+          status?: string
+          timezone?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          cover_media_id?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          end_at?: string | null
+          event_type?: string
+          id?: string
+          publish_at?: string
+          space_id?: string
+          start_at?: string
+          status?: string
+          timezone?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_cover_media_id_fkey"
+            columns: ["cover_media_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_clue_answers: {
+        Row: {
+          answer_hash: string
+          clue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer_hash: string
+          clue_id: string
+        }
+        Update: {
+          answer_hash?: string
+          clue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_clue_answers_clue_id_fkey"
+            columns: ["clue_id"]
+            isOneToOne: true
+            referencedRelation: "game_clues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_clues: {
+        Row: {
+          clue_number: number
+          clue_text: string
+          created_at: string
+          game_id: string
+          id: string
+          unlock_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          clue_number: number
+          clue_text: string
+          created_at?: string
+          game_id: string
+          id?: string
+          unlock_at?: string | null
+        }
+        Update: {
+          clue_number?: number
+          clue_text?: string
+          created_at?: string
+          game_id?: string
+          id?: string
+          unlock_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_clues_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_progress: {
+        Row: {
+          completed_at: string | null
+          current_clue: number
+          game_id: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          current_clue?: number
+          game_id: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          current_clue?: number
+          game_id?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_progress_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      games: {
+        Row: {
+          created_at: string
+          id: string
+          instructions: string | null
+          status: string
+          surprise_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          status?: string
+          surprise_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          status?: string
+          surprise_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "games_surprise_id_fkey"
+            columns: ["surprise_id"]
+            isOneToOne: false
+            referencedRelation: "surprises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      home_update_translations: {
+        Row: {
+          body: string | null
+          home_update_id: string
+          id: string
+          locale: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          home_update_id: string
+          id?: string
+          locale: string
+          title: string
+        }
+        Update: {
+          body?: string | null
+          home_update_id?: string
+          id?: string
+          locale?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_update_translations_home_update_id_fkey"
+            columns: ["home_update_id"]
+            isOneToOne: false
+            referencedRelation: "home_updates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      home_updates: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          id: string
+          media_asset_id: string | null
+          publish_at: string
+          space_id: string
+          status: string
+          update_type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          expires_at?: string | null
+          id?: string
+          media_asset_id?: string | null
+          publish_at?: string
+          space_id: string
+          status?: string
+          update_type: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string | null
+          id?: string
+          media_asset_id?: string | null
+          publish_at?: string
+          space_id?: string
+          status?: string
+          update_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_updates_media_asset_id_fkey"
+            columns: ["media_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_updates_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      letter_reads: {
+        Row: {
+          letter_id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          letter_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          letter_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "letter_reads_letter_id_fkey"
+            columns: ["letter_id"]
+            isOneToOne: false
+            referencedRelation: "letters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      letter_translations: {
+        Row: {
+          body: string
+          id: string
+          letter_id: string
+          locale: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id?: string
+          letter_id: string
+          locale: string
+          title: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          letter_id?: string
+          locale?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "letter_translations_letter_id_fkey"
+            columns: ["letter_id"]
+            isOneToOne: false
+            referencedRelation: "letters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      letters: {
+        Row: {
+          author_id: string
+          category: string | null
+          created_at: string
+          id: string
+          letter_type: string
+          publish_at: string
+          recipient_id: string
+          space_id: string
+          status: string
+          unlock_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          category?: string | null
+          created_at?: string
+          id?: string
+          letter_type: string
+          publish_at?: string
+          recipient_id: string
+          space_id: string
+          status?: string
+          unlock_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          category?: string | null
+          created_at?: string
+          id?: string
+          letter_type?: string
+          publish_at?: string
+          recipient_id?: string
+          space_id?: string
+          status?: string
+          unlock_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "letters_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      media_assets: {
+        Row: {
+          created_at: string
+          file_size: number | null
+          id: string
+          media_type: string
+          metadata: NonNullable<Json>
+          mime_type: string
+          space_id: string
+          storage_path: string
+          uploaded_by: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_size?: number | null
+          id?: string
+          media_type: string
+          metadata?: NonNullable<Json>
+          mime_type: string
+          space_id: string
+          storage_path: string
+          uploaded_by: string
+          visibility?: string
+        }
+        Update: {
+          created_at?: string
+          file_size?: number | null
+          id?: string
+          media_type?: string
+          metadata?: NonNullable<Json>
+          mime_type?: string
+          space_id?: string
+          storage_path?: string
+          uploaded_by?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_assets_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_locations: {
+        Row: {
+          id: string
+          latitude: number
+          location_label: string
+          longitude: number
+          share_distance: boolean
+          space_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          latitude: number
+          location_label: string
+          longitude: number
+          share_distance?: boolean
+          space_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          latitude?: number
+          location_label?: string
+          longitude?: number
+          share_distance?: boolean
+          space_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_locations_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      memories: {
+        Row: {
+          caption: string | null
+          caption_fr: string | null
+          created_at: string
+          created_by: string
+          event_date: string | null
+          id: string
+          media_asset_id: string
+          space_id: string
+          title: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          caption_fr?: string | null
+          created_at?: string
+          created_by: string
+          event_date?: string | null
+          id?: string
+          media_asset_id: string
+          space_id: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          caption?: string | null
+          caption_fr?: string | null
+          created_at?: string
+          created_by?: string
+          event_date?: string | null
+          id?: string
+          media_asset_id?: string
+          space_id?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memories_media_asset_id_fkey"
+            columns: ["media_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memories_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      memory_albums: {
+        Row: {
+          added_at: string
+          album_id: string
+          memory_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          album_id: string
+          memory_id: string
+          position?: number
+        }
+        Update: {
+          added_at?: string
+          album_id?: string
+          memory_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memory_albums_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "albums"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memory_albums_memory_id_fkey"
+            columns: ["memory_id"]
+            isOneToOne: false
+            referencedRelation: "memories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mood_checkins: {
+        Row: {
+          created_at: string
+          id: string
+          mood: string
+          note: string | null
+          space_id: string
+          user_id: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          mood: string
+          note?: string | null
+          space_id: string
+          user_id: string
+          visibility?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mood?: string
+          note?: string | null
+          space_id?: string
+          user_id?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mood_checkins_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          preferred_language: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          preferred_language?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          preferred_language?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      space_memberships: {
+        Row: {
+          id: string
+          joined_at: string
+          role: string
+          space_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          joined_at?: string
+          role: string
+          space_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          joined_at?: string
+          role?: string
+          space_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_memberships_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      surprise_item_translations: {
+        Row: {
+          content: string | null
+          id: string
+          locale: string
+          surprise_item_id: string
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string | null
+          id?: string
+          locale: string
+          surprise_item_id: string
+          title?: string | null
+        }
+        Update: {
+          content?: string | null
+          id?: string
+          locale?: string
+          surprise_item_id?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "surprise_item_translations_surprise_item_id_fkey"
+            columns: ["surprise_item_id"]
+            isOneToOne: false
+            referencedRelation: "surprise_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      surprise_items: {
+        Row: {
+          content: string | null
+          created_at: string
+          id: string
+          item_type: string
+          media_asset_id: string | null
+          position: number
+          reveal_at: string | null
+          status: string
+          surprise_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          item_type: string
+          media_asset_id?: string | null
+          position?: number
+          reveal_at?: string | null
+          status?: string
+          surprise_id: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          item_type?: string
+          media_asset_id?: string | null
+          position?: number
+          reveal_at?: string | null
+          status?: string
+          surprise_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "surprise_items_media_asset_id_fkey"
+            columns: ["media_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "surprise_items_surprise_id_fkey"
+            columns: ["surprise_id"]
+            isOneToOne: false
+            referencedRelation: "surprises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      surprise_translations: {
+        Row: {
+          description: string | null
+          id: string
+          locale: string
+          surprise_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string | null
+          id?: string
+          locale: string
+          surprise_id: string
+          title: string
+        }
+        Update: {
+          description?: string | null
+          id?: string
+          locale?: string
+          surprise_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "surprise_translations_surprise_id_fkey"
+            columns: ["surprise_id"]
+            isOneToOne: false
+            referencedRelation: "surprises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      surprises: {
+        Row: {
+          cover_media_id: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          event_id: string | null
+          id: string
+          publish_at: string
+          reveal_at: string | null
+          space_id: string
+          status: string
+          surprise_type: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cover_media_id?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          event_id?: string | null
+          id?: string
+          publish_at?: string
+          reveal_at?: string | null
+          space_id: string
+          status?: string
+          surprise_type: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          cover_media_id?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          event_id?: string | null
+          id?: string
+          publish_at?: string
+          reveal_at?: string | null
+          space_id?: string
+          status?: string
+          surprise_type?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "surprises_cover_media_id_fkey"
+            columns: ["cover_media_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "surprises_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "surprises_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_preferences: {
+        Row: {
+          notification_preferences: NonNullable<Json>
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          notification_preferences?: NonNullable<Json>
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          notification_preferences?: NonNullable<Json>
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      are_space_members: { Args: { p_user_id: string }; Returns: boolean }
+      assert_media_in_space: {
+        Args: { p_media_id: string; p_space_id: string }
+        Returns: undefined
+      }
+      can_view_media: { Args: { p_media_id: string }; Returns: boolean }
+      is_media_revealed: { Args: { p_media_id: string }; Returns: boolean }
+      is_space_member: { Args: { p_space_id: string }; Returns: boolean }
+      is_space_member_for_user: {
+        Args: { p_space_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      is_space_owner: { Args: { p_space_id: string }; Returns: boolean }
+      path_space_id: { Args: { p_name: string }; Returns: string }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const
