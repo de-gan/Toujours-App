@@ -7,6 +7,7 @@
  */
 import { useMemo } from "react";
 import type { PartnerInk } from "@/components/brand/partner-ink";
+import type { DistanceUnit } from "@/features/settings/constants";
 import { useI18n } from "@/i18n/client";
 import { useTimeZone } from "@/lib/use-time-zone";
 import { useTogetherLive } from "../client/use-together-live";
@@ -24,6 +25,7 @@ export function TogetherExperience({
   moods,
   bucket,
   distance,
+  distanceUnit,
   timeZone: fallbackZone,
 }: {
   spaceId: string;
@@ -32,6 +34,7 @@ export function TogetherExperience({
   moods: { entries: MoodEntry[]; until: number };
   bucket: BucketItem[];
   distance: DistanceView;
+  distanceUnit: DistanceUnit;
   timeZone: string | null;
 }) {
   const { t } = useI18n();
@@ -54,7 +57,9 @@ export function TogetherExperience({
         <h2 id="together-distance" className="type-heading text-ink">
           {tt.sections.distance}
         </h2>
-        <DistancePanel distance={distance} me={mine} partner={theirs ?? { name: tt.someone, ink: 2 }} />
+        <DistancePanel distance={distance} me={mine} partner={theirs ?? { name: tt.someone, ink: 2 }}
+          unit={distanceUnit}
+        />
       </section>
 
       <section aria-labelledby="together-moods" className="flex flex-col gap-8">

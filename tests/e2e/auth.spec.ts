@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import en from "../../src/i18n/dictionaries/en";
+import fr from "../../src/i18n/dictionaries/fr";
 import { credentials, signedOut } from "./credentials";
 
 /**
@@ -65,7 +67,8 @@ test.describe("signed out", () => {
     await page.getByLabel("Email").fill(credentials!.email);
     await page.getByLabel("Password", { exact: true }).fill(credentials!.password);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/localhost:\d+\/en$/);
+    // Home, in the account’s own language.
+    await expect(page).toHaveURL(/localhost:\d+\/(en|fr)$/);
   });
 
   test("the sign-in page fits a 375px screen", async ({ browser }) => {
@@ -96,11 +99,14 @@ test.describe("signed in", () => {
     await page.getByLabel("Email").fill(credentials!.email);
     await page.getByLabel("Password", { exact: true }).fill(credentials!.password);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/en\/settings$/);
-    await expect(page.getByText(`Signed in as ${credentials!.email}`)).toBeVisible();
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await expect(page).toHaveURL(/\/en\/sign-in\?reason=signed-out$/);
-    await expect(page.getByText("You’re signed out on this device.")).toBeVisible();
+    // Settings, in the account’s own language.
+    await expect(page).toHaveURL(/\/(en|fr)\/settings$/);
+    const locale = new URL(page.url()).pathname.startsWith("/fr") ? "fr" : "en";
+    const t = locale === "fr" ? fr : en;
+    await expect(page.getByText(credentials!.email, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: t.auth.signOut }).click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in\\?reason=signed-out$`));
+    await expect(page.getByText(t.auth.notices.signedOut)).toBeVisible();
     await page.goto("/en/letters");
     await expect(page).toHaveURL(/\/en\/sign-in\?next=/);
     await context.close();

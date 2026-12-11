@@ -6,6 +6,7 @@ import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
 import { viewerTimeZone } from "@/features/letters/server/queries";
 import { TogetherExperience } from "@/features/together/components/together-experience";
+import { loadDistanceUnit } from "@/features/settings/server/queries";
 import { getDistance, listBucket, listMoods } from "@/features/together/server/queries";
 import { getI18n } from "@/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -25,12 +26,13 @@ async function TogetherPageContent() {
   const member = await requireMember(locale);
   const supabase = await createSupabaseServerClient();
 
-  const [moods, bucket, distance, people, timeZone] = await Promise.all([
+  const [moods, bucket, distance, people, timeZone, distanceUnit] = await Promise.all([
     listMoods(supabase, member, 90),
     listBucket(supabase, member),
     getDistance(supabase, member),
     getSpacePeople(supabase, member),
     viewerTimeZone(supabase, member),
+    loadDistanceUnit(supabase, member),
   ]);
 
   return (
@@ -43,6 +45,7 @@ async function TogetherPageContent() {
         moods={moods}
         bucket={bucket}
         distance={distance}
+        distanceUnit={distanceUnit}
         timeZone={timeZone}
       />
     </>

@@ -6,6 +6,7 @@ import "server-only";
  * Storage and media_assets policies decide what they may read, write or
  * delete; the checks here add what policies can't (size, type, signature).
  */
+import { logError } from "@/lib/log";
 import type { Member } from "@/features/auth/session";
 import type { Json } from "@/lib/supabase/database.types";
 import {
@@ -61,7 +62,10 @@ export async function registerUploadedAsset(
 
   // What Storage actually holds, not what the browser said.
   const { data: info, error: infoError } = await storage.info(path);
-  if (infoError || !info) return { ok: false, error: "uploadMissing" };
+  if (infoError || !info) {
+    logError("memories.registerUploadedAsset", infoError);
+    return { ok: false, error: "uploadMissing" };
+  }
   const mime = (info.contentType ?? "").toLowerCase();
   const size = info.size ?? 0;
   if (!mimeMatchesKind(mime, kind)) {
@@ -105,6 +109,7 @@ export async function registerUploadedAsset(
     .select("id, storage_path, metadata")
     .single();
   if (error || !asset) {
+    logError("memories.registerUploadedAsset", error);
     await discard();
     return { ok: false, error: "failed" };
   }

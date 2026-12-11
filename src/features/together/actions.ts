@@ -13,6 +13,7 @@
  *   The ownership checks here only give the interface a clear answer.
  * - The other person's screen updates through Realtime (moods, bucket list).
  */
+import { logError } from "@/lib/log";
 import { getMemberContext } from "@/features/memories/server/context";
 import { isLocale } from "@/i18n/config";
 import {
@@ -31,7 +32,11 @@ import {
 import { searchPlaces as geocode } from "./server/geocode";
 import type { ActionResult, Place, TogetherError } from "./types";
 
-const fail = (error: TogetherError) => ({ ok: false as const, error });
+/** A failure for the UI; `cause` (a Supabase or thrown error) is logged, never shown. */
+const fail = (error: TogetherError, cause?: unknown) => {
+  logError("together", cause);
+  return { ok: false as const, error };
+};
 const done = { ok: true as const, data: null };
 
 /* ----------------------------------------------------------------- moods */
@@ -48,7 +53,7 @@ export async function recordMood(input: MoodInput): Promise<ActionResult<null>> 
     note: parsed.data.note,
     visibility: parsed.data.visibility,
   });
-  return error ? fail("failed") : done;
+  return error ? fail("failed", error) : done;
 }
 
 export async function deleteMood(id: string): Promise<ActionResult<null>> {
@@ -61,7 +66,7 @@ export async function deleteMood(id: string): Promise<ActionResult<null>> {
     .eq("id", id)
     .eq("user_id", ctx.member.id)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   return data?.length ? done : fail("notFound");
 }
 
@@ -79,7 +84,7 @@ export async function addBucketItem(input: BucketItemInput): Promise<ActionResul
     description: parsed.data.description,
     target_date: parsed.data.targetDate,
   });
-  return error ? fail("failed") : done;
+  return error ? fail("failed", error) : done;
 }
 
 export async function updateBucketItem(id: string, input: BucketItemInput): Promise<ActionResult<null>> {
@@ -115,7 +120,7 @@ export async function setBucketCompletion(input: CompletionInput): Promise<Actio
     .eq("id", id)
     .eq("space_id", ctx.member.spaceId)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   return data?.length ? done : fail("notFound");
 }
 
@@ -129,7 +134,7 @@ export async function deleteBucketItem(id: string): Promise<ActionResult<null>> 
     .eq("id", id)
     .eq("created_by", ctx.member.id)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   return data?.length ? done : fail("notAllowed");
 }
 
@@ -163,7 +168,7 @@ export async function saveLocation(input: LocationInput): Promise<ActionResult<n
     },
     { onConflict: "space_id,user_id" },
   );
-  return error ? fail("failed") : done;
+  return error ? fail("failed", error) : done;
 }
 
 export async function setLocationSharing(sharing: boolean): Promise<ActionResult<null>> {
@@ -175,7 +180,7 @@ export async function setLocationSharing(sharing: boolean): Promise<ActionResult
     .update({ share_distance: sharing })
     .eq("user_id", ctx.member.id)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   return data?.length ? done : fail("notFound");
 }
 
@@ -183,5 +188,5 @@ export async function removeLocation(): Promise<ActionResult<null>> {
   const ctx = await getMemberContext();
   if (!ctx) return fail("notSignedIn");
   const { error } = await ctx.supabase.from("member_locations").delete().eq("user_id", ctx.member.id);
-  return error ? fail("failed") : done;
+  return error ? fail("failed", error) : done;
 }

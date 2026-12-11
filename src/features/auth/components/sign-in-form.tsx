@@ -56,7 +56,9 @@ export function SignInForm() {
       ? t.auth.notices.signedOut
       : !state.error && reason === "no-access"
         ? t.auth.notices.noAccess
-        : null;
+        : !state.error && reason === "account-deleted"
+          ? t.auth.notices.accountDeleted
+          : null;
 
   return (
     <form

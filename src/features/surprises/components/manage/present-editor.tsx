@@ -50,7 +50,7 @@ import { THEME_WRAPPINGS } from "../../themes/catalog";
 import { getTheme } from "../../themes/registry";
 import type { ActionResult, PresentDraft, PresentView } from "../../types";
 import { PresentReveal } from "../present-reveal";
-import { Choice } from "./choice";
+import { Choice } from "@/components/ui/choice";
 
 type TextEdit = { id: string | null; kind: "note" | "letter"; text: string };
 

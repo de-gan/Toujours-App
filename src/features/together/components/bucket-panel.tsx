@@ -127,7 +127,7 @@ export function BucketPanel({ items, names }: { items: BucketItem[]; names: Name
                     <p className="max-w-measure text-small whitespace-pre-line text-ink-soft">{item.description}</p>
                   ) : null}
                   <p className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-soft">
-                    <span>{interpolate(tb.addedBy, { name: names[item.createdBy] ?? t.together.someone })}</span>
+                    <span>{interpolate(tb.addedBy, { name: names[item.createdBy] ?? t.common.formerMember })}</span>
                     {item.targetDate ? (
                       <span>{interpolate(tb.target, { date: day(item.targetDate, locale) })}</span>
                     ) : null}

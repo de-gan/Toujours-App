@@ -44,6 +44,43 @@ export type Database = {
           },
         ]
       }
+      affirmation_weeks: {
+        Row: {
+          affirmation_id: string
+          chosen_at: string
+          space_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          affirmation_id: string
+          chosen_at?: string
+          space_id: string
+          week_start: string
+        }
+        Update: {
+          affirmation_id?: string
+          chosen_at?: string
+          space_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affirmation_weeks_affirmation_id_fkey"
+            columns: ["affirmation_id"]
+            isOneToOne: false
+            referencedRelation: "affirmations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "affirmation_weeks_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       affirmations: {
         Row: {
           created_at: string
@@ -187,21 +224,27 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          distance_unit: string
           id: string
           name: string
+          together_since: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
+          distance_unit?: string
           id?: string
           name?: string
+          together_since?: string | null
         }
         Update: {
           created_at?: string
           created_by?: string
+          distance_unit?: string
           id?: string
           name?: string
+          together_since?: string | null
         }
         Relationships: []
       }
@@ -1221,6 +1264,7 @@ export type Database = {
       }
       user_preferences: {
         Row: {
+          display_preferences: NonNullable<Json>
           notification_preferences: NonNullable<Json>
           timezone: string
           updated_at: string
@@ -1228,12 +1272,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          display_preferences?: NonNullable<Json>
           notification_preferences?: NonNullable<Json>
           timezone?: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          display_preferences?: NonNullable<Json>
           notification_preferences?: NonNullable<Json>
           timezone?: string
           updated_at?: string
@@ -1252,6 +1298,10 @@ export type Database = {
         Returns: undefined
       }
       can_view_media: { Args: { p_media_id: string }; Returns: boolean }
+      delete_my_account: {
+        Args: { p_delete_content?: boolean }
+        Returns: undefined
+      }
       get_together_distance: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1291,6 +1341,7 @@ export type Database = {
         }[]
       }
       media_original_path: { Args: { p_name: string }; Returns: string }
+      only_boolean_values: { Args: { p: Json }; Returns: boolean }
       path_space_id: { Args: { p_name: string }; Returns: string }
       save_letter: {
         Args: {
@@ -1310,6 +1361,14 @@ export type Database = {
         Returns: string
       }
       surprise_is_open: { Args: { p_surprise_id: string }; Returns: boolean }
+      weekly_affirmation: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          affirmation_id: string
+          next_change_at: string
+          week_start: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

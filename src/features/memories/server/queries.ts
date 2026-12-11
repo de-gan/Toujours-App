@@ -86,6 +86,19 @@ export async function listMemories(supabase: Supabase, member: Member, query: Li
   };
 }
 
+/** The most recently added memories, with signed URLs (Home shows a few). */
+export async function recentMemories(supabase: Supabase, member: Member, limit: number): Promise<MemoryView[]> {
+  const { data, error } = await supabase
+    .from("memories")
+    .select(MEMORY_FIELDS)
+    .eq("space_id", member.spaceId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`memories: ${error.message}`);
+  return toViews(supabase, member, (data ?? []) as unknown as MemoryRow[]);
+}
+
 /** Specific memories, e.g. to re-sign URLs or after an edit. */
 export async function getMemories(supabase: Supabase, member: Member, ids: readonly string[]): Promise<MemoryView[]> {
   if (ids.length === 0) return [];

@@ -7,7 +7,9 @@
  * There is deliberately no sign-up action: Toujours is private to the two
  * existing accounts.
  */
+import { logError } from "@/lib/log";
 import { redirect } from "next/navigation";
+import { readTheme, rememberTheme } from "@/features/settings/server/theme";
 import { defaultLocale, isLocale, switchLocalePath, type Locale } from "@/i18n/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { safeNextPath, signInPath } from "./paths";
@@ -52,6 +54,8 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
       case "user_banned":
         return failure("noAccess");
       default:
+        // Unexpected: logged (code and status only) for the operator.
+        logError("auth.signIn", error);
         // Same message for anything else, so responses don't reveal account details.
         return error?.status === 429 ? failure("rateLimited") : failure(error?.status ? "invalidCredentials" : "unavailable");
     }
@@ -69,6 +73,14 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
     await supabase.auth.signOut({ scope: "local" });
     return failure("noAccess");
   }
+
+  // This device takes the theme this person chose in Settings.
+  const { data: prefs } = await supabase
+    .from("user_preferences")
+    .select("display_preferences")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+  await rememberTheme(readTheme(prefs?.display_preferences));
 
   // Open Toujours in the language this person chose (their own profile),
   // whichever language the sign-in page was shown in.

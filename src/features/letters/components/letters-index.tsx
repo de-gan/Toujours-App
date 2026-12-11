@@ -42,7 +42,8 @@ export function LettersIndex({
   const { t, locale } = useI18n();
   const tl = t.letters;
   const timeZone = useTimeZone(fallbackZone);
-  const partnerName = people.partner?.name ?? tl.state.someone;
+  // Letters received with no partner now were written by someone who has left.
+  const partnerName = people.partner ? (people.partner.name ?? tl.state.someone) : t.common.formerMember;
   const day = (iso: string) => formatDay(iso, locale, timeZone);
 
   const received = letters.filter((letter) => !letter.mine);

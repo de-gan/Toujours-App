@@ -123,7 +123,8 @@ test.describe("navigation shell", () => {
 
 test.describe("design foundation", () => {
   test("type roles use the intended families", async ({ page }) => {
-    await page.goto("/en/design");
+    const response = await page.goto("/en/design");
+    test.skip(response?.status() === 404, "the design pages exist in development only");
     const family = (selector: string) =>
       page.locator(selector).first().evaluate((el) => getComputedStyle(el).fontFamily);
     expect(await family("h1")).toMatch(/Newsreader/i);
@@ -157,7 +158,8 @@ test.describe("design foundation", () => {
 
 test.describe("interactive foundations", () => {
   test("dialog traps focus, closes with Escape and returns focus", async ({ page }) => {
-    await page.goto("/en/design");
+    const response = await page.goto("/en/design");
+    test.skip(response?.status() === 404, "the design pages exist in development only");
     const trigger = page.getByRole("button", { name: "Delete a memory" });
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Delete this memory?" });
@@ -169,7 +171,8 @@ test.describe("interactive foundations", () => {
   });
 
   test("a sealed surprise opens on request", async ({ page }) => {
-    await page.goto("/fr/design");
+    const response = await page.goto("/fr/design");
+    test.skip(response?.status() === 404, "the design pages exist in development only");
     await page.getByRole("button", { name: "Ouvrir" }).click();
     await expect(page.getByText("Préparé à l’avance, et prêt maintenant.")).toBeVisible();
   });

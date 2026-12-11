@@ -12,6 +12,7 @@
  *   and registered as *hidden* media: neither the row nor the file can be
  *   read by the partner until the present is open (is_media_revealed).
  */
+import { logError } from "@/lib/log";
 import type { Member } from "@/features/auth/session";
 import { registerUploadedAsset, removeMediaIfUnused } from "@/features/memories/server/assets";
 import { getMemberContext } from "@/features/memories/server/context";
@@ -35,7 +36,11 @@ import {
 import { AVAILABLE_OCCASIONS, isWrappingFor, nextWrapping } from "./themes/catalog";
 import type { ActionResult, SurprisesError } from "./types";
 
-const fail = (error: SurprisesError) => ({ ok: false as const, error });
+/** A failure for the UI; `cause` (a Supabase or thrown error) is logged, never shown. */
+const fail = (error: SurprisesError, cause?: unknown) => {
+  logError("surprises", cause);
+  return { ok: false as const, error };
+};
 const done = { ok: true as const, data: undefined };
 
 type OwnerContext = { member: Member; supabase: Supabase };
@@ -87,7 +92,7 @@ export async function createExperience(input: {
     })
     .select("id")
     .single();
-  if (error || !data) return fail("failed");
+  if (error || !data) return fail("failed", error);
   return { ok: true, data: { id: data.id } };
 }
 
@@ -105,7 +110,7 @@ export async function updateExperience(input: ExperienceInput): Promise<ActionRe
     .eq("space_id", ctx.member.spaceId)
     .is("parent_id", null)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   return data && data.length > 0 ? done : fail("notFound");
 }
 
@@ -152,7 +157,7 @@ export async function createPresent(input: {
     })
     .select("id")
     .single();
-  if (error || !data) return fail("failed");
+  if (error || !data) return fail("failed", error);
   return { ok: true, data: { id: data.id } };
 }
 
@@ -180,7 +185,7 @@ export async function updatePresent(input: PresentInput): Promise<ActionResult> 
     })
     .eq("id", id)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   return data && data.length > 0 ? done : fail("notFound");
 }
 
@@ -212,7 +217,7 @@ export async function deletePresent(id: string): Promise<ActionResult> {
 
   const media = await itemMedia(ctx, { presentId: id });
   const { data, error } = await ctx.supabase.from("surprises").delete().eq("id", id).select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   if (!data || data.length === 0) return fail("notFound");
   for (const asset of media) await removeMediaIfUnused(ctx.supabase, ctx.member, asset);
   return done;
@@ -242,7 +247,7 @@ export async function addTextItem(presentId: string, input: TextItemInput): Prom
     position: next,
     status: "published",
   });
-  return error ? fail("failed") : done;
+  return error ? fail("failed", error) : done;
 }
 
 export async function updateTextItem(id: string, input: TextItemInput): Promise<ActionResult> {
@@ -257,7 +262,7 @@ export async function updateTextItem(id: string, input: TextItemInput): Promise<
     .eq("id", id)
     .eq("item_type", ITEM_TYPE[parsed.data.kind])
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   return data && data.length > 0 ? done : fail("notFound");
 }
 
@@ -285,7 +290,7 @@ export async function deleteItem(id: string): Promise<ActionResult> {
   if (!idSchema.safeParse(id).success) return fail("invalidInput");
   const media = await itemMedia(ctx, { itemId: id });
   const { data, error } = await ctx.supabase.from("surprise_items").delete().eq("id", id).select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   if (!data || data.length === 0) return fail("notFound");
   for (const asset of media) await removeMediaIfUnused(ctx.supabase, ctx.member, asset);
   return done;
@@ -317,7 +322,7 @@ export async function addMediaItem(input: PresentUploadInput): Promise<ActionRes
   });
   if (error) {
     await registered.asset.discard();
-    return fail("failed");
+    return fail("failed", error);
   }
   return done;
 }
@@ -371,5 +376,6 @@ async function reorder(
   const results = await Promise.all(
     ordered.map((rowId, position) => ctx.supabase.from(table).update({ position }).eq("id", rowId)),
   );
-  return results.some((result) => result.error) ? fail("failed") : done;
+  const failed = results.find((result) => result.error);
+  return failed ? fail("failed", failed.error) : done;
 }

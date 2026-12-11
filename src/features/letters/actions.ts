@@ -13,6 +13,7 @@
  * - A letter and its words are saved together by save_letter() (one
  *   transaction), so a delivered letter never arrives without its text.
  */
+import { logError } from "@/lib/log";
 import { getSpacePeople } from "@/features/auth/people";
 import { getMemberContext } from "@/features/memories/server/context";
 import type { Locale } from "@/i18n/config";
@@ -27,7 +28,11 @@ import type { ActionResult, LetterPhase, LettersError } from "./types";
 type SaveLetterArgs = Database["public"]["Functions"]["save_letter"]["Args"];
 type NullableArgs<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
 
-const fail = (error: LettersError) => ({ ok: false as const, error });
+/** A failure for the UI; `cause` (a Supabase or thrown error) is logged, never shown. */
+const fail = (error: LettersError, cause?: unknown) => {
+  logError("letters", cause);
+  return { ok: false as const, error };
+};
 const hasWords = (text: string) => plainText(text).trim() !== "";
 
 export async function saveLetter(input: SaveLetterInput): Promise<ActionResult<{ id: string; phase: LetterPhase }>> {
@@ -110,7 +115,7 @@ export async function saveLetter(input: SaveLetterInput): Promise<ActionResult<{
   };
   // The generated types can't say which SQL arguments accept null; these do.
   const { data: id, error } = await supabase.rpc("save_letter", args as SaveLetterArgs);
-  if (error || !id) return fail(error?.code === "P0002" ? "notFound" : "failed");
+  if (error || !id) return error?.code === "P0002" ? fail("notFound") : fail("failed", error);
 
   return {
     ok: true,
@@ -139,7 +144,7 @@ export async function deleteLetter(id: string): Promise<ActionResult<null>> {
     .eq("id", parsed.data)
     .eq("author_id", ctx.member.id)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   if (!data?.length) return fail("notFound");
   return { ok: true, data: null };
 }
@@ -156,7 +161,7 @@ export async function markLetterOpened(id: string): Promise<ActionResult<null>> 
       { letter_id: parsed.data, user_id: ctx.member.id },
       { onConflict: "letter_id,user_id", ignoreDuplicates: true },
     );
-  return error ? fail("failed") : { ok: true, data: null };
+  return error ? fail("failed", error) : { ok: true, data: null };
 }
 
 /**

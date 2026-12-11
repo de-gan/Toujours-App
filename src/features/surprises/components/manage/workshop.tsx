@@ -26,7 +26,7 @@ import { presentEditorPath, surprisesPath } from "../../paths";
 import { experienceOpen, presentPhase } from "../../state";
 import { getTheme } from "../../themes/registry";
 import type { ActionResult, ExperienceView, PresentDraft } from "../../types";
-import { Choice } from "./choice";
+import { Choice } from "@/components/ui/choice";
 
 export function Workshop({
   experience,

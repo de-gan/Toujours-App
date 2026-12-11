@@ -57,7 +57,8 @@ export function LetterReader({
   const tl = t.letters;
   const letter = lookup.letter;
   const author = letter.mine ? people.me : people.partner;
-  const authorName = author?.name ?? tl.state.someone;
+  // No partner now: the letter was written by someone who has left.
+  const authorName = author ? (author.name ?? tl.state.someone) : t.common.formerMember;
 
   return (
     <article className="mx-auto flex w-full max-w-content flex-col gap-10">
@@ -158,7 +159,7 @@ function RecipientView({
   const tl = t.letters;
   const reduce = useReducedMotion();
   const [stage, setStage] = useState<"sealed" | "opening" | "open">(letter.readAt ? "open" : "sealed");
-  const authorName = people.partner?.name ?? tl.state.someone;
+  const authorName = people.partner ? (people.partner.name ?? tl.state.someone) : t.common.formerMember;
   const occasion = categoryLabel(tl, letter.type, letter.category);
 
   const open = () => {
@@ -359,7 +360,8 @@ function LetterPaper({
   const timeZone = useTimeZone(fallbackZone);
   const [translated, setTranslated] = useState(false);
   const author = letter.mine ? people.me : people.partner;
-  const authorName = author?.name ?? tl.state.someone;
+  // No partner now: the letter was written by someone who has left.
+  const authorName = author ? (author.name ?? tl.state.someone) : t.common.formerMember;
   const recipient = letter.mine ? people.partner : people.me;
 
   // The recipient only ever receives current translations; the author sees

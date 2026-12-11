@@ -15,6 +15,7 @@ import type { PartnerInk } from "@/components/brand/partner-ink";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
+import type { DistanceUnit } from "@/features/settings/constants";
 import { useI18n } from "@/i18n/client";
 import { intlLocale, type Locale } from "@/i18n/config";
 import { formatNumber, interpolate } from "@/i18n/format";
@@ -50,7 +51,20 @@ function clock(timeZone: string | null, at: number, locale: Locale): string | nu
   }
 }
 
-export function DistancePanel({ distance, me, partner }: { distance: DistanceView; me: Person; partner: Person }) {
+const KM_TO_MI = 0.621371;
+
+export function DistancePanel({
+  distance,
+  me,
+  partner,
+  unit,
+}: {
+  distance: DistanceView;
+  me: Person;
+  partner: Person;
+  /** The space's unit (Settings, owner). */
+  unit: DistanceUnit;
+}) {
   const { t, locale } = useI18n();
   const td = t.together.distance;
   const router = useRouter();
@@ -93,15 +107,12 @@ export function DistancePanel({ distance, me, partner }: { distance: DistanceVie
         <figure className="flex flex-col gap-8">
           <div className="flex flex-col gap-2">
             <p className="type-numeral text-[clamp(4rem,3rem+6vw,9rem)] text-ink">
-              {interpolate(td.km, { value: formatNumber(theirs.km ?? 0, locale) })}
+              {unit === "mi"
+                ? interpolate(td.mi, { value: formatNumber(Math.round((theirs.km ?? 0) * KM_TO_MI), locale) })
+                : interpolate(td.km, { value: formatNumber(theirs.km ?? 0, locale) })}
             </p>
             <figcaption className="type-standfirst text-ink-soft">
               {(theirs.km ?? 0) < 25 ? td.near : interpolate(td.between, { a: mine.label, b: theirs.label ?? "" })}
-              {locale === "en" && (theirs.km ?? 0) >= 25 ? (
-                <span className="ml-3 font-sans text-small not-italic numerals-tabular">
-                  {interpolate(td.mi, { value: formatNumber(Math.round((theirs.km ?? 0) * 0.621371), locale) })}
-                </span>
-              ) : null}
             </figcaption>
           </div>
 

@@ -12,6 +12,7 @@
  *   `finalizeUpload` then verifies the object (path, size, type, signature)
  *   before any row points at it.
  */
+import { logError } from "@/lib/log";
 import { after } from "next/server";
 import {
   albumDetailsSchema,
@@ -33,7 +34,11 @@ import { getMemories, listMemories } from "./server/queries";
 import { fillMemoryTranslations, prepareMemoryTranslation } from "./server/translations";
 import type { ActionResult, MemoriesError, MemoryTranslation, MemoryView, Page } from "./types";
 
-const fail = (error: MemoriesError) => ({ ok: false as const, error });
+/** A failure for the UI; `cause` (a Supabase or thrown error) is logged, never shown. */
+const fail = (error: MemoriesError, cause?: unknown) => {
+  logError("memories", cause);
+  return { ok: false as const, error };
+};
 
 /* ---------------------------------------------------------------- reads */
 
@@ -44,8 +49,8 @@ export async function loadMemories(query: ListQuery): Promise<ActionResult<Page<
   if (!parsed.success) return fail("invalidInput");
   try {
     return { ok: true, data: await listMemories(ctx.supabase, ctx.member, parsed.data) };
-  } catch {
-    return fail("failed");
+  } catch (error) {
+    return fail("failed", error);
   }
 }
 
@@ -57,8 +62,8 @@ export async function refreshMemories(ids: string[]): Promise<ActionResult<Memor
   if (!parsed.success) return fail("invalidInput");
   try {
     return { ok: true, data: await getMemories(ctx.supabase, ctx.member, parsed.data) };
-  } catch {
-    return fail("failed");
+  } catch (error) {
+    return fail("failed", error);
   }
 }
 
@@ -80,8 +85,8 @@ export async function translateMemories(
       ok: true,
       data: await fillMemoryTranslations(ctx.supabase, ctx.member, parsed.data.ids, parsed.data.locale),
     };
-  } catch {
-    return fail("failed");
+  } catch (error) {
+    return fail("failed", error);
   }
 }
 
@@ -119,7 +124,7 @@ export async function finalizeUpload(input: FinalizeUploadInput): Promise<Action
     .single();
   if (memoryError || !memory) {
     await asset.discard();
-    return fail("failed");
+    return fail("failed", memoryError);
   }
 
   if (albumIds.length > 0) {
@@ -184,7 +189,7 @@ export async function updateMemory(input: {
     .eq("space_id", ctx.member.spaceId)
     .eq("created_by", ctx.member.id)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   if (!data || data.length === 0) return fail("notAllowed");
 
   await syncAlbums(ctx, id, albumIds);
@@ -221,7 +226,7 @@ export async function deleteMemory(id: string): Promise<ActionResult> {
     .eq("id", id)
     .eq("created_by", member.id)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   if (!deleted || deleted.length === 0) return fail("notAllowed");
 
   const media = memory.media as { id: string; storage_path: string; metadata: unknown; uploaded_by: string } | null;
@@ -246,7 +251,7 @@ export async function createAlbum(input: AlbumDetailsInput): Promise<ActionResul
     })
     .select("id")
     .single();
-  return error || !data ? fail("failed") : { ok: true, data: { id: data.id } };
+  return error || !data ? fail("failed", error) : { ok: true, data: { id: data.id } };
 }
 
 /** Both members may edit any album in their space (shared albums). */
@@ -261,7 +266,7 @@ export async function updateAlbum(id: string, input: AlbumDetailsInput): Promise
     .eq("id", id)
     .eq("space_id", ctx.member.spaceId)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   return data && data.length > 0 ? { ok: true } : fail("notFound");
 }
 
@@ -287,7 +292,7 @@ export async function setAlbumCover(albumId: string, mediaId: string | null): Pr
     .eq("id", albumId)
     .eq("space_id", ctx.member.spaceId)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   return data && data.length > 0 ? { ok: true } : fail("notFound");
 }
 
@@ -302,7 +307,7 @@ export async function deleteAlbum(id: string): Promise<ActionResult> {
     .eq("id", id)
     .eq("space_id", ctx.member.spaceId)
     .select("id");
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   return data && data.length > 0 ? { ok: true } : fail("notAllowed");
 }
 
@@ -314,7 +319,7 @@ export async function addToAlbum(albumId: string, memoryIds: string[]): Promise<
     memoryIds.map((memoryId) => ({ album_id: albumId, memory_id: memoryId })),
     { onConflict: "album_id,memory_id", ignoreDuplicates: true },
   );
-  return error ? fail("failed") : { ok: true };
+  return error ? fail("failed", error) : { ok: true };
 }
 
 export async function removeFromAlbum(albumId: string, memoryId: string): Promise<ActionResult> {
@@ -329,7 +334,7 @@ export async function removeFromAlbum(albumId: string, memoryId: string): Promis
     .eq("id", memoryId)
     .maybeSingle();
   const { error } = await ctx.supabase.from("memory_albums").delete().eq("album_id", albumId).eq("memory_id", memoryId);
-  if (error) return fail("failed");
+  if (error) return fail("failed", error);
   if (memory) {
     await ctx.supabase
       .from("albums")

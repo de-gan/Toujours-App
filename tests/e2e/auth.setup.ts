@@ -15,6 +15,7 @@ setup("sign in as the test member", async ({ page }) => {
   await page.getByLabel("Email").fill(credentials.email);
   await page.getByLabel("Password", { exact: true }).fill(credentials.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/en$/);
+  // Signing in leads to Home in the account’s own language.
+  await expect(page).toHaveURL(/\/(en|fr)$/);
   await page.context().storageState({ path: AUTH_STATE });
 });
