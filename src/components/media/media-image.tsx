@@ -17,8 +17,6 @@ import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { objectPosition, ratios, type MediaSource, type Ratio } from "./types";
 
-type Status = "loading" | "loaded" | "error";
-
 export function MediaImage({
   media,
   ratio = "intrinsic",
@@ -26,6 +24,8 @@ export function MediaImage({
   sizes = "100vw",
   className,
   imageClassName,
+  onError,
+  fit = "cover",
 }: {
   media: MediaSource;
   /** Crop ratio. "intrinsic" keeps the photo's own proportions when known. */
@@ -36,15 +36,35 @@ export function MediaImage({
   className?: string;
   /** Extra classes on the <img>, e.g. a hover scale inside a link. */
   imageClassName?: string;
+  /** Called when the image fails, e.g. so an expired signed URL can be renewed. */
+  onError?: () => void;
+  /**
+   * "cover" fills the frame (cropping if the frame's proportions differ);
+   * "contain" shows the whole picture inside it, on paper once loaded.
+   */
+  fit?: "cover" | "contain";
 }) {
   const { t } = useI18n();
   const src = media.kind === "video" ? media.posterSrc : media.src;
-  const [status, setStatus] = useState<Status>("loading");
+  // Tracked per URL, so a renewed URL starts loading afresh.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const status = src && src === failedSrc ? "error" : src && src === loadedSrc ? "loaded" : "loading";
+
+  const fail = useCallback(() => {
+    setFailedSrc(src ?? null);
+    onError?.();
+  }, [src, onError]);
 
   // Images served from cache may finish before hydration attaches onLoad.
-  const imgRef = useCallback((img: HTMLImageElement | null) => {
-    if (img?.complete) setStatus(img.naturalWidth > 0 ? "loaded" : "error");
-  }, []);
+  const imgRef = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (!img?.complete) return;
+      if (img.naturalWidth > 0) setLoadedSrc(src ?? null);
+      else fail();
+    },
+    [fail, src],
+  );
 
   const aspectRatio =
     ratio === "intrinsic"
@@ -56,7 +76,14 @@ export function MediaImage({
   const style: CSSProperties = { aspectRatio };
 
   return (
-    <div className={cn("relative overflow-hidden rounded-media bg-plate", className)} style={style}>
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-media",
+        fit === "contain" && status === "loaded" ? "bg-transparent" : "bg-plate",
+        className,
+      )}
+      style={style}
+    >
       {src && status !== "error" ? (
         // eslint-disable-next-line @next/next/no-img-element -- signed private URLs, see header
         <img
@@ -69,11 +96,12 @@ export function MediaImage({
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
           decoding="async"
-          onLoad={() => setStatus("loaded")}
-          onError={() => setStatus("error")}
+          onLoad={() => setLoadedSrc(src ?? null)}
+          onError={fail}
           style={{ objectPosition: objectPosition(media.focalPoint) }}
           className={cn(
-            "absolute inset-0 size-full object-cover transition-[opacity,transform] duration-700 ease-out-soft",
+            "absolute inset-0 size-full transition-[opacity,transform] duration-700 ease-out-soft",
+            fit === "contain" ? "object-contain" : "object-cover",
             status === "loaded" ? "opacity-100" : "opacity-0",
             imageClassName,
           )}

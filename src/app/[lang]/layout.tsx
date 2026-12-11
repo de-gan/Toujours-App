@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Newsreader } from "next/font/google";
+import Script from "next/script";
 import { Providers } from "@/components/providers";
+import { THEME_COOKIE } from "@/features/settings/constants";
 import { locales } from "@/i18n/config";
 import { I18nProvider } from "@/i18n/client";
 import { getI18n } from "@/i18n/server";
@@ -55,12 +57,22 @@ export const viewport: Viewport = {
   ],
 };
 
+/**
+ * Applies the theme chosen in Settings (light or dark; otherwise the OS
+ * decides) before the page paints, from a cookie on this device.
+ */
+const themeScript = `try{var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)(?:;|$)/);if(m)document.documentElement.dataset.theme=m[1]}catch(e){}`;
+
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const { locale, t } = await getI18n();
 
   return (
-    <html lang={locale} className={`${newsreader.variable} ${manrope.variable}`}>
+    // The theme script sets data-theme before first paint, hence suppressHydrationWarning.
+    <html lang={locale} className={`${newsreader.variable} ${manrope.variable}`} suppressHydrationWarning>
       <body>
+        <Script id="theme" strategy="beforeInteractive">
+          {themeScript}
+        </Script>
         <a
           href="#main"
           className="sr-only rounded-control bg-ink px-4 py-2 text-small text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"

@@ -4,13 +4,16 @@
  * 1. Locale: every page lives under /en or /fr. Requests without a prefix are
  *    redirected using the remembered choice, then the browser's languages.
  * 2. Session: refreshes Supabase auth cookies.
+ * 3. Optimistic routing: signed-out visitors are sent to sign-in, and
+ *    signed-in visitors skip it. This is for convenience only.
  *
- * Authorization is NOT done here. Server code checks the session, and RLS
- * enforces access to every row.
+ * Authorization is NOT done here. The (space) layout checks membership
+ * through the data access layer, and RLS enforces access to every row.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { LOCALE_COOKIE, isLocale, matchAcceptLanguage } from "@/i18n/config";
 import { refreshSession } from "@/lib/supabase/proxy";
+import { homePath, isPublicPath, isSignInPath, signInPath } from "@/features/auth/paths";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -29,18 +32,45 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  const { response } = await refreshSession(request);
+  const locale = firstSegment;
+  const { response, userId } = await refreshSession(request);
+
+  let result: NextResponse = response;
+  if (!userId && !isPublicPath(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = signInPath(locale);
+    url.search = "";
+    if (pathname !== homePath(locale)) url.searchParams.set("next", pathname);
+    result = redirectWithCookies(url, response);
+  } else if (userId && isSignInPath(pathname) && !request.nextUrl.searchParams.has("reason")) {
+    // `reason` (signed out, no access) is shown even with a stale session.
+    const url = request.nextUrl.clone();
+    url.pathname = homePath(locale);
+    url.search = "";
+    result = redirectWithCookies(url, response);
+  }
 
   // The URL is the source of truth; remember it for the next bare visit.
   if (request.cookies.get(LOCALE_COOKIE)?.value !== firstSegment) {
-    response.cookies.set(LOCALE_COOKIE, firstSegment, {
+    result.cookies.set(LOCALE_COOKIE, firstSegment, {
       path: "/",
       maxAge: ONE_YEAR,
       sameSite: "lax",
     });
   }
 
-  return response;
+  return result;
+}
+
+/** A redirect that keeps any refreshed session cookies. */
+function redirectWithCookies(url: URL, from: NextResponse): NextResponse {
+  const redirect = NextResponse.redirect(url);
+  for (const cookie of from.cookies.getAll()) redirect.cookies.set(cookie);
+  for (const header of ["cache-control", "expires", "pragma"]) {
+    const value = from.headers.get(header);
+    if (value) redirect.headers.set(header, value);
+  }
+  return redirect;
 }
 
 export const config = {

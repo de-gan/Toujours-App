@@ -7,11 +7,15 @@ import "server-only";
  */
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import type { Database } from "./database.types";
 import { requireSupabaseEnv } from "./env";
 
 export async function createSupabaseServerClient() {
   const { url, publishableKey } = requireSupabaseEnv();
+  // Session data must never be prerendered, and Supabase reads the clock
+  // (token expiry). Wait for the real request before touching either.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(url, publishableKey, {

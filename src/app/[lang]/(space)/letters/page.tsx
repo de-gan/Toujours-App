@@ -1,12 +1,53 @@
 import type { Metadata } from "next";
-import { SectionPlaceholder } from "@/components/layout/section-placeholder";
+import { Suspense } from "react";
+import { PageHeader } from "@/components/layout/page-header";
+import { PageLoading } from "@/components/layout/page-loading";
+import { getSpacePeople } from "@/features/auth/people";
+import { requireMember } from "@/features/auth/session";
+import { LettersIndex } from "@/features/letters/components/letters-index";
+import type { LettersView } from "@/features/letters/paths";
+import { listLetters, viewerTimeZone } from "@/features/letters/server/queries";
 import { getI18n } from "@/i18n/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return { title: t.nav.letters };
 }
 
-export default function LettersPage() {
-  return <SectionPlaceholder section="letters" />;
+const VIEWS: readonly LettersView[] = ["received", "sent", "drafts"];
+
+/**
+ * Letters: for you, from you, drafts. Read as the member under RLS; locked
+ * letters for the member arrive as envelopes only (list_sealed_letters).
+ * Renders inside the (space) layout's member gate.
+ */
+async function LettersPageContent({ searchParams }: PageProps<"/[lang]/letters">) {
+  const { locale, t } = await getI18n();
+  const member = await requireMember(locale);
+  const supabase = await createSupabaseServerClient();
+  const { view } = await searchParams;
+  const current = VIEWS.find((entry) => entry === view) ?? "received";
+
+  const [letters, people, timeZone] = await Promise.all([
+    listLetters(supabase, member),
+    getSpacePeople(supabase, member),
+    viewerTimeZone(supabase, member),
+  ]);
+
+  return (
+    <>
+      <PageHeader title={t.nav.letters} standfirst={t.pages.lettersIntro} />
+      <LettersIndex letters={letters} view={current} people={people} timeZone={timeZone} />
+    </>
+  );
+}
+
+/** The boundary lives in the page so navigations show the fallback at once. */
+export default function LettersPage(props: PageProps<"/[lang]/letters">) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <LettersPageContent {...props} />
+    </Suspense>
+  );
 }
