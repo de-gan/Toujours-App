@@ -1,12 +1,21 @@
+import { Suspense } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { PageLoading } from "@/components/layout/page-loading";
+import { MemberGate } from "@/features/auth/components/member-gate";
 
 /**
  * The shared space: every section a couple uses day to day.
  *
- * Phase 1 renders the frame only. Phase 2 (auth) adds the session check
- * here through the data access layer, behind a <Suspense> boundary as
- * Cache Components requires. Access to data is enforced by RLS regardless.
+ * The frame (navigation) holds no private data and stays static. The page
+ * content renders only after the member check, which reads the session
+ * cookie, so it streams in behind a <Suspense> boundary.
  */
 export default function SpaceLayout({ children }: LayoutProps<"/[lang]">) {
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AppShell>
+      <Suspense fallback={<PageLoading />}>
+        <MemberGate>{children}</MemberGate>
+      </Suspense>
+    </AppShell>
+  );
 }

@@ -10,6 +10,8 @@
  *   duration           seconds (video)
  *   focal: { x, y }    0–1, the subject's position, used for cropping
  *   poster_path        storage path of a video's still frame
+ *   thumb_path         storage path of the grid thumbnail
+ *   display_path       storage path of the full-screen copy
  */
 import { z } from "zod";
 import type { Database } from "@/lib/supabase/database.types";
@@ -41,6 +43,8 @@ const metadataSchema = z
     duration: z.number().nonnegative(),
     focal: z.object({ x: unit, y: unit }),
     poster_path: z.string().min(1),
+    thumb_path: z.string().min(1),
+    display_path: z.string().min(1),
   })
   .partial();
 

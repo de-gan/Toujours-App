@@ -11,14 +11,19 @@
  *
  * Mobile — a quiet top bar (wordmark, settings) and a tab bar in the thumb
  * zone: icon + label, a short burgundy marker gliding above the current tab.
+ *
+ * The URL is read inside <Suspense> (Cache Components): on routes with
+ * dynamic params it isn't known while prerendering, so the static shell has
+ * the same navigation without the current-section marker, filled in at runtime.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CircleUserRound, Gift, House, Images, Infinity as InfinityIcon, Mail } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
-import { useState, useSyncExternalStore } from "react";
+import { Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/wordmark";
+import { savePreferredLanguage } from "@/features/auth/preferences";
 import { switchLocalePath, type Locale } from "@/i18n/config";
 import { useI18n } from "@/i18n/client";
 import { formatDate } from "@/i18n/format";
@@ -39,20 +44,39 @@ function href(locale: Locale, path: string) {
   return `/${locale}${path}`;
 }
 
-function useIsCurrent() {
-  const pathname = usePathname();
+type Pathname = string | null;
+
+function useIsCurrent(pathname: Pathname) {
   const { locale } = useI18n();
   return (path: string) => {
+    if (pathname === null) return false;
     const target = href(locale, path);
     return path === "" ? pathname === target : pathname === target || pathname.startsWith(`${target}/`);
   };
 }
 
+function ReadPathname({ children }: { children: (pathname: string) => ReactNode }) {
+  return children(usePathname());
+}
+
+/** Renders `view` with the pathname, or with null in the prerendered shell. */
+function WithPathname({ view }: { view: (pathname: Pathname) => ReactNode }) {
+  return (
+    <Suspense fallback={view(null)}>
+      <ReadPathname>{view}</ReadPathname>
+    </Suspense>
+  );
+}
+
 /* ------------------------------------------------------------- Desktop */
 
 export function Masthead() {
+  return <WithPathname view={(pathname) => <MastheadView pathname={pathname} />} />;
+}
+
+function MastheadView({ pathname }: { pathname: Pathname }) {
   const { locale, t } = useI18n();
-  const isCurrent = useIsCurrent();
+  const isCurrent = useIsCurrent(pathname);
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 8));
@@ -101,8 +125,8 @@ export function Masthead() {
 
         <div className="flex items-center gap-5 justify-self-end">
           <TodayDate className="text-caption text-ink-soft" />
-          <LocaleToggle />
-          <SettingsLink />
+          <LocaleToggle pathname={pathname} />
+          <SettingsLink pathname={pathname} />
         </div>
       </div>
     </header>
@@ -112,20 +136,28 @@ export function Masthead() {
 /* -------------------------------------------------------------- Mobile */
 
 export function MobileTopBar() {
+  return <WithPathname view={(pathname) => <MobileTopBarView pathname={pathname} />} />;
+}
+
+function MobileTopBarView({ pathname }: { pathname: Pathname }) {
   const { locale } = useI18n();
   return (
     <div className="flex h-16 items-center justify-between px-gutter pt-[env(safe-area-inset-top)] lg:hidden">
       <Link href={href(locale, "")} className="rounded-control">
         <Wordmark />
       </Link>
-      <SettingsLink className="-mr-2.5" />
+      <SettingsLink pathname={pathname} className="-mr-2.5" />
     </div>
   );
 }
 
 export function TabBar() {
+  return <WithPathname view={(pathname) => <TabBarView pathname={pathname} />} />;
+}
+
+function TabBarView({ pathname }: { pathname: Pathname }) {
   const { locale, t } = useI18n();
-  const isCurrent = useIsCurrent();
+  const isCurrent = useIsCurrent(pathname);
 
   return (
     <nav
@@ -166,9 +198,9 @@ export function TabBar() {
 
 /* -------------------------------------------------------------- Shared */
 
-function SettingsLink({ className }: { className?: string }) {
+function SettingsLink({ pathname, className }: { pathname: Pathname; className?: string }) {
   const { locale, t } = useI18n();
-  const current = useIsCurrent()("/settings");
+  const current = useIsCurrent(pathname)("/settings");
   return (
     <Link
       href={href(locale, "/settings")}
@@ -186,15 +218,15 @@ function SettingsLink({ className }: { className?: string }) {
 }
 
 /** Compact language switch for the masthead: the other language's code. */
-function LocaleToggle() {
-  const pathname = usePathname();
+function LocaleToggle({ pathname }: { pathname: Pathname }) {
   const { locale, t } = useI18n();
   const next: Locale = locale === "en" ? "fr" : "en";
   return (
     <Link
-      href={switchLocalePath(pathname, next)}
+      href={pathname === null ? href(next, "") : switchLocalePath(pathname, next)}
       hrefLang={next}
       lang={next}
+      onClick={() => void savePreferredLanguage(next)}
       aria-label={t.common.switchTo}
       className="inline-flex min-h-11 items-center type-label text-ink-soft transition-colors duration-200 hover:text-ink"
     >
@@ -203,7 +235,10 @@ function LocaleToggle() {
   );
 }
 
-/** Full language switch with a sentence label (Settings, style guide). */
+/**
+ * Full language switch with a sentence label (Settings, style guide).
+ * Both switches also save the choice to the signed-in person's own profile.
+ */
 export function LocaleSwitch({ className }: { className?: string }) {
   const pathname = usePathname();
   const { locale, t } = useI18n();
@@ -213,6 +248,7 @@ export function LocaleSwitch({ className }: { className?: string }) {
       href={switchLocalePath(pathname, next)}
       hrefLang={next}
       lang={next}
+      onClick={() => void savePreferredLanguage(next)}
       className={cn(
         "inline-flex min-h-11 items-center text-small font-medium text-ink underline decoration-line decoration-1 underline-offset-[6px] transition-colors duration-200 hover:decoration-brand",
         className,

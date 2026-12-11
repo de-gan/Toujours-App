@@ -1,18 +1,22 @@
 import { expect, test } from "@playwright/test";
+import { credentials, signedOut } from "./credentials";
 
 /**
- * Phase 1 foundation: locale routing, navigation shell, design tokens.
+ * Foundation: locale routing, navigation shell, design tokens.
  * Runs on a desktop and a mobile project (see playwright.config.ts).
+ * Tests inside the space need the optional test account (see credentials.ts).
  */
 
 test.describe("locale routing", () => {
+  test.use({ storageState: signedOut });
+
   test("a bare URL redirects using the browser language", async ({ browser }) => {
     const context = await browser.newContext({ locale: "fr-FR", extraHTTPHeaders: { "Accept-Language": "fr-FR,fr;q=0.9" } });
     const page = await context.newPage();
     await page.goto("/letters");
-    await expect(page).toHaveURL(/\/fr\/letters$/);
+    await expect(page).toHaveURL(/\/fr\/sign-in\?next=%2Ffr%2Fletters$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lettres");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Connexion");
     await context.close();
   });
 
@@ -20,24 +24,25 @@ test.describe("locale routing", () => {
     const context = await browser.newContext({ extraHTTPHeaders: { "Accept-Language": "de-DE,de;q=0.9" } });
     const page = await context.newPage();
     await page.goto("/");
-    await expect(page).toHaveURL(/\/en$/);
+    await expect(page).toHaveURL(/\/en\/sign-in$/);
     await context.close();
   });
 
   test("switching language keeps the page and is remembered", async ({ page }) => {
-    // Settings holds the language choice on every screen size.
-    await page.goto("/en/settings");
-    await page.getByRole("main").getByRole("link", { name: "Lire en français" }).click();
-    await expect(page).toHaveURL(/\/fr\/settings$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Réglages");
+    await page.goto("/en/sign-in");
+    await page.getByRole("link", { name: "Lire en français" }).click();
+    await expect(page).toHaveURL(/\/fr\/sign-in$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Connexion");
 
     // The choice now wins over Accept-Language on a bare visit.
     await page.goto("/together");
-    await expect(page).toHaveURL(/\/fr\/together$/);
+    await expect(page).toHaveURL(/\/fr\/sign-in\?next=%2Ffr%2Ftogether$/);
   });
 });
 
 test.describe("navigation shell", () => {
+  test.skip(!credentials, "needs E2E_EMAIL and E2E_PASSWORD in .env.local");
+
   test("primary navigation reaches every section and marks the current one", async ({ page }) => {
     await page.goto("/en");
     const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
@@ -53,8 +58,15 @@ test.describe("navigation shell", () => {
       await nav.getByRole("link", { name: label }).click();
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect(nav.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
-      // Sections are titled by name; Home's title is the brand concept.
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(label === "Home" ? "The art of us" : label);
+      // Sections are titled by name; Home's title is the brand concept, and a
+      // prepared surprise is titled by its owner.
+      const heading = page.getByRole("heading", { level: 1 });
+      if (label === "Surprises") {
+        await expect(heading).toBeVisible();
+        await expect(heading).not.toHaveText("This page didn’t load");
+      } else {
+        await expect(heading).toHaveText(label === "Home" ? "The art of us" : label);
+      }
     }
   });
 
@@ -74,6 +86,32 @@ test.describe("navigation shell", () => {
     await expect(skip).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#main$/);
+  });
+
+  test("Settings switches language and keeps the page", async ({ page }) => {
+    await page.goto("/en/settings");
+    await page.getByRole("main").getByRole("link", { name: "Lire en français" }).click();
+    await expect(page).toHaveURL(/\/fr\/settings$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Réglages");
+  });
+
+  test("the current section is marked in the visible navigation", async ({ page }) => {
+    await page.goto("/fr/letters");
+    const nav = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true });
+    await expect(nav.getByRole("link", { name: "Lettres" })).toHaveAttribute("aria-current", "page");
+  });
+
+  test("no horizontal overflow at 375px", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, storageState: "playwright/.auth/member.json" });
+    const page = await context.newPage();
+    for (const path of ["/en", "/fr/letters", "/en/settings"]) {
+      await page.goto(path);
+      const overflows = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(overflows, path).toBe(false);
+    }
+    await context.close();
   });
 
   test("unknown pages show a localized not-found page", async ({ page }) => {
@@ -98,7 +136,7 @@ test.describe("design foundation", () => {
   test("no horizontal overflow at 375px", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const page = await context.newPage();
-    for (const path of ["/en", "/fr/letters", "/fr/design"]) {
+    for (const path of ["/fr/design", "/en/sign-in"]) {
       await page.goto(path);
       const overflows = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -134,11 +172,5 @@ test.describe("interactive foundations", () => {
     await page.goto("/fr/design");
     await page.getByRole("button", { name: "Ouvrir" }).click();
     await expect(page.getByText("Préparé à l’avance, et prêt maintenant.")).toBeVisible();
-  });
-
-  test("the current section is marked in the visible navigation", async ({ page }) => {
-    await page.goto("/fr/letters");
-    const nav = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true });
-    await expect(nav.getByRole("link", { name: "Lettres" })).toHaveAttribute("aria-current", "page");
   });
 });

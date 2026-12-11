@@ -29,7 +29,7 @@ export function AlbumCover({
         media={cover}
         ratio="tall"
         sizes="(min-width: 1024px) 25vw, 50vw"
-        imageClassName="group-hover:scale-[1.025]"
+        imageClassName="group-hover:opacity-90"
       />
       <span className="flex flex-col gap-1">
         <span className="type-heading text-[1.375rem] text-ink decoration-1 underline-offset-[5px] group-hover:underline">

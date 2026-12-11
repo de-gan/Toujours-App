@@ -555,25 +555,40 @@ export type Database = {
       letter_translations: {
         Row: {
           body: string
+          created_at: string
           id: string
+          is_source: boolean
           letter_id: string
           locale: string
+          origin: string
+          source_hash: string | null
           title: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
           body: string
+          created_at?: string
           id?: string
+          is_source?: boolean
           letter_id: string
           locale: string
+          origin?: string
+          source_hash?: string | null
           title: string
+          updated_at?: string
         }
         Update: {
           body?: string
+          created_at?: string
           id?: string
+          is_source?: boolean
           letter_id?: string
           locale?: string
+          origin?: string
+          source_hash?: string | null
           title?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -692,6 +707,7 @@ export type Database = {
           longitude: number
           share_distance: boolean
           space_id: string
+          timezone: string | null
           updated_at: string
           user_id: string
         }
@@ -703,6 +719,7 @@ export type Database = {
           longitude: number
           share_distance?: boolean
           space_id: string
+          timezone?: string | null
           updated_at?: string
           user_id: string
         }
@@ -713,6 +730,7 @@ export type Database = {
           longitude?: number
           share_distance?: boolean
           space_id?: string
+          timezone?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -735,6 +753,7 @@ export type Database = {
           event_date: string | null
           id: string
           media_asset_id: string
+          source_locale: string | null
           space_id: string
           title: string | null
           updated_at: string
@@ -748,6 +767,7 @@ export type Database = {
           event_date?: string | null
           id?: string
           media_asset_id: string
+          source_locale?: string | null
           space_id: string
           title?: string | null
           updated_at?: string
@@ -760,6 +780,7 @@ export type Database = {
           event_date?: string | null
           id?: string
           media_asset_id?: string
+          source_locale?: string | null
           space_id?: string
           title?: string | null
           updated_at?: string
@@ -811,6 +832,51 @@ export type Database = {
           },
           {
             foreignKeyName: "memory_albums_memory_id_fkey"
+            columns: ["memory_id"]
+            isOneToOne: false
+            referencedRelation: "memories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      memory_translations: {
+        Row: {
+          caption: string | null
+          created_at: string
+          locale: string
+          memory_id: string
+          origin: string
+          source_hash: string
+          title: string | null
+          translated_by: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          locale: string
+          memory_id: string
+          origin: string
+          source_hash: string
+          title?: string | null
+          translated_by?: string
+          updated_at?: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          locale?: string
+          memory_id?: string
+          origin?: string
+          source_hash?: string
+          title?: string | null
+          translated_by?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memory_translations_memory_id_fkey"
             columns: ["memory_id"]
             isOneToOne: false
             referencedRelation: "memories"
@@ -1003,6 +1069,33 @@ export type Database = {
           },
         ]
       }
+      surprise_openings: {
+        Row: {
+          opened_at: string
+          surprise_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          opened_at?: string
+          surprise_id: string
+          user_id: string
+        }
+        Update: {
+          opened_at?: string
+          surprise_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "surprise_openings_surprise_id_fkey"
+            columns: ["surprise_id"]
+            isOneToOne: false
+            referencedRelation: "surprises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       surprise_translations: {
         Row: {
           description: string | null
@@ -1044,6 +1137,9 @@ export type Database = {
           description: string | null
           event_id: string | null
           id: string
+          label: string | null
+          parent_id: string | null
+          position: number
           publish_at: string
           reveal_at: string | null
           space_id: string
@@ -1051,6 +1147,7 @@ export type Database = {
           surprise_type: string
           title: string
           updated_at: string
+          wrapping: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1060,6 +1157,9 @@ export type Database = {
           description?: string | null
           event_id?: string | null
           id?: string
+          label?: string | null
+          parent_id?: string | null
+          position?: number
           publish_at?: string
           reveal_at?: string | null
           space_id: string
@@ -1067,6 +1167,7 @@ export type Database = {
           surprise_type: string
           title: string
           updated_at?: string
+          wrapping?: string | null
         }
         Update: {
           cover_media_id?: string | null
@@ -1075,6 +1176,9 @@ export type Database = {
           description?: string | null
           event_id?: string | null
           id?: string
+          label?: string | null
+          parent_id?: string | null
+          position?: number
           publish_at?: string
           reveal_at?: string | null
           space_id?: string
@@ -1082,6 +1186,7 @@ export type Database = {
           surprise_type?: string
           title?: string
           updated_at?: string
+          wrapping?: string | null
         }
         Relationships: [
           {
@@ -1096,6 +1201,13 @@ export type Database = {
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "surprises_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "surprises"
             referencedColumns: ["id"]
           },
           {
@@ -1140,6 +1252,15 @@ export type Database = {
         Returns: undefined
       }
       can_view_media: { Args: { p_media_id: string }; Returns: boolean }
+      get_together_distance: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          distance_km: number
+          partner_label: string
+          partner_shares: boolean
+          partner_timezone: string
+        }[]
+      }
       is_media_revealed: { Args: { p_media_id: string }; Returns: boolean }
       is_space_member: { Args: { p_space_id: string }; Returns: boolean }
       is_space_member_for_user: {
@@ -1147,7 +1268,48 @@ export type Database = {
         Returns: boolean
       }
       is_space_owner: { Args: { p_space_id: string }; Returns: boolean }
+      list_sealed_letters: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_id: string
+          category: string
+          id: string
+          letter_type: string
+          publish_at: string
+          unlock_at: string
+        }[]
+      }
+      list_wrapped_presents: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          label: string
+          parent_id: string
+          position: number
+          reveal_at: string
+          wrapping: string
+        }[]
+      }
+      media_original_path: { Args: { p_name: string }; Returns: string }
       path_space_id: { Args: { p_name: string }; Returns: string }
+      save_letter: {
+        Args: {
+          p_body: string
+          p_category: string
+          p_letter_id: string
+          p_letter_type: string
+          p_publish_at: string
+          p_recipient_id: string
+          p_source_locale: string
+          p_space_id: string
+          p_status: string
+          p_title: string
+          p_translation: Json
+          p_unlock_at: string
+        }
+        Returns: string
+      }
+      surprise_is_open: { Args: { p_surprise_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
