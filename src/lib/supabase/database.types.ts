@@ -687,6 +687,102 @@ export type Database = {
           },
         ]
       }
+      jar_note_translations: {
+        Row: {
+          body: string
+          created_at: string
+          locale: string
+          note_id: string
+          source_hash: string
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          locale: string
+          note_id: string
+          source_hash: string
+          title?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          locale?: string
+          note_id?: string
+          source_hash?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jar_note_translations_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "jar_notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jar_notes: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          first_opened_at: string | null
+          id: string
+          is_read: boolean | null
+          last_drawn_at: string | null
+          paper: string
+          recipient_id: string
+          source_locale: string | null
+          space_id: string
+          times_drawn: number
+          title: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          first_opened_at?: string | null
+          id?: string
+          is_read?: never
+          last_drawn_at?: string | null
+          paper?: string
+          recipient_id: string
+          source_locale?: string | null
+          space_id: string
+          times_drawn?: number
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          first_opened_at?: string | null
+          id?: string
+          is_read?: never
+          last_drawn_at?: string | null
+          paper?: string
+          recipient_id?: string
+          source_locale?: string | null
+          space_id?: string
+          times_drawn?: number
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jar_notes_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       letter_reads: {
         Row: {
           letter_id: string
@@ -1421,6 +1517,20 @@ export type Database = {
         Args: { p_delete_content?: boolean }
         Returns: undefined
       }
+      draw_jar_note: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_id: string
+          body: string
+          created_at: string
+          first_opened_at: string
+          id: string
+          paper: string
+          source_locale: string
+          title: string
+          was_unread: boolean
+        }[]
+      }
       get_together_distance: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1437,6 +1547,7 @@ export type Database = {
         Returns: boolean
       }
       is_space_owner: { Args: { p_space_id: string }; Returns: boolean }
+      jar_state: { Args: Record<PropertyKey, never>; Returns: Json }
       list_sealed_letters: {
         Args: Record<PropertyKey, never>
         Returns: {
