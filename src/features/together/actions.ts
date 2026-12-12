@@ -14,7 +14,7 @@
  * - The other person's screen updates through Realtime (moods, bucket list).
  */
 import { logError } from "@/lib/log";
-import { getMemberContext } from "@/features/memories/server/context";
+import { getMemberContext } from "@/features/auth/context";
 import { isLocale } from "@/i18n/config";
 import {
   bucketItemSchema,

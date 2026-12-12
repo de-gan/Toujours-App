@@ -7,7 +7,7 @@ import "server-only";
  */
 import type { SpacePerson } from "@/features/auth/people";
 import type { Member } from "@/features/auth/session";
-import type { Supabase } from "@/features/memories/server/media";
+import type { Supabase } from "@/features/media/server/media";
 import { NOTIFICATION_KEYS, isDistanceUnit, isTheme, type NotificationKey } from "../constants";
 import type { SettingsView } from "../types";
 

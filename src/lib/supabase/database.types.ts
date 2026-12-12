@@ -172,6 +172,125 @@ export type Database = {
           },
         ]
       }
+      board_items: {
+        Row: {
+          board_id: string
+          content: NonNullable<Json>
+          created_at: string
+          created_by: string
+          height: number
+          id: string
+          kind: string
+          media_asset_id: string | null
+          rotation: number
+          space_id: string
+          updated_at: string
+          updated_by: string | null
+          width: number
+          x: number
+          y: number
+          z: number
+        }
+        ComputedFields: never
+        Insert: {
+          board_id: string
+          content?: NonNullable<Json>
+          created_at?: string
+          created_by: string
+          height: number
+          id?: string
+          kind: string
+          media_asset_id?: string | null
+          rotation?: number
+          space_id: string
+          updated_at?: string
+          updated_by?: string | null
+          width: number
+          x: number
+          y: number
+          z?: number
+        }
+        Update: {
+          board_id?: string
+          content?: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          height?: number
+          id?: string
+          kind?: string
+          media_asset_id?: string | null
+          rotation?: number
+          space_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          width?: number
+          x?: number
+          y?: number
+          z?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "board_items_board_id_fkey"
+            columns: ["board_id"]
+            isOneToOne: false
+            referencedRelation: "boards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "board_items_media_asset_id_fkey"
+            columns: ["media_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "board_items_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      boards: {
+        Row: {
+          background: string
+          created_at: string
+          created_by: string
+          id: string
+          space_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          background?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          space_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          background?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          space_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "boards_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: true
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bucket_list_items: {
         Row: {
           completed_at: string | null
@@ -1343,6 +1462,7 @@ export type Database = {
       media_original_path: { Args: { p_name: string }; Returns: string }
       only_boolean_values: { Args: { p: Json }; Returns: boolean }
       path_space_id: { Args: { p_name: string }; Returns: string }
+      realtime_topic_space: { Args: { p_topic: string }; Returns: string }
       save_letter: {
         Args: {
           p_body: string

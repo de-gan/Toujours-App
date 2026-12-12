@@ -74,8 +74,8 @@ async function AffirmationPart() {
 async function LatelyPart() {
   const { locale, member, supabase } = await session();
   const [everyone, timeZone] = await Promise.all([people(), zone()]);
-  const { memories, lines } = await loadLately(supabase, member, everyone, locale);
-  return <Lately memories={memories} lines={lines} timeZone={timeZone} />;
+  const { photos, lines } = await loadLately(supabase, member, everyone, locale);
+  return <Lately photos={photos} lines={lines} timeZone={timeZone} />;
 }
 
 async function ComingUpPart() {

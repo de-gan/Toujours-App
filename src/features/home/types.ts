@@ -28,6 +28,9 @@ export type AffirmationView = {
   locale: Locale;
 };
 
+/** A photo recently pinned to the board. `src` is a short-lived signed link. */
+export type LatelyPhoto = { id: string; src: string | undefined; caption: string | null };
+
 /** One line of "Lately", newest first. */
 export type LatelyLine =
   | {

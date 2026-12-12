@@ -15,14 +15,13 @@ import "server-only";
 import type { SpacePerson } from "@/features/auth/people";
 import type { Member } from "@/features/auth/session";
 import { isLetterType } from "@/features/letters/constants";
-import { recentMemories } from "@/features/memories/server/queries";
-import type { MemoryView } from "@/features/memories/types";
+import { boardFor, signBoardAssets } from "@/features/board/server/queries";
 import { isMood } from "@/features/together/constants";
 import type { Locale } from "@/i18n/config";
 import type { createSupabaseServerClient } from "@/lib/supabase/server";
 import { COMING_UP, LATELY_DAYS, LATELY_LINES, LATELY_MEMORIES, isEventType } from "../constants";
 import { isAllDay } from "../time";
-import type { AffirmationView, ComingItem, EventView, LatelyLine } from "../types";
+import type { AffirmationView, ComingItem, EventView, LatelyLine, LatelyPhoto } from "../types";
 
 export type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 type People = { me: SpacePerson; partner: SpacePerson | null };
@@ -263,12 +262,12 @@ export async function loadLately(
   member: Member,
   people: People,
   locale: Locale,
-): Promise<{ memories: MemoryView[]; lines: LatelyLine[] }> {
+): Promise<{ photos: LatelyPhoto[]; lines: LatelyLine[] }> {
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
   const since = now - LATELY_DAYS * DAY_MS;
-  const [memories, ...groups] = await Promise.all([
-    recentMemories(supabase, member, LATELY_MEMORIES),
+  const [photos, ...groups] = await Promise.all([
+    boardPhotos(supabase, member, LATELY_MEMORIES),
     updateLines(supabase, member, locale, nowIso),
     letterLines(supabase, member, people, since, nowIso),
     moodLines(supabase, member, people, since),
@@ -279,7 +278,30 @@ export async function loadLately(
     .flat()
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, LATELY_LINES);
-  return { memories, lines };
+  return { photos, lines };
+}
+
+/** The photos most recently pinned to the board, with their captions. */
+async function boardPhotos(supabase: Supabase, member: Member, limit: number): Promise<LatelyPhoto[]> {
+  const board = await boardFor(supabase, member);
+  const { data, error } = await supabase
+    .from("board_items")
+    .select("id, media_asset_id, content")
+    .eq("board_id", board.id)
+    .eq("kind", "photo")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`board photos: ${error.message}`);
+  const rows = (data ?? []).filter((row): row is typeof row & { media_asset_id: string } => row.media_asset_id !== null);
+  const media = await signBoardAssets(supabase, member, rows.map((row) => row.media_asset_id));
+  return rows.map((row) => {
+    const caption = (row.content as { caption?: unknown } | null)?.caption;
+    return {
+      id: row.id,
+      src: media[row.media_asset_id]?.urls.thumb,
+      caption: typeof caption === "string" && caption.trim() ? caption.trim() : null,
+    };
+  });
 }
 
 /* ---------------------------------------------------------------- coming up */

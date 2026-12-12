@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Lately: the newest memories as a row of pictures, then a few lines about
+ * Lately: the photos newest on the board as a row of pictures, then a few lines about
  * what else happened (letters that reached you, how you both feel, things
  * done together, presents). Each line leads to where it lives.
  */
@@ -10,23 +10,19 @@ import { MediaImage } from "@/components/media/media-image";
 import { EmptyState } from "@/components/layout/empty-state";
 import { letterLabel } from "@/features/letters/format";
 import { letterPath } from "@/features/letters/paths";
-import { memoryText } from "@/features/memories/client/format";
-import { tileSource } from "@/features/memories/components/memory-tile";
-import { memoriesPath } from "@/features/memories/paths";
-import type { MemoryView } from "@/features/memories/types";
 import { surprisesPath } from "@/features/surprises/paths";
 import { useI18n } from "@/i18n/client";
 import { formatDate, interpolate, plural } from "@/i18n/format";
 import { useTimeZone } from "@/lib/use-time-zone";
-import { togetherPath } from "../paths";
-import type { LatelyLine } from "../types";
+import { memoriesPath, togetherPath } from "../paths";
+import type { LatelyLine, LatelyPhoto } from "../types";
 
 export function Lately({
-  memories,
+  photos,
   lines,
   timeZone,
 }: {
-  memories: MemoryView[];
+  photos: LatelyPhoto[];
   lines: LatelyLine[];
   timeZone: string | null;
 }) {
@@ -35,7 +31,7 @@ export function Lately({
   const zone = useTimeZone(timeZone);
   const someone = t.surprises.partner;
 
-  if (memories.length === 0 && lines.length === 0) {
+  if (photos.length === 0 && lines.length === 0) {
     return <EmptyState title={tl.empty} />;
   }
 
@@ -73,26 +69,22 @@ export function Lately({
 
   return (
     <div className="flex flex-col gap-12">
-      {memories.length > 0 ? (
+      {photos.length > 0 ? (
         <div className="flex flex-col gap-4">
           <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {memories.map((memory) => {
-              const shown = memoryText(memory, locale);
-              const alt = shown.title ?? shown.caption ?? t.media[memory.kind];
-              return (
-                <li key={memory.id}>
-                  <Link href={memoriesPath(locale)} className="group block overflow-hidden rounded-media">
-                    <MediaImage
-                      media={tileSource(memory, alt)}
-                      ratio="portrait"
-                      fit="cover"
-                      sizes="(min-width: 1024px) 20vw, 50vw"
-                      imageClassName="transition-opacity group-hover:opacity-90"
-                    />
-                  </Link>
-                </li>
-              );
-            })}
+            {photos.map((photo) => (
+              <li key={photo.id}>
+                <Link href={memoriesPath(locale)} className="group block overflow-hidden rounded-media">
+                  <MediaImage
+                    media={{ kind: "photo", src: photo.src, alt: photo.caption ?? t.media.photo }}
+                    ratio="portrait"
+                    fit="cover"
+                    sizes="(min-width: 1024px) 20vw, 50vw"
+                    imageClassName="transition-opacity group-hover:opacity-90"
+                  />
+                </Link>
+              </li>
+            ))}
           </ul>
           <Link
             href={memoriesPath(locale)}

@@ -12,7 +12,7 @@ import "server-only";
  *   before anything is sent to the browser.
  */
 import type { Member } from "@/features/auth/session";
-import { signAssets, type AssetRow, type Supabase } from "@/features/memories/server/media";
+import { signAssets, type AssetRow, type Supabase } from "@/features/media/server/media";
 import { contentKind, isOccasion, type Occasion } from "../constants";
 import { experienceOpen, nextChange, presentPhase } from "../state";
 import { hasTheme } from "../themes/catalog";

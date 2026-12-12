@@ -86,6 +86,22 @@ test.describe("signed out", () => {
     await page.goto("/en/sign-in");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
+
+  test("the theme stays when the language changes, without script warnings", async ({ page, context, baseURL }) => {
+    const warnings: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().includes("script tag")) warnings.push(message.text());
+    });
+    await context.addCookies([{ name: THEME_COOKIE, value: "dark", url: baseURL! }]);
+    await page.goto("/en/sign-in");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    // The language switch rebuilds the [lang] layout in the browser.
+    await page.locator('a[hreflang="fr"]:visible').first().click();
+    await expect(page).toHaveURL(/\/fr\/sign-in/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(warnings).toEqual([]);
+  });
 });
 
 test.describe("signed in", () => {

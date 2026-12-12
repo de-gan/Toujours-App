@@ -49,7 +49,7 @@ test.describe("navigation shell", () => {
     await expect(nav).toHaveCount(1);
 
     for (const [label, path] of [
-      ["Memories", "/en/memories"],
+      ["Canvas", "/en/canvas"],
       ["Letters", "/en/letters"],
       ["Together", "/en/together"],
       ["Surprises", "/en/surprises"],
@@ -93,6 +93,9 @@ test.describe("navigation shell", () => {
     await page.getByRole("main").getByRole("link", { name: "Lire en français" }).click();
     await expect(page).toHaveURL(/\/fr\/settings$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Réglages");
+    // Switching while signed in is saved to the account: put English back for other tests.
+    await page.getByRole("main").getByRole("link", { name: "Read in English" }).click();
+    await expect(page).toHaveURL(/\/en\/settings$/);
   });
 
   test("the current section is marked in the visible navigation", async ({ page }) => {

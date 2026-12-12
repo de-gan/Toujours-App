@@ -1,4 +1,4 @@
-import type { MediaUrls } from "@/features/memories/types";
+import type { MediaUrls } from "@/features/media/types";
 import type { ContentKind, Occasion } from "./constants";
 
 export type Status = "draft" | "published";

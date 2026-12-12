@@ -8,3 +8,12 @@ export const credentials =
     : null;
 
 export const signedOut = { cookies: [], origins: [] };
+
+/**
+ * The other partner of the same space (E2E_EMAIL_2, E2E_PASSWORD_2), for
+ * tests where both are on at once; skipped without it.
+ */
+export const partnerCredentials =
+  process.env.E2E_EMAIL_2 && process.env.E2E_PASSWORD_2
+    ? { email: process.env.E2E_EMAIL_2, password: process.env.E2E_PASSWORD_2 }
+    : null;

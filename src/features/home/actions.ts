@@ -13,7 +13,7 @@
  *   here from the day and time as written in that zone.
  */
 import { logError } from "@/lib/log";
-import { getMemberContext } from "@/features/memories/server/context";
+import { getMemberContext } from "@/features/auth/context";
 import { getDictionary } from "@/i18n/server";
 import { isLocale } from "@/i18n/config";
 import { eventSchema, idSchema, type EventInput } from "./schemas";
