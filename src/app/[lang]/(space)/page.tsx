@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
-import { Suspense, cache } from "react";
-import { Section } from "@/components/layout/container";
+import { Suspense, cache, type ReactNode } from "react";
 import { PageLoading } from "@/components/layout/page-loading";
-import { TodayDate } from "@/components/layout/navigation";
-import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { DailyAffirmation } from "@/features/affirmation/components/daily-affirmation";
+import { loadAffirmationDay } from "@/features/affirmation/server/queries";
 import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
+import { Countdowns } from "@/features/countdowns/components/countdowns";
+import { loadCountdowns } from "@/features/countdowns/server/queries";
 import { ComingUp } from "@/features/home/components/coming-up";
-import { Lately } from "@/features/home/components/lately";
-import { ReunionCountdown } from "@/features/home/components/reunion-countdown";
-import { loadAffirmation, loadComingUp, loadLately, loadReunion } from "@/features/home/server/queries";
+import { ConnectionCard } from "@/features/home/components/connection-card";
+import { DistanceCard } from "@/features/home/components/distance-card";
+import { Greeting } from "@/features/home/components/greeting";
+import { MoodCard } from "@/features/home/components/mood-card";
+import { WishesCard } from "@/features/home/components/wishes-card";
+import { loadComingUp, loadSpaceBasics } from "@/features/home/server/queries";
 import { viewerTimeZone } from "@/features/letters/server/queries";
+import type { People } from "@/features/together/components/people";
+import { getDistance, latestCheckIns, loadConnection } from "@/features/together/server/queries";
 import { getI18n } from "@/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -21,26 +28,33 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /*
- * Home: the reunion countdown first, then this week's affirmation, what
- * happened lately and what is coming up. Each part streams in on its own;
- * everything is read as the member under RLS (features/home/server/queries).
- * Reads shared by several parts run once per request (React cache).
+ * Home: the dashboard of your space. A greeting; the featured countdown
+ * beside today's affirmation, the other countdowns below; how you both are
+ * and the distance between you; today's Daily Connection and what would
+ * help; and what's coming up. Each card streams in on its own, read as the
+ * member under RLS through the same queries Together and the countdowns use.
+ * Reads shared by several cards run once per request (React cache).
  */
 const session = cache(async () => {
-  const { locale } = await getI18n();
+  const { locale, t } = await getI18n();
   const member = await requireMember(locale);
   const supabase = await createSupabaseServerClient();
-  return { locale, member, supabase };
+  return { locale, t, member, supabase };
 });
 
-const reunion = cache(async () => {
-  const { member, supabase } = await session();
-  return loadReunion(supabase, member);
-});
-
-const people = cache(async () => {
+/** Both members as the data layer reads them; the cards' People view is derived from it. */
+const spacePeople = cache(async () => {
   const { member, supabase } = await session();
   return getSpacePeople(supabase, member);
+});
+
+const people = cache(async (): Promise<People> => {
+  const { t } = await session();
+  const { me, partner } = await spacePeople();
+  return {
+    me: { id: me.id, name: me.name ?? t.together.you, ink: me.ink },
+    partner: partner ? { id: partner.id, name: partner.name ?? t.together.someone, ink: partner.ink } : null,
+  };
 });
 
 const zone = cache(async () => {
@@ -48,48 +62,106 @@ const zone = cache(async () => {
   return viewerTimeZone(supabase, member);
 });
 
-async function ReunionPart() {
-  const [{ reunion: next, checkedAt }, timeZone] = await Promise.all([reunion(), zone()]);
-  return <ReunionCountdown reunion={next} checkedAt={checkedAt} timeZone={timeZone} />;
-}
+const space = cache(async () => {
+  const { member, supabase } = await session();
+  return loadSpaceBasics(supabase, member);
+});
 
-async function AffirmationPart() {
-  const { locale, supabase } = await session();
-  const { t } = await getI18n();
-  const affirmation = await loadAffirmation(supabase, locale);
-  if (!affirmation) return null;
+/** When this request read the page: the first frame of the clocks, so the markup hydrates. */
+const readAt = cache(async () => Date.now());
+
+const checkIns = cache(async () => {
+  const { member, supabase } = await session();
+  return latestCheckIns(supabase, member);
+});
+
+async function GreetingPart() {
+  const [timeZone, basics, { me }, checkedAt] = await Promise.all([zone(), space(), spacePeople(), readAt()]);
   return (
-    <Section aria-labelledby="home-affirmation" className="flex flex-col gap-4">
-      <h2 id="home-affirmation" className="type-label text-ink-soft">
-        {t.home.affirmation.label}
-      </h2>
-      <blockquote lang={affirmation.locale} className="max-w-[28ch] type-quote text-balance text-ink">
-        {affirmation.text}
-      </blockquote>
-      <p className="text-caption text-ink-soft">{t.home.affirmation.note}</p>
-    </Section>
+    <Greeting
+      name={me.name}
+      timeZone={timeZone}
+      checkedAt={checkedAt}
+      togetherSince={basics.togetherSince}
+      dayZone={basics.dayZone}
+    />
   );
 }
 
-async function LatelyPart() {
-  const { locale, member, supabase } = await session();
-  const [everyone, timeZone] = await Promise.all([people(), zone()]);
-  const { memories, lines } = await loadLately(supabase, member, everyone, locale);
-  return <Lately memories={memories} lines={lines} timeZone={timeZone} />;
+async function CountdownsPart({ aside }: { aside: ReactNode }) {
+  const { member, supabase } = await session();
+  const [{ countdowns, checkedAt }, timeZone] = await Promise.all([loadCountdowns(supabase, member), zone()]);
+  return (
+    <Countdowns
+      countdowns={countdowns}
+      checkedAt={checkedAt}
+      spaceId={member.spaceId}
+      timeZone={timeZone}
+      aside={aside}
+    />
+  );
+}
+
+async function AffirmationPart() {
+  const { member, supabase } = await session();
+  const [day, everyone] = await Promise.all([loadAffirmationDay(supabase), people()]);
+  if (!day) return null;
+  return (
+    <section aria-labelledby="home-affirmation" className="h-full">
+      <DailyAffirmation
+        initial={day}
+        spaceId={member.spaceId}
+        meId={member.id}
+        partnerName={everyone.partner?.name ?? null}
+      />
+    </section>
+  );
+}
+
+async function MoodPart() {
+  const { member } = await session();
+  const [{ mine, partner }, everyone, timeZone] = await Promise.all([checkIns(), people(), zone()]);
+  return (
+    <MoodCard
+      key={member.id}
+      mine={mine}
+      partner={partner}
+      people={everyone}
+      spaceId={member.spaceId}
+      timeZone={timeZone}
+    />
+  );
+}
+
+async function DistancePart() {
+  const { member, supabase } = await session();
+  const [distance, everyone, basics] = await Promise.all([getDistance(supabase, member), people(), space()]);
+  return <DistanceCard distance={distance} people={everyone} unit={basics.distanceUnit} />;
+}
+
+async function ConnectionPart() {
+  const { member, supabase } = await session();
+  const [day, everyone] = await Promise.all([loadConnection(supabase), people()]);
+  return <ConnectionCard day={day} people={everyone} spaceId={member.spaceId} />;
+}
+
+async function WishesPart() {
+  const [{ mine, partner }, everyone] = await Promise.all([checkIns(), people()]);
+  return <WishesCard mine={mine} partner={partner} people={everyone} />;
 }
 
 async function ComingUpPart() {
   const { member, supabase } = await session();
-  const [everyone, timeZone, { reunion: next }] = await Promise.all([people(), zone(), reunion()]);
-  const { items, checkedAt } = await loadComingUp(supabase, member, everyone, next?.id ?? null);
-  return <ComingUp items={items} checkedAt={checkedAt} timeZone={timeZone} />;
+  const [everyone, timeZone, basics] = await Promise.all([spacePeople(), zone(), space()]);
+  const { items, checkedAt } = await loadComingUp(supabase, member, everyone, basics);
+  return <ComingUp items={items} checkedAt={checkedAt} timeZone={timeZone} spaceId={member.spaceId} />;
 }
 
-function CountdownSkeleton() {
+function CardSkeleton({ className }: { className?: string }) {
   return (
-    <div aria-hidden className="flex flex-col gap-5">
-      <Skeleton className="h-[clamp(5.5rem,3.4rem+9.4vw,11rem)] w-2/3 max-w-xl" />
-      <SkeletonText lines={2} className="max-w-measure" />
+    <div aria-hidden className={cn("flex flex-col gap-5 rounded-media bg-ivory/60 p-6 sm:p-8", className)}>
+      <Skeleton className="h-5 w-40" />
+      <SkeletonText lines={3} />
     </div>
   );
 }
@@ -97,46 +169,93 @@ function CountdownSkeleton() {
 function ListSkeleton() {
   return (
     <div aria-hidden className="flex flex-col gap-4">
-      <Skeleton className="h-16 w-full max-w-content" />
-      <Skeleton className="h-16 w-full max-w-content" />
+      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-16 w-full" />
     </div>
   );
 }
 
+/** A band of the dashboard: a quiet heading, then its cards. */
+function Band({ id, title, children, className }: { id: string; title: string; children: ReactNode; className?: string }) {
+  return (
+    <section aria-labelledby={id} className={cn("flex flex-col gap-6", className)}>
+      <h2 id={id} className="type-label text-ink-soft">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
 async function HomeContent() {
-  const { t } = await getI18n();
-  await session();
+  const { t } = await session();
+  const th = t.home;
   return (
     <>
-      <PageHeader
-        context={<TodayDate style="long" className="min-w-0 text-left" />}
-        contextClassName="lg:hidden"
-        title={t.meta.conceptLines}
-      />
-      <section aria-label={t.home.form.reunionTitle} className="mt-14 lg:mt-20">
-        <Suspense fallback={<CountdownSkeleton />}>
-          <ReunionPart />
-        </Suspense>
-      </section>
-      <Suspense fallback={null}>
-        <AffirmationPart />
+      <Suspense fallback={<Skeleton className="h-[clamp(8rem,6rem+8vw,14rem)] w-2/3" />}>
+        <GreetingPart />
       </Suspense>
-      <Section aria-labelledby="home-lately" className="flex flex-col gap-8">
-        <h2 id="home-lately" className="type-heading text-ink">
-          {t.home.lately.title}
-        </h2>
-        <Suspense fallback={<ListSkeleton />}>
-          <LatelyPart />
-        </Suspense>
-      </Section>
-      <Section aria-labelledby="home-coming" className="flex flex-col gap-8">
-        <h2 id="home-coming" className="type-heading text-ink">
-          {t.home.coming.title}
-        </h2>
-        <Suspense fallback={<ListSkeleton />}>
-          <ComingUpPart />
-        </Suspense>
-      </Section>
+
+      <div className="mt-12 flex flex-col gap-section lg:mt-16">
+        <section aria-label={t.countdowns.title}>
+          <Suspense
+            fallback={
+              <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+                <CardSkeleton className="min-h-80 lg:col-span-7" />
+                <CardSkeleton className="min-h-80 lg:col-span-5" />
+              </div>
+            }
+          >
+            <CountdownsPart
+              aside={
+                <Suspense fallback={<CardSkeleton className="min-h-64" />}>
+                  <AffirmationPart />
+                </Suspense>
+              }
+            />
+          </Suspense>
+        </section>
+
+        <Band id="home-overview" title={th.sections.overview}>
+          <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+            <div className="lg:col-span-7">
+              <Suspense fallback={<CardSkeleton className="h-full min-h-56" />}>
+                <MoodPart />
+              </Suspense>
+            </div>
+            <div className="lg:col-span-5">
+              <Suspense fallback={<CardSkeleton className="h-full min-h-56" />}>
+                <DistancePart />
+              </Suspense>
+            </div>
+          </div>
+        </Band>
+
+        <Band id="home-daily" title={th.sections.daily}>
+          <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+            <div className="lg:col-span-7">
+              <Suspense fallback={<CardSkeleton className="h-full min-h-64" />}>
+                <ConnectionPart />
+              </Suspense>
+            </div>
+            <div className="lg:col-span-5">
+              <Suspense fallback={<CardSkeleton className="h-full min-h-64" />}>
+                <WishesPart />
+              </Suspense>
+            </div>
+          </div>
+        </Band>
+
+        <section aria-labelledby="home-coming" className="flex flex-col gap-8">
+          <h2 id="home-coming" className="type-heading text-ink">
+            {th.coming.title}
+          </h2>
+          <Suspense fallback={<ListSkeleton />}>
+            <ComingUpPart />
+          </Suspense>
+        </section>
+      </div>
     </>
   );
 }

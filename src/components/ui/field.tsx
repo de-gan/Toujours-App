@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * Form primitives. Fields are written on a line, like stationery: an ivory
  * fill with a single rule beneath (3.3:1 against the page) that thickens and
  * turns burgundy on focus. Labels are always visible above the control.
- * Works with React Hook Form: spread `register()` onto <Input>/<Textarea>.
+ * Works with React Hook Form: spread `register()` onto <Input>/<Select>/<Textarea>.
  */
 
 const controlBase = [
@@ -22,6 +22,10 @@ const controlBase = [
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(controlBase, "h-12", className)} {...props} />;
+}
+
+export function Select({ className, ...props }: ComponentProps<"select">) {
+  return <select className={cn(controlBase, "h-12 cursor-pointer", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {

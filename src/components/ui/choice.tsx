@@ -40,3 +40,36 @@ export function Choice<V extends string>({
     </fieldset>
   );
 }
+
+/** One checkbox with its label and an optional hint, the whole row clickable. */
+export function Check({
+  label,
+  hint,
+  checked,
+  onChange,
+  disabled,
+  className,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <label className={cn("flex min-h-11 cursor-pointer items-start gap-3", className)}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-1 size-4 shrink-0 accent-[var(--color-primary)]"
+      />
+      <span className="flex flex-col gap-0.5">
+        <span className="text-ink">{label}</span>
+        {hint ? <span className="text-caption text-ink-soft">{hint}</span> : null}
+      </span>
+    </label>
+  );
+}

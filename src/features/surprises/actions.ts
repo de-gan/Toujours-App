@@ -14,9 +14,9 @@
  */
 import { logError } from "@/lib/log";
 import type { Member } from "@/features/auth/session";
-import { registerUploadedAsset, removeMediaIfUnused } from "@/features/memories/server/assets";
-import { getMemberContext } from "@/features/memories/server/context";
-import type { Supabase } from "@/features/memories/server/media";
+import { registerUploadedAsset, removeMediaIfUnused } from "@/features/media/server/assets";
+import { getMemberContext } from "@/features/auth/context";
+import type { Supabase } from "@/features/media/server/media";
 import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
 import { ITEM_TYPE, MAX_ITEMS, MAX_PRESENTS, isOccasion, type Occasion } from "./constants";

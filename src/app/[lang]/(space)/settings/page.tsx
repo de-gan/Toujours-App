@@ -7,15 +7,15 @@ import { PageLoading } from "@/components/layout/page-loading";
 import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
-import { loadReunion } from "@/features/home/server/queries";
-import { viewerTimeZone } from "@/features/letters/server/queries";
 import { AccountForm } from "@/features/settings/components/account-form";
+import { CitySetting } from "@/features/settings/components/city-setting";
 import { DeleteAccount } from "@/features/settings/components/delete-account";
 import { NotificationChoices } from "@/features/settings/components/notification-choices";
 import { PasswordForm } from "@/features/settings/components/password-form";
 import { SpaceSettings } from "@/features/settings/components/space-settings";
 import { ThemeChoice } from "@/features/settings/components/theme-choice";
 import { loadSettings } from "@/features/settings/server/queries";
+import { getDistance } from "@/features/together/server/queries";
 import { getI18n } from "@/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -48,10 +48,9 @@ async function SettingsContent() {
   const member = await requireMember(locale);
   const supabase = await createSupabaseServerClient();
   const people = await getSpacePeople(supabase, member);
-  const [settings, { reunion, checkedAt }, timeZone] = await Promise.all([
+  const [settings, distance] = await Promise.all([
     loadSettings(supabase, member, people),
-    loadReunion(supabase, member),
-    viewerTimeZone(supabase, member),
+    getDistance(supabase, member),
   ]);
   const ts = t.settings.sections;
   const partnerName = settings.partner?.name ?? null;
@@ -61,6 +60,9 @@ async function SettingsContent() {
       <Group id="settings-you" title={ts.you}>
         <AccountForm account={settings.account} />
         <SignOutButton />
+      </Group>
+      <Group id="settings-city" title={t.together.distance.yourCity}>
+        <CitySetting mine={distance.mine} partnerName={partnerName ?? t.together.someone} />
       </Group>
       <Group id="settings-language" title={t.common.language}>
         <p className="max-w-measure text-small text-ink-soft">{t.settings.languageHint}</p>
@@ -74,13 +76,7 @@ async function SettingsContent() {
         <NotificationChoices notifications={settings.notifications} partnerName={partnerName} />
       </Group>
       <Group id="settings-space" title={ts.space}>
-        <SpaceSettings
-          space={settings.space}
-          partnerName={partnerName}
-          reunion={reunion}
-          checkedAt={checkedAt}
-          timeZone={timeZone}
-        />
+        <SpaceSettings space={settings.space} partnerName={partnerName} />
       </Group>
       <Group id="settings-password" title={ts.password}>
         <PasswordForm email={settings.account.email} />

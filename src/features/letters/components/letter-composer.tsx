@@ -20,7 +20,7 @@ import { toast } from "sonner";
 import { Bold, Italic, Languages, Quote } from "lucide-react";
 import { Byline } from "@/components/brand/partner-ink";
 import { Button } from "@/components/ui/button";
-import { Field, Label, Textarea } from "@/components/ui/field";
+import { Field, Label, Select, Textarea } from "@/components/ui/field";
 import type { SpacePerson } from "@/features/auth/people";
 import { useI18n } from "@/i18n/client";
 import { locales, type Locale } from "@/i18n/config";
@@ -54,8 +54,6 @@ type DraftTranslation = Text & {
   reviewedFor: Text | null;
 };
 
-const selectClass =
-  "h-12 w-full cursor-pointer rounded-t-control bg-ivory px-4 text-body text-ink shadow-[inset_0_-1px_0_var(--color-field)] transition-[box-shadow] duration-200 hover:shadow-[inset_0_-1px_0_var(--color-ink-soft)] focus-visible:shadow-[inset_0_-2px_0_var(--color-brand)] focus-visible:outline-none";
 
 export function LetterComposer({
   initial,
@@ -273,12 +271,11 @@ export function LetterComposer({
       {/* Occasion */}
       <Field label={type === "open_when" ? tc.openWhen : tc.occasion}>
         {(control) => (
-          <select
+          <Select
             {...control}
             value={category ?? ""}
             onChange={(event) => setCategory(event.target.value || null)}
             required={type === "open_when"}
-            className={selectClass}
           >
             <option value="" disabled={type === "open_when"}>
               {type === "open_when" ? tc.openWhenChoose : tc.occasionNone}
@@ -288,7 +285,7 @@ export function LetterComposer({
                 {tl.categories[key]}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
 
@@ -378,18 +375,17 @@ export function LetterComposer({
       <section className="flex flex-col gap-6" aria-labelledby={`${ids}-translation`}>
         <Field label={tc.language} className="max-w-xs">
           {(control) => (
-            <select
+            <Select
               {...control}
               value={sourceLocale}
               onChange={(event) => setSourceLocale(event.target.value as Locale)}
-              className={selectClass}
             >
               {locales.map((key) => (
                 <option key={key} value={key}>
                   {tc.languages[key]}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
 

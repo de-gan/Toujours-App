@@ -1,7 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { memoryText, needsTranslation } from "../../src/features/memories/client/format";
-import { currentTranslations, memoryFingerprint } from "../../src/features/memories/server/translation-state";
-import type { MemoryView } from "../../src/features/memories/types";
 import en from "../../src/i18n/dictionaries/en";
 import fr from "../../src/i18n/dictionaries/fr";
 import { sourceFingerprint } from "../../src/lib/translation/fingerprint";
@@ -14,104 +11,7 @@ import { credentials, signedOut } from "./credentials";
  * or writes data.
  */
 
-type Text = Pick<MemoryView, "title" | "caption" | "sourceLocale" | "translations">;
-
-const englishOriginal: Text = {
-  title: "Our first walk in Lyon",
-  caption: "You laughed at the pigeons, Camille.",
-  sourceLocale: "en",
-  translations: {},
-};
-
-const withFrench: Text = {
-  ...englishOriginal,
-  translations: {
-    fr: { title: "Notre première balade à Lyon", caption: "Tu as ri des pigeons, Camille.", machine: true },
-  },
-};
-
-test.describe("which text a reader sees", () => {
-  test("an English reader sees the English original", () => {
-    expect(memoryText(withFrench, "en")).toMatchObject({
-      title: englishOriginal.title,
-      lang: "en",
-      translatedFrom: null,
-    });
-    expect(needsTranslation(withFrench, "en")).toBe(false);
-  });
-
-  test("a French reader sees the stored translation, marked as translated", () => {
-    expect(memoryText(withFrench, "fr")).toMatchObject({
-      title: "Notre première balade à Lyon",
-      caption: "Tu as ri des pigeons, Camille.",
-      lang: "fr",
-      translatedFrom: "en",
-      machine: true,
-    });
-    expect(needsTranslation(withFrench, "fr")).toBe(false);
-  });
-
-  test("the original stays one tap away", () => {
-    expect(memoryText(withFrench, "fr", true)).toMatchObject({ title: englishOriginal.title, translatedFrom: null });
-  });
-
-  test("mixed-language partners: each reads their own language from the same memory", () => {
-    const shown = (["en", "fr"] as const).map((locale) => memoryText(withFrench, locale).title);
-    expect(shown).toEqual([englishOriginal.title, "Notre première balade à Lyon"]);
-  });
-
-  test("a missing translation shows the original and asks for one", () => {
-    expect(memoryText(englishOriginal, "fr")).toMatchObject({
-      title: englishOriginal.title,
-      translatedFrom: null,
-      lang: "en",
-    });
-    expect(needsTranslation(englishOriginal, "fr")).toBe(true);
-  });
-
-  test("an undetected original in the reader's language asks once, then shows unmarked text", () => {
-    const unknown: Text = { ...englishOriginal, sourceLocale: null };
-    expect(needsTranslation(unknown, "en")).toBe(true);
-    const same: Text = {
-      ...unknown,
-      translations: { en: { title: unknown.title, caption: unknown.caption, machine: true } },
-    };
-    expect(memoryText(same, "en")).toMatchObject({ title: unknown.title, translatedFrom: null, lang: "en" });
-  });
-
-  test("memories without text never ask for a translation", () => {
-    expect(needsTranslation({ title: null, caption: null, sourceLocale: null, translations: {} }, "fr")).toBe(false);
-  });
-});
-
 test.describe("stored translations", () => {
-  const row = (locale: string, original: { title: string | null; caption: string | null }) => ({
-    locale,
-    title: "Notre première balade à Lyon",
-    caption: "Tu as ri des pigeons, Camille.",
-    origin: "machine",
-    source_hash: memoryFingerprint(original),
-  });
-
-  test("a stored translation of the current original is reused", () => {
-    const current = currentTranslations(englishOriginal, [row("fr", englishOriginal)]);
-    expect(current.fr?.title).toBe("Notre première balade à Lyon");
-  });
-
-  test("editing the original makes the old translation stale", () => {
-    const edited = { ...englishOriginal, caption: "You laughed at the pigeons, Camille. Then it rained." };
-    expect(currentTranslations(edited, [row("fr", englishOriginal)])).toEqual({});
-  });
-
-  test("unknown locales are ignored", () => {
-    expect(currentTranslations(englishOriginal, [row("de", englishOriginal)])).toEqual({});
-  });
-
-  test("author-written translations are told apart from machine ones", () => {
-    const authored = { ...row("fr", englishOriginal), origin: "author" };
-    expect(currentTranslations(englishOriginal, [authored]).fr?.machine).toBe(false);
-  });
-
   test("the fingerprint depends on every field and their order", () => {
     expect(sourceFingerprint(["a", "b"])).toBe(sourceFingerprint(["a", "b"]));
     expect(sourceFingerprint(["a", "b"])).not.toBe(sourceFingerprint(["b", "a"]));

@@ -49,7 +49,7 @@ test.describe("navigation shell", () => {
     await expect(nav).toHaveCount(1);
 
     for (const [label, path] of [
-      ["Memories", "/en/memories"],
+      ["Canvas", "/en/canvas"],
       ["Letters", "/en/letters"],
       ["Together", "/en/together"],
       ["Surprises", "/en/surprises"],
@@ -58,14 +58,14 @@ test.describe("navigation shell", () => {
       await nav.getByRole("link", { name: label }).click();
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect(nav.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
-      // Sections are titled by name; Home's title is the brand concept, and a
-      // prepared surprise is titled by its owner.
+      // Sections are titled by name; Home greets you, and a prepared surprise
+      // is titled by its owner.
       const heading = page.getByRole("heading", { level: 1 });
       if (label === "Surprises") {
         await expect(heading).toBeVisible();
         await expect(heading).not.toHaveText("This page didn’t load");
       } else {
-        await expect(heading).toHaveText(label === "Home" ? "The art of us" : label);
+        await expect(heading).toHaveText(label === "Home" ? /^(Good (morning|afternoon|evening),|Still up,)/ : label);
       }
     }
   });
@@ -93,6 +93,9 @@ test.describe("navigation shell", () => {
     await page.getByRole("main").getByRole("link", { name: "Lire en français" }).click();
     await expect(page).toHaveURL(/\/fr\/settings$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Réglages");
+    // Switching while signed in is saved to the account: put English back for other tests.
+    await page.getByRole("main").getByRole("link", { name: "Read in English" }).click();
+    await expect(page).toHaveURL(/\/en\/settings$/);
   });
 
   test("the current section is marked in the visible navigation", async ({ page }) => {

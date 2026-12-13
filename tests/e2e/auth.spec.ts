@@ -101,9 +101,11 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     // Settings, in the account’s own language.
     await expect(page).toHaveURL(/\/(en|fr)\/settings$/);
-    const locale = new URL(page.url()).pathname.startsWith("/fr") ? "fr" : "en";
-    const t = locale === "fr" ? fr : en;
     await expect(page.getByText(credentials!.email, { exact: true })).toBeVisible();
+    // Read the language once the page has settled: a redirect to the account's
+    // language may follow the first URL (another test can change it meanwhile).
+    const locale = (await page.locator("html").getAttribute("lang")) === "fr" ? "fr" : "en";
+    const t = locale === "fr" ? fr : en;
     await page.getByRole("button", { name: t.auth.signOut }).click();
     await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in\\?reason=signed-out$`));
     await expect(page.getByText(t.auth.notices.signedOut)).toBeVisible();

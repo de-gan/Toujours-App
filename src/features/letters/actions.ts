@@ -15,7 +15,7 @@
  */
 import { logError } from "@/lib/log";
 import { getSpacePeople } from "@/features/auth/people";
-import { getMemberContext } from "@/features/memories/server/context";
+import { getMemberContext } from "@/features/auth/context";
 import type { Locale } from "@/i18n/config";
 import type { Database } from "@/lib/supabase/database.types";
 import { translateFields } from "@/lib/translation/translator";

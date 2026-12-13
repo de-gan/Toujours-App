@@ -7,7 +7,7 @@ import "server-only";
  */
 import type { SpacePerson } from "@/features/auth/people";
 import type { Member } from "@/features/auth/session";
-import type { Supabase } from "@/features/memories/server/media";
+import type { Supabase } from "@/features/media/server/media";
 import { NOTIFICATION_KEYS, isDistanceUnit, isTheme, type NotificationKey } from "../constants";
 import type { SettingsView } from "../types";
 
@@ -41,7 +41,11 @@ export async function loadSettings(
       .select("display_preferences, notification_preferences")
       .eq("user_id", member.id)
       .maybeSingle(),
-    supabase.from("couple_spaces").select("name, together_since, distance_unit").eq("id", member.spaceId).maybeSingle(),
+    supabase
+      .from("couple_spaces")
+      .select("name, together_since, distance_unit, day_timezone")
+      .eq("id", member.spaceId)
+      .maybeSingle(),
     count("memories", "created_by"),
     supabase
       .from("letters")
@@ -70,6 +74,7 @@ export async function loadSettings(
       name: space.data.name,
       togetherSince: space.data.together_since,
       distanceUnit: isDistanceUnit(space.data.distance_unit) ? space.data.distance_unit : "km",
+      dayTimeZone: space.data.day_timezone,
       canEdit: member.role === "owner",
     },
     partner: people.partner ? { name: people.partner.name } : null,

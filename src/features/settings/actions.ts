@@ -16,9 +16,9 @@ import { logError } from "@/lib/log";
 import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { signInPath } from "@/features/auth/paths";
-import { getMemberContext } from "@/features/memories/server/context";
-import { assetPaths } from "@/features/memories/server/media";
-import { MEDIA_BUCKET } from "@/features/memories/constants";
+import { getMemberContext } from "@/features/auth/context";
+import { assetPaths } from "@/features/media/server/media";
+import { MEDIA_BUCKET } from "@/features/media/constants";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { requireSupabaseEnv } from "@/lib/supabase/env";
 import type { Database } from "@/lib/supabase/database.types";
@@ -119,13 +119,16 @@ export async function saveSpaceSettings(input: SpaceSettingsInput): Promise<Acti
   if (ctx.member.role !== "owner") return fail("notOwner");
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   const parsed = spaceSettingsSchema(tomorrow).safeParse(input);
-  if (!parsed.success) return fail(issueCode(parsed.error.issues, ["nameRequired", "nameTooLong", "badDate"]));
+  if (!parsed.success) {
+    return fail(issueCode(parsed.error.issues, ["nameRequired", "nameTooLong", "badDate", "badTimeZone"]));
+  }
   const { data, error } = await ctx.supabase
     .from("couple_spaces")
     .update({
       name: parsed.data.name,
       together_since: parsed.data.togetherSince,
       distance_unit: parsed.data.distanceUnit,
+      day_timezone: parsed.data.dayTimeZone,
     })
     .eq("id", ctx.member.spaceId)
     .select("id");

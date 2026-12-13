@@ -19,9 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { fromLocalInput, toLocalInput } from "@/features/letters/format";
-import { prepareFile } from "@/features/memories/client/prepare";
-import { removeObjects, uploadObject } from "@/features/memories/client/upload";
-import { derivativePath, extensionFor, type DerivativeVariant } from "@/features/memories/constants";
+import { prepareFile } from "@/features/media/client/prepare";
+import { removeObjects, uploadObject } from "@/features/media/client/upload";
+import { derivativePath, extensionFor, type DerivativeVariant } from "@/features/media/constants";
 import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
 import { useTimeZone } from "@/lib/use-time-zone";
@@ -152,7 +152,7 @@ export function PresentEditor({
       const prepared = await prepareFile(file);
       if (!prepared.ok) {
         mark(index, { failed: true });
-        toast.error(`${file.name}: ${t.memories.upload.errors[prepared.error]}`);
+        toast.error(`${file.name}: ${t.media.uploadErrors[prepared.error]}`);
         continue;
       }
       const media = prepared.value;
@@ -172,7 +172,7 @@ export function PresentEditor({
       } catch {
         await removeObjects(sent);
         mark(index, { failed: true });
-        toast.error(`${file.name}: ${t.memories.upload.errors.network}`);
+        toast.error(`${file.name}: ${t.media.uploadErrors.network}`);
         continue;
       }
       const result = await addMediaItem({

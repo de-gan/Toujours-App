@@ -1,21 +1,19 @@
 "use server";
 
 /**
- * Home: saving and removing dates (the reunion and the rest of the shared
- * calendar).
+ * Home: saving and removing dates on the shared calendar ("Coming up").
+ * Countdowns, the reunion among them, are features/countdowns.
  *
  * - Who and which space come from the verified session, never from
  *   arguments, which are validated with zod.
  * - Writes run as the member under RLS (M-16): both of you add dates and
- *   edit any date you can both see; only its creator or the space owner
- *   removes one. The database also checks the title and the time zone (M-27).
+ *   edit and remove any date you can both see (D-5). The database also
+ *   checks the title and the time zone (M-27).
  * - A date is stored as an instant plus the zone it happens in, worked out
  *   here from the day and time as written in that zone.
  */
 import { logError } from "@/lib/log";
-import { getMemberContext } from "@/features/memories/server/context";
-import { getDictionary } from "@/i18n/server";
-import { isLocale } from "@/i18n/config";
+import { getMemberContext } from "@/features/auth/context";
 import { eventSchema, idSchema, type EventInput } from "./schemas";
 import { zonedToInstant } from "./time";
 import type { ActionResult, HomeError } from "./types";
@@ -27,34 +25,21 @@ const fail = (error: HomeError, cause?: unknown) => {
 };
 const done = { ok: true as const, data: null };
 
-/** The last minute of `date` where it happens: a reunion lasts through its last day. */
-const endOfDay = (date: string, zone: string) => zonedToInstant(date, "23:59", zone);
-
-export async function saveEvent(input: EventInput, locale: string): Promise<ActionResult<null>> {
+export async function saveEvent(input: EventInput): Promise<ActionResult<null>> {
   const ctx = await getMemberContext();
   if (!ctx) return fail("notSignedIn");
   const parsed = eventSchema.safeParse(input);
   if (!parsed.success) {
     const code = parsed.error.issues[0]?.message;
-    return fail(
-      code === "titleRequired" || code === "endBeforeStart" || code === "badTimeZone" ? code : "invalidInput",
-    );
+    return fail(code === "titleRequired" || code === "badTimeZone" ? code : "invalidInput");
   }
   const value = parsed.data;
-  const reunion = value.type === "reunion";
-  const startAt = zonedToInstant(value.date, value.time ?? "00:00", value.timeZone);
-  const endAt = reunion && value.endDate ? endOfDay(value.endDate, value.timeZone) : null;
-  if (endAt && endAt < startAt) return fail("endBeforeStart");
-
-  // The reunion has no title of its own; the column needs one, in the writer's language.
-  const dictionary = await getDictionary(isLocale(locale) ? locale : "en");
   const fields = {
     event_type: value.type,
-    title: reunion ? dictionary.home.types.reunion : (value.title ?? ""),
-    description: reunion ? value.place : null,
-    start_at: startAt,
-    end_at: endAt,
+    title: value.title ?? "",
+    start_at: zonedToInstant(value.date, value.time ?? "00:00", value.timeZone),
     timezone: value.timeZone,
+    repeats_yearly: value.repeatsYearly,
   };
 
   if (value.id) {

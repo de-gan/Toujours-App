@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Section } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageLoading } from "@/components/layout/page-loading";
 import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
+import { NoteJars } from "@/features/jar/components/note-jars";
+import { loadJarSnapshot } from "@/features/jar/server/queries";
 import { LettersIndex } from "@/features/letters/components/letters-index";
 import type { LettersView } from "@/features/letters/paths";
 import { listLetters, viewerTimeZone } from "@/features/letters/server/queries";
@@ -18,8 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
 const VIEWS: readonly LettersView[] = ["received", "sent", "drafts"];
 
 /**
- * Letters: for you, from you, drafts. Read as the member under RLS; locked
- * letters for the member arrive as envelopes only (list_sealed_letters).
+ * Letters: the two note jars first, then letters for you, from you, drafts.
+ * Read as the member under RLS; locked letters for the member arrive as
+ * envelopes only (list_sealed_letters), and the member's own jar only as a
+ * count and colours (jar_state).
  * Renders inside the (space) layout's member gate.
  */
 async function LettersPageContent({ searchParams }: PageProps<"/[lang]/letters">) {
@@ -29,16 +34,30 @@ async function LettersPageContent({ searchParams }: PageProps<"/[lang]/letters">
   const { view } = await searchParams;
   const current = VIEWS.find((entry) => entry === view) ?? "received";
 
-  const [letters, people, timeZone] = await Promise.all([
+  const [letters, people, timeZone, jar] = await Promise.all([
     listLetters(supabase, member),
     getSpacePeople(supabase, member),
     viewerTimeZone(supabase, member),
+    loadJarSnapshot(supabase, member),
   ]);
 
   return (
     <>
       <PageHeader title={t.nav.letters} standfirst={t.pages.lettersIntro} />
-      <LettersIndex letters={letters} view={current} people={people} timeZone={timeZone} />
+      <NoteJars
+        key={member.id}
+        initial={jar}
+        me={people.me}
+        partner={people.partner}
+        spaceId={member.spaceId}
+        timeZone={timeZone}
+      />
+      <Section aria-labelledby="letters-title">
+        <h2 id="letters-title" className="type-heading text-ink">
+          {t.jar.lettersHeading}
+        </h2>
+        <LettersIndex letters={letters} view={current} people={people} timeZone={timeZone} />
+      </Section>
     </>
   );
 }

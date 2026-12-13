@@ -3,61 +3,93 @@
 /**
  * Keeps Together current while it is open.
  *
- * Subscribes to Realtime changes on mood_checkins and bucket_list_items for
- * this space. Realtime applies the subscriber's RLS to inserts and updates,
- * so a partner's private mood never arrives. Deletes can't be filtered by
- * space (only the row id is sent), so they are matched against ids already
- * on screen.
+ * - Check-ins and the bucket list: rows both of you can read, so
+ *   postgres_changes (useLiveRefresh) refreshes the page when either changes.
+ * - Daily Connection and the card table: your partner's answer is hidden
+ *   from you until you answer, so a row change can't tell you "they have
+ *   answered". The database announces "something changed" on the private
+ *   `together:{space}` topic instead (only members can join it), and each
+ *   part re-reads itself through its function, which applies the reveal rule.
+ *   A part also re-reads when the tab comes back after a while.
  *
- * On a change the page is re-read from the server (router.refresh), which
- * keeps one source of truth: the same RLS-checked queries as the first load.
- * Locations aren't published (the partner can't read the row), so the
- * distance refreshes when the tab comes back into view instead.
+ * One channel serves every part of the page: joining a topic twice on the
+ * same connection would close the first join.
  */
-import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useEffect, useEffectEvent } from "react";
+import { joinChannel } from "@/lib/realtime/join-channel";
+import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 
-const DEBOUNCE_MS = 250;
+const DEBOUNCE_MS = 200;
+const STALE_AFTER_MS = 15_000;
 
-export function useTogetherLive(spaceId: string, knownIds: readonly string[]) {
-  const router = useRouter();
-  const known = useRef(new Set(knownIds));
-  useEffect(() => {
-    known.current = new Set(knownIds);
-  }, [knownIds]);
+type What = "connection" | "cards";
+type Listener = { what: What; run: () => void };
+
+const listeners = new Map<string, Set<Listener>>();
+const leaves = new Map<string, () => void>();
+
+function notify(spaceId: string, what: What | "all") {
+  for (const listener of listeners.get(spaceId) ?? []) {
+    if (what === "all" || listener.what === what) listener.run();
+  }
+}
+
+function subscribe(spaceId: string, listener: Listener): () => void {
+  let set = listeners.get(spaceId);
+  if (!set) {
+    set = new Set();
+    listeners.set(spaceId, set);
+    leaves.set(
+      spaceId,
+      joinChannel(
+        (supabase) =>
+          supabase
+            .channel(`together:${spaceId}`, { config: { private: true } })
+            .on("broadcast", { event: "connection" }, () => notify(spaceId, "connection"))
+            .on("broadcast", { event: "cards" }, () => notify(spaceId, "cards")),
+        () => notify(spaceId, "all"),
+      ),
+    );
+  }
+  set.add(listener);
+  return () => {
+    set.delete(listener);
+    if (set.size === 0) {
+      listeners.delete(spaceId);
+      leaves.get(spaceId)?.();
+      leaves.delete(spaceId);
+    }
+  };
+}
+
+/** Refreshes the page when check-ins or bucket-list items change. */
+export function useTogetherTable(name: string, spaceId: string, table: string, knownIds: readonly string[]) {
+  useLiveRefresh(`together-${name}`, spaceId, [table], knownIds);
+}
+
+/** Calls `onChange` when the space's `what` ("connection" or "cards") changes. */
+export function useTogetherSignal(spaceId: string, what: What, onChange: () => void) {
+  const changed = useEffectEvent(onChange);
 
   useEffect(() => {
     let timer: number | undefined;
-    const refresh = () => {
+    const soon = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => router.refresh(), DEBOUNCE_MS);
+      timer = window.setTimeout(() => changed(), DEBOUNCE_MS);
     };
-    const onDelete = (payload: { old: { id?: string } }) => {
-      if (payload.old.id && known.current.has(payload.old.id)) refresh();
-    };
+    const unsubscribe = subscribe(spaceId, { what, run: soon });
 
-    const supabase = getSupabaseBrowserClient();
-    const filter = `space_id=eq.${spaceId}`;
-    const channel = supabase
-      .channel(`together:${spaceId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "mood_checkins", filter }, refresh)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "mood_checkins", filter }, refresh)
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "mood_checkins" }, onDelete)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "bucket_list_items", filter }, refresh)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "bucket_list_items", filter }, refresh)
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "bucket_list_items" }, onDelete)
-      .subscribe();
-
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > STALE_AFTER_MS) soon();
     };
-    document.addEventListener("visibilitychange", onVisible);
+    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-      void supabase.removeChannel(channel);
+      document.removeEventListener("visibilitychange", onVisibility);
+      unsubscribe();
     };
-  }, [spaceId, router]);
+  }, [spaceId, what]);
 }

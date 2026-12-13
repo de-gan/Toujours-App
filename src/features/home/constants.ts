@@ -3,7 +3,7 @@
  * its checks enforce (M-27). Labels live in t.home.
  */
 
-/** Every events.event_type. "reunion" is set from the countdown, the rest from "Coming up". */
+/** Every events.event_type. Also a countdown's category; "reunion" is only offered for countdowns. */
 export const EVENT_TYPES = [
   "reunion",
   "birthday",
@@ -16,17 +16,15 @@ export const EVENT_TYPES = [
 export type EventType = (typeof EVENT_TYPES)[number];
 export const isEventType = (value: string): value is EventType => (EVENT_TYPES as readonly string[]).includes(value);
 
-/** The kinds offered when adding a date other than the reunion. */
-export const OTHER_EVENT_TYPES = EVENT_TYPES.filter((type) => type !== "reunion");
+/** The kinds offered when adding a date to "Coming up". */
+export const OTHER_EVENT_TYPES = ["birthday", "anniversary", "christmas", "holiday", "milestone", "custom"] as const satisfies readonly EventType[];
 
 export const EVENT_TITLE_MAX = 200;
 export const EVENT_DESCRIPTION_MAX = 2000;
-/** The reunion's optional place, kept in events.description. */
-export const PLACE_MAX = 120;
 
-/** How many of each thing Home shows: enough to feel alive, never a feed. */
-export const LATELY_MEMORIES = 4;
-export const LATELY_LINES = 5;
-export const COMING_UP = 5;
-/** "Lately" looks this far back. */
-export const LATELY_DAYS = 30;
+/** Occasions that come back every year: new dates of these kinds repeat unless unticked. */
+export const YEARLY_TYPES: readonly EventType[] = ["birthday", "anniversary", "christmas"];
+
+/** "Coming up" shows this many at first, and at most this many in all. */
+export const COMING_UP_SHOWN = 5;
+export const COMING_UP = 20;

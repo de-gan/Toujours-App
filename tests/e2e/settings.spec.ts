@@ -28,9 +28,9 @@ const code = (result: { success: boolean; error?: { issues: { message: string }[
   result.success ? null : result.error?.issues[0]?.message;
 
 test.describe("input", () => {
-  test("the space's settings: a name, a past day or none, km or miles", () => {
+  test("the space's settings: a name, a past day or none, km or miles, a real time zone", () => {
     const schema = spaceSettingsSchema("2026-12-12");
-    const ok = { name: "Nous", togetherSince: "2020-05-01", distanceUnit: "km" };
+    const ok = { name: "Nous", togetherSince: "2020-05-01", distanceUnit: "km", dayTimeZone: "America/New_York" };
     expect(schema.safeParse(ok).success).toBe(true);
     expect(schema.safeParse({ ...ok, togetherSince: null }).success).toBe(true);
     expect(code(schema.safeParse({ ...ok, name: "   " }))).toBe("nameRequired");
@@ -38,6 +38,7 @@ test.describe("input", () => {
     expect(code(schema.safeParse({ ...ok, togetherSince: "2027-01-01" }))).toBe("badDate");
     expect(code(schema.safeParse({ ...ok, togetherSince: "2021-02-30" }))).toBe("badDate");
     expect(schema.safeParse({ ...ok, distanceUnit: "ft" }).success).toBe(false);
+    expect(code(schema.safeParse({ ...ok, dayTimeZone: "Mars/Olympus" }))).toBe("badTimeZone");
   });
 
   test("a new password is long enough, typed twice and different", () => {
@@ -86,6 +87,22 @@ test.describe("signed out", () => {
     await page.goto("/en/sign-in");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
+
+  test("the theme stays when the language changes, without script warnings", async ({ page, context, baseURL }) => {
+    const warnings: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().includes("script tag")) warnings.push(message.text());
+    });
+    await context.addCookies([{ name: THEME_COOKIE, value: "dark", url: baseURL! }]);
+    await page.goto("/en/sign-in");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    // The language switch rebuilds the [lang] layout in the browser.
+    await page.locator('a[hreflang="fr"]:visible').first().click();
+    await expect(page).toHaveURL(/\/fr\/sign-in/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(warnings).toEqual([]);
+  });
 });
 
 test.describe("signed in", () => {
@@ -111,7 +128,8 @@ test.describe("signed in", () => {
     const editable = space.getByLabel(en.settings.space.name);
     const readOnly = space.getByText(en.settings.space.ownerOnly);
     await expect(editable.or(readOnly)).toBeVisible();
-    await expect(space.getByText(en.settings.space.reunion)).toBeVisible();
+    // Where the shared day starts and ends: a field for the owner, a line for the partner.
+    await expect(space.getByText(en.settings.space.dayZone, { exact: true }).first()).toBeVisible();
   });
 
   test("leaving explains what goes and asks for the password", async ({ page }) => {

@@ -97,6 +97,7 @@ export function LettersIndex({
             <li key={key}>
               <Link
                 href={lettersPath(locale, key)}
+                scroll={false}
                 aria-current={view === key ? "page" : undefined}
                 className={cn(
                   "inline-flex min-h-11 items-center gap-2 border-b text-small font-semibold transition-colors duration-200",

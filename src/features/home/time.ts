@@ -89,11 +89,37 @@ export function countdown(target: number, now: number): Countdown {
   };
 }
 
-export type ReunionPhase = "upcoming" | "together" | "past";
+const isLeap = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 
-/** Before the reunion, during it (until its end, if one is set), or after. */
-export function reunionPhase(reunion: { startAt: string; endAt: string | null }, now: number): ReunionPhase {
-  if (now < Date.parse(reunion.startAt)) return "upcoming";
-  if (reunion.endAt && now < Date.parse(reunion.endAt)) return "together";
-  return "past";
+/** The same month and day in `year`; 29 February falls on the 28th in other years. */
+export function sameDayIn(date: string, year: number): string {
+  const [, month, day] = date.split("-");
+  const shown = month === "02" && day === "29" && !isLeap(year) ? "28" : day;
+  return `${String(year).padStart(4, "0")}-${month}-${shown}`;
+}
+
+/**
+ * When a yearly date next happens, as of `now` (ms): the same month, day and
+ * time where it happens, this year while its day (or its last day) isn't
+ * over there, otherwise next year. A date still ahead of its first time is
+ * left as it is. How long it lasts (end − start) is kept.
+ */
+export function nextOccurrence(
+  date: { startAt: string; endAt: string | null; timeZone: string },
+  now: number,
+): { startAt: string; endAt: string | null } {
+  if (Date.parse(date.startAt) > now) return { startAt: date.startAt, endAt: date.endAt };
+  const zone = date.timeZone;
+  const start = instantToZoned(date.startAt, zone);
+  const length = date.endAt ? Date.parse(date.endAt) - Date.parse(date.startAt) : null;
+  const today = instantToZoned(new Date(now).toISOString(), zone).date;
+  const thisYear = Number(today.slice(0, 4));
+  for (const year of [thisYear, thisYear + 1]) {
+    const startAt = zonedToInstant(sameDayIn(start.date, year), start.time, zone);
+    const endAt = length === null ? null : new Date(Date.parse(startAt) + length).toISOString();
+    const lastDay = instantToZoned(endAt ?? startAt, zone).date;
+    if (lastDay >= today) return { startAt, endAt };
+  }
+  // Unreachable: next year's day is always ahead.
+  return { startAt: date.startAt, endAt: date.endAt };
 }

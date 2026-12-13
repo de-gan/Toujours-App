@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Memories became the Canvas: old links and bookmarks still arrive.
+  async redirects() {
+    return [{ source: "/:lang(en|fr)/memories", destination: "/:lang/canvas", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
