@@ -1,11 +1,14 @@
 import { z } from "zod";
 import {
+  ANSWER_MAX,
+  BUCKET_CATEGORIES,
   BUCKET_DESCRIPTION_MAX,
   BUCKET_TITLE_MAX,
+  CARD_CATEGORIES,
   LOCATION_LABEL_MAX,
   MOODS,
   MOOD_NOTE_MAX,
-  VISIBILITIES,
+  NEED_MAX,
 } from "./constants";
 
 /** Error codes are translated by the UI (t.together.errors). */
@@ -20,39 +23,57 @@ const optionalText = (max: number) =>
     .transform((value) => (value === "" ? null : value))
     .nullable();
 
+const isRealDay = (value: string) => {
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+
 /** A calendar day, not before 1900 and not more than two days ahead (time zones). */
 const pastDay = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((value) => {
-    const date = new Date(`${value}T00:00:00Z`);
-    return (
-      !Number.isNaN(date.getTime()) &&
-      date.toISOString().slice(0, 10) === value &&
-      date.getUTCFullYear() >= 1900 &&
-      date.getTime() <= Date.now() + 2 * 86_400_000
-    );
-  });
+  .refine(
+    (value) =>
+      isRealDay(value) &&
+      new Date(`${value}T00:00:00Z`).getUTCFullYear() >= 1900 &&
+      Date.parse(`${value}T00:00:00Z`) <= Date.now() + 2 * 86_400_000,
+  );
 
-const anyDay = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((value) => {
-    const date = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-  });
+export const anyDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isRealDay);
 
-export const moodSchema = z.object({
+/* -------------------------------------------------------------- check in */
+
+export const checkInSchema = z.object({
   mood: z.enum(MOODS),
   note: optionalText(MOOD_NOTE_MAX),
-  visibility: z.enum(VISIBILITIES),
+  want: optionalText(NEED_MAX),
+  need: optionalText(NEED_MAX),
+  wouldLike: optionalText(NEED_MAX),
 });
-export type MoodInput = z.input<typeof moodSchema>;
+export type CheckInInput = z.input<typeof checkInSchema>;
+
+/* ----------------------------------------------------------- bucket list */
+
+/** A photo the browser just uploaded to the member's own folder (checked again on the server). */
+const uploadedPhotoSchema = z.object({
+  path: z.string().min(1).max(300),
+  derivatives: z.object({
+    thumb: z.enum(["webp", "jpg"]).optional(),
+    display: z.enum(["webp", "jpg"]).optional(),
+  }),
+  metadata: z.object({
+    width: z.number().int().positive().max(20_000).optional(),
+    height: z.number().int().positive().max(20_000).optional(),
+  }),
+});
 
 export const bucketItemSchema = z.object({
   title: z.string().trim().min(1, "titleRequired").max(BUCKET_TITLE_MAX),
   description: optionalText(BUCKET_DESCRIPTION_MAX),
+  category: z.enum(BUCKET_CATEGORIES).nullable(),
   targetDate: anyDay.nullable(),
+  /** "keep" the current photo, "remove" it, or a new upload to use instead. */
+  photo: z.union([z.literal("keep"), z.literal("remove"), uploadedPhotoSchema]),
 });
 export type BucketItemInput = z.input<typeof bucketItemSchema>;
 
@@ -60,10 +81,31 @@ export const completionSchema = z.object({
   id: idSchema,
   /** The day it happened, or null to mark it not done. */
   completedOn: pastDay.nullable(),
-  /** "We've started" (in_progress) vs not yet (planned), when not completed. */
-  started: z.boolean(),
 });
 export type CompletionInput = z.input<typeof completionSchema>;
+
+/* ------------------------------------------------------ daily connection */
+
+export const answerSchema = z
+  .object({
+    day: anyDay,
+    answer: optionalText(ANSWER_MAX),
+    choice: z.union([z.literal(0), z.literal(1)]).nullable(),
+    done: z.boolean(),
+  })
+  .refine((value) => value.answer !== null || value.choice !== null || value.done, { message: "answerRequired" });
+export type AnswerInput = z.input<typeof answerSchema>;
+
+/* ---------------------------------------------------- conversation cards */
+
+export const drawSchema = z.object({
+  category: z.enum(CARD_CATEGORIES).nullable(),
+  /** The card the person was looking at (null if the table was empty). */
+  from: idSchema.nullable(),
+});
+export type DrawInput = z.input<typeof drawSchema>;
+
+/* -------------------------------------------------------------- location */
 
 export const placeQuerySchema = z.string().trim().min(2).max(80);
 

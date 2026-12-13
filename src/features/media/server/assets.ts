@@ -141,3 +141,26 @@ export async function removeMediaIfUnused(
     await supabase.storage.from(MEDIA_BUCKET).remove(assetPaths(media));
   }
 }
+
+const UNUSED_GRACE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Removes the member's own media from one feature (`metadata.source`) that
+ * nothing points to any more and that is more than a day old. A file taken
+ * off something is never deleted straight away: an undo may bring it back,
+ * or the partner may have removed it while it is the uploader's to delete.
+ */
+export async function sweepUnusedMedia(supabase: Supabase, member: Member, source: string): Promise<void> {
+  const { data, error } = await supabase
+    .from("media_assets")
+    .select("id, storage_path, metadata, uploaded_by")
+    .eq("space_id", member.spaceId)
+    .eq("uploaded_by", member.id)
+    .eq("metadata->>source", source)
+    .lt("created_at", new Date(Date.now() - UNUSED_GRACE_MS).toISOString())
+    .limit(50);
+  if (error || !data) return;
+  for (const media of data) {
+    await removeMediaIfUnused(supabase, member, media);
+  }
+}

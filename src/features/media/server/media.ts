@@ -87,7 +87,7 @@ export function mimeMatchesKind(mime: string, kind: MemoryMediaKind): boolean {
 }
 
 /**
- * Is this media used anywhere (a memory, a board element, a cover, a present)? Deleting a
+ * Is this media used anywhere (a memory, a board element, a cover, a present, a bucket-list item)? Deleting a
  * media row would silently clear those references (ON DELETE SET NULL).
  * Album covers are the exception: clearing a cover is the expected outcome.
  */
@@ -99,6 +99,7 @@ export async function mediaInUseElsewhere(supabase: Supabase, mediaId: string): 
     supabase.from("surprises").select("id", { count: "exact", head: true }).eq("cover_media_id", mediaId),
     supabase.from("surprise_items").select("id", { count: "exact", head: true }).eq("media_asset_id", mediaId),
     supabase.from("home_updates").select("id", { count: "exact", head: true }).eq("media_asset_id", mediaId),
+    supabase.from("bucket_list_items").select("id", { count: "exact", head: true }).eq("media_asset_id", mediaId),
   ]);
   // Any failed check counts as "in use": keeping a file is the safe mistake.
   return checks.some((result) => result.error !== null || (result.count ?? 0) > 0);

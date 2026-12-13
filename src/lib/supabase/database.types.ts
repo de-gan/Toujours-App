@@ -349,11 +349,13 @@ export type Database = {
       }
       bucket_list_items: {
         Row: {
+          category: string | null
           completed_at: string | null
           created_at: string
           created_by: string
           description: string | null
           id: string
+          media_asset_id: string | null
           space_id: string
           status: string
           target_date: string | null
@@ -362,11 +364,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          category?: string | null
           completed_at?: string | null
           created_at?: string
           created_by: string
           description?: string | null
           id?: string
+          media_asset_id?: string | null
           space_id: string
           status?: string
           target_date?: string | null
@@ -374,11 +378,13 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          category?: string | null
           completed_at?: string | null
           created_at?: string
           created_by?: string
           description?: string | null
           id?: string
+          media_asset_id?: string | null
           space_id?: string
           status?: string
           target_date?: string | null
@@ -387,9 +393,286 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "bucket_list_items_media_asset_id_fkey"
+            columns: ["media_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "bucket_list_items_space_id_fkey"
             columns: ["space_id"]
             isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connection_activities: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          kind: string
+          option_a_en: string | null
+          option_a_fr: string | null
+          option_b_en: string | null
+          option_b_fr: string | null
+          prompt_en: string
+          prompt_fr: string
+          response: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          kind: string
+          option_a_en?: string | null
+          option_a_fr?: string | null
+          option_b_en?: string | null
+          option_b_fr?: string | null
+          prompt_en: string
+          prompt_fr: string
+          response: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          kind?: string
+          option_a_en?: string | null
+          option_a_fr?: string | null
+          option_b_en?: string | null
+          option_b_fr?: string | null
+          prompt_en?: string
+          prompt_fr?: string
+          response?: string
+        }
+        Relationships: []
+      }
+      connection_days: {
+        Row: {
+          activity_id: string
+          chosen_at: string
+          day: string
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          chosen_at?: string
+          day: string
+          space_id: string
+        }
+        Update: {
+          activity_id?: string
+          chosen_at?: string
+          day?: string
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connection_days_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "connection_activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connection_days_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connection_responses: {
+        Row: {
+          answer: string | null
+          choice: number | null
+          created_at: string
+          day: string
+          done_at: string | null
+          space_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          choice?: number | null
+          created_at?: string
+          day: string
+          done_at?: string | null
+          space_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answer?: string | null
+          choice?: number | null
+          created_at?: string
+          day?: string
+          done_at?: string | null
+          space_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connection_responses_space_id_day_fkey"
+            columns: ["space_id", "day"]
+            isOneToOne: false
+            referencedRelation: "connection_days"
+            referencedColumns: ["space_id", "day"]
+          },
+        ]
+      }
+      conversation_cards: {
+        Row: {
+          active: boolean
+          category: string
+          created_at: string
+          id: string
+          prompt_en: string
+          prompt_fr: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          category: string
+          created_at?: string
+          id?: string
+          prompt_en: string
+          prompt_fr: string
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          created_at?: string
+          id?: string
+          prompt_en?: string
+          prompt_fr?: string
+        }
+        Relationships: []
+      }
+      conversation_draws: {
+        Row: {
+          card_id: string
+          last_drawn_at: string
+          space_id: string
+          times: number
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          last_drawn_at?: string
+          space_id: string
+          times?: number
+        }
+        Update: {
+          card_id?: string
+          last_drawn_at?: string
+          space_id?: string
+          times?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_draws_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "conversation_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_draws_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_favourites: {
+        Row: {
+          card_id: string
+          saved_at: string
+          saved_by: string | null
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          saved_at?: string
+          saved_by?: string | null
+          space_id: string
+        }
+        Update: {
+          card_id?: string
+          saved_at?: string
+          saved_by?: string | null
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_favourites_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "conversation_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_favourites_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_tables: {
+        Row: {
+          card_id: string | null
+          category: string | null
+          drawn_at: string | null
+          drawn_by: string | null
+          flipped: boolean
+          flipped_at: string | null
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id?: string | null
+          category?: string | null
+          drawn_at?: string | null
+          drawn_by?: string | null
+          flipped?: boolean
+          flipped_at?: string | null
+          space_id: string
+        }
+        Update: {
+          card_id?: string | null
+          category?: string | null
+          drawn_at?: string | null
+          drawn_by?: string | null
+          flipped?: boolean
+          flipped_at?: string | null
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_tables_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "conversation_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_tables_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: true
             referencedRelation: "couple_spaces"
             referencedColumns: ["id"]
           },
@@ -1215,29 +1498,38 @@ export type Database = {
           created_at: string
           id: string
           mood: string
+          need: string | null
           note: string | null
           space_id: string
           user_id: string
           visibility: string
+          want: string | null
+          would_like: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           mood: string
+          need?: string | null
           note?: string | null
           space_id: string
           user_id: string
           visibility?: string
+          want?: string | null
+          would_like?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           mood?: string
+          need?: string | null
           note?: string | null
           space_id?: string
           user_id?: string
           visibility?: string
+          want?: string | null
+          would_like?: string | null
         }
         Relationships: [
           {
@@ -1585,16 +1877,46 @@ export type Database = {
       }
       affirmation_texts: { Args: { p_id: string }; Returns: Json }
       another_affirmation: { Args: { p_from: string }; Returns: Json }
+      answer_connection: {
+        Args: {
+          p_answer: string
+          p_choice: number
+          p_day: string
+          p_done: boolean
+        }
+        Returns: Json
+      }
       are_space_members: { Args: { p_user_id: string }; Returns: boolean }
       assert_media_in_space: {
         Args: { p_media_id: string; p_space_id: string }
         Returns: undefined
       }
       can_view_media: { Args: { p_media_id: string }; Returns: boolean }
+      connection_activity_json: { Args: { p_id: string }; Returns: Json }
+      connection_answered: {
+        Args: { p_day: string; p_space: string }
+        Returns: boolean
+      }
+      connection_day_state: {
+        Args: { p_day: string; p_space: string; p_user: string }
+        Returns: Json
+      }
+      connection_history: {
+        Args: { p_before?: string; p_limit?: number }
+        Returns: Json
+      }
+      conversation_card_json: { Args: { p_id: string }; Returns: Json }
+      conversation_space_state: { Args: { p_space: string }; Returns: Json }
+      conversation_state: { Args: Record<PropertyKey, never>; Returns: Json }
       daily_affirmation: { Args: Record<PropertyKey, never>; Returns: Json }
+      daily_connection: { Args: Record<PropertyKey, never>; Returns: Json }
       delete_my_account: {
         Args: { p_delete_content?: boolean }
         Returns: undefined
+      }
+      draw_conversation_card: {
+        Args: { p_category: string; p_from: string }
+        Returns: Json
       }
       draw_jar_note: {
         Args: Record<PropertyKey, never>
@@ -1610,6 +1932,7 @@ export type Database = {
           was_unread: boolean
         }[]
       }
+      flip_conversation_card: { Args: { p_card: string }; Returns: Json }
       get_together_distance: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1654,6 +1977,10 @@ export type Database = {
       only_boolean_values: { Args: { p: Json }; Returns: boolean }
       path_space_id: { Args: { p_name: string }; Returns: string }
       realtime_topic_space: { Args: { p_topic: string }; Returns: string }
+      save_conversation_card: {
+        Args: { p_card: string; p_saved: boolean }
+        Returns: Json
+      }
       save_letter: {
         Args: {
           p_body: string

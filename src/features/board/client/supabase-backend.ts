@@ -15,8 +15,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { PreparedFile } from "@/features/media/client/prepare";
-import { removeObjects, uploadObject, UploadError } from "@/features/media/client/upload";
-import { derivativePath, extensionFor, type DerivativeVariant } from "@/features/media/constants";
+import { uploadPhoto } from "@/features/media/client/upload";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { pinPhoto, signBoardMedia } from "../actions";
 import type { Background } from "../constants";
@@ -90,30 +89,14 @@ export class SupabaseBoardBackend implements BoardBackend {
     placement: PhotoPlacement,
     onProgress: (fraction: number) => void,
   ): Promise<UploadResult> {
-    const path = `${this.ids.spaceId}/${this.ids.userId}/${crypto.randomUUID()}.${extensionFor(file.mime)}`;
-    const uploaded: string[] = [];
-    const derivatives: Partial<Record<DerivativeVariant, "webp" | "jpg">> = {};
-    try {
-      await uploadObject(path, file.file, file.mime, (f) => onProgress(f * 0.8));
-      uploaded.push(path);
-      for (const variant of ["thumb", "display"] as const) {
-        const copy = file.derivatives[variant];
-        if (!copy) continue;
-        const copyPath = derivativePath(path, variant, copy.ext);
-        await uploadObject(copyPath, copy.blob, copy.blob.type || `image/${copy.ext === "jpg" ? "jpeg" : "webp"}`);
-        uploaded.push(copyPath);
-        derivatives[variant] = copy.ext;
-      }
-    } catch (error) {
-      await removeObjects(uploaded);
-      return { ok: false, error: error instanceof UploadError && error.status === 413 ? "fileTooLarge" : "network" };
-    }
-    onProgress(0.9);
+    const uploaded = await uploadPhoto(this.ids.spaceId, this.ids.userId, file, onProgress);
+    if (!uploaded.ok) return { ok: false, error: uploaded.error };
+    const { path, derivatives, metadata } = uploaded.photo;
 
     let result: Awaited<ReturnType<typeof pinPhoto>>;
     try {
       result = await pinPhoto({
-        upload: { path, derivatives, metadata: { width: file.width, height: file.height } },
+        upload: { path, derivatives, metadata },
         placement,
       });
     } catch {

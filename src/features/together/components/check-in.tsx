@@ -1,0 +1,335 @@
+"use client";
+
+/**
+ * Check In: how each of you is, and what would help. Two cards side by side,
+ * yours and your partner's latest; a new check-in replaces yours on the card
+ * and the earlier ones stay in the history. What you want, need or would
+ * like is optional and reads as a wish, never a demand.
+ *
+ * `CheckInCard` also renders the entries of the history page.
+ */
+import { motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type ReactNode } from "react";
+import { toast } from "sonner";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogActions, DialogContent } from "@/components/ui/dialog";
+import { Field, Input, Textarea } from "@/components/ui/field";
+import type { Locale } from "@/i18n/config";
+import { useI18n } from "@/i18n/client";
+import { formatDate, formatRelativeDays, interpolate } from "@/i18n/format";
+import { duration, ease } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+import { useTimeZone } from "@/lib/use-time-zone";
+import { recordCheckIn } from "../actions";
+import { useTogetherTable } from "../client/use-together-live";
+import { MOODS, MOOD_NOTE_MAX, NEEDS, NEED_MAX, type Mood, type NeedKind } from "../constants";
+import type { CheckIn } from "../types";
+import { MoodIcon } from "./mood-icon";
+import { inkText, type People, type Person } from "./people";
+
+/** "Today, 21:40", "Yesterday, 08:15", "12 Dec, 21:40", in the viewer's zone. */
+export function checkInTime(at: string, locale: Locale, zone: string): string {
+  const day = (value: Date) => formatDate(value, "en", "long", zone);
+  const now = new Date();
+  const time = formatDate(at, locale, "time", zone);
+  const date = new Date(at);
+  const diff =
+    day(date) === day(now) ? 0 : day(date) === day(new Date(now.getTime() - 86_400_000)) ? -1 : null;
+  const when = diff === null ? formatDate(at, locale, "short", zone) : formatRelativeDays(diff, locale);
+  return `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${time}`;
+}
+
+const needValue = (entry: CheckIn, kind: NeedKind) =>
+  kind === "want" ? entry.want : kind === "need" ? entry.need : entry.wouldLike;
+
+export function CheckInPanel({
+  mine,
+  partner,
+  spaceId,
+  people,
+  timeZone: fallbackZone,
+}: {
+  mine: CheckIn | null;
+  partner: CheckIn | null;
+  spaceId: string;
+  people: People;
+  timeZone: string | null;
+}) {
+  const { t, locale } = useI18n();
+  const tc = t.together.checkIn;
+  const zone = useTimeZone(fallbackZone);
+  const [open, setOpen] = useState(false);
+  useTogetherTable("checkins", spaceId, "mood_checkins", [mine?.id, partner?.id].filter((id): id is string => !!id));
+  const partnerName = people.partner?.name ?? t.together.someone;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="grid gap-4 md:grid-cols-2">
+        <CheckInCard
+          entry={mine}
+          person={people.me}
+          heading={t.together.you}
+          empty={tc.notYet}
+          zone={zone}
+          action={
+            <Button size="sm" onClick={() => setOpen(true)}>
+              {mine ? tc.again : tc.button}
+            </Button>
+          }
+        />
+        <CheckInCard
+          entry={partner}
+          person={people.partner}
+          heading={partnerName}
+          empty={interpolate(tc.notYetPartner, { name: partnerName })}
+          zone={zone}
+          tilt
+        />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <p className="text-caption text-ink-soft italic">{tc.wishes}</p>
+        <Button asChild variant="quiet" size="sm">
+          <Link href={`/${locale}/together/check-ins`}>
+            {tc.historyLink}
+            <ArrowRight aria-hidden strokeWidth={1.5} />
+          </Link>
+        </Button>
+      </div>
+      <CheckInDialog open={open} onOpenChange={setOpen} partnerName={partnerName} />
+    </div>
+  );
+}
+
+/** One check-in on a postcard: the mood large, then the few words and the wishes. */
+export function CheckInCard({
+  entry,
+  person,
+  heading,
+  empty,
+  zone,
+  action,
+  tilt = false,
+  className,
+}: {
+  entry: CheckIn | null;
+  person: Person | null;
+  heading: string;
+  empty?: string;
+  zone: string;
+  action?: ReactNode;
+  tilt?: boolean;
+  className?: string;
+}) {
+  const { t, locale } = useI18n();
+  const tc = t.together.checkIn;
+  const reduce = useReducedMotion();
+  const ink = person?.ink ?? 2;
+  const wishes = entry ? NEEDS.flatMap((kind) => (needValue(entry, kind) ? [kind] : [])) : [];
+
+  return (
+    <motion.article
+      key={entry?.id ?? "empty"}
+      initial={reduce ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: duration.slow, ease: ease.outSoft }}
+      className={cn(
+        "relative flex flex-col gap-5 rounded-media bg-ivory p-6 shadow-[0_1px_2px_rgb(60_40_30/0.06),0_14px_34px_-24px_rgb(60_40_30/0.4)] sm:p-8",
+        tilt && "md:rotate-[0.6deg]",
+        className,
+      )}
+    >
+      {/* The ink edge marks whose card it is. */}
+      <span aria-hidden className={cn("absolute inset-y-6 left-0 w-0.5", ink === 1 ? "bg-ink-1" : "bg-ink-2")} />
+      <header className="flex items-baseline justify-between gap-4">
+        <h3 className={cn("type-label", inkText[ink])}>{heading}</h3>
+        {entry ? (
+          <time dateTime={entry.createdAt} className="text-caption text-ink-soft numerals-tabular">
+            {checkInTime(entry.createdAt, locale, zone)}
+          </time>
+        ) : null}
+      </header>
+      {entry ? (
+        <>
+          <p className="flex items-center gap-3 type-heading text-ink">
+            <MoodIcon mood={entry.mood} className={cn("size-7 shrink-0", inkText[ink])} />
+            {t.together.moods.labels[entry.mood]}
+          </p>
+          {entry.note ? <p className="max-w-measure whitespace-pre-line text-ink">{entry.note}</p> : null}
+          {wishes.length > 0 ? (
+            <dl className="flex flex-col gap-3 border-t border-line pt-4">
+              {wishes.map((kind) => (
+                <div key={kind} className="flex flex-col gap-0.5">
+                  <dt className="text-caption text-ink-soft">{tc.needs[kind].label}</dt>
+                  <dd className="font-serif text-subheading text-ink">{needValue(entry, kind)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </>
+      ) : (
+        <p className="text-ink-soft italic">{empty}</p>
+      )}
+      {action ? <div className="mt-auto pt-2">{action}</div> : null}
+    </motion.article>
+  );
+}
+
+function CheckInDialog({
+  open,
+  onOpenChange,
+  partnerName,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  partnerName: string;
+}) {
+  const { t } = useI18n();
+  const tc = t.together.checkIn;
+  const router = useRouter();
+  const [mood, setMood] = useState<Mood | null>(null);
+  const [note, setNote] = useState("");
+  const [wishes, setWishes] = useState<Record<NeedKind, string>>({ want: "", need: "", wouldLike: "" });
+  const [moodMissing, setMoodMissing] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  const reset = () => {
+    setMood(null);
+    setNote("");
+    setWishes({ want: "", need: "", wouldLike: "" });
+    setMoodMissing(false);
+  };
+
+  const submit = () => {
+    if (!mood) {
+      setMoodMissing(true);
+      return;
+    }
+    startTransition(async () => {
+      const result = await recordCheckIn({ mood, note, ...wishes });
+      if (!result.ok) {
+        toast.error(t.together.errors[result.error]);
+        return;
+      }
+      toast(tc.saved);
+      onOpenChange(false);
+      reset();
+      router.refresh();
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent title={tc.dialogTitle} description={interpolate(tc.dialogBody, { name: partnerName })}>
+        <form
+          className="flex flex-col gap-8"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <fieldset className="flex flex-col gap-3" aria-describedby={moodMissing ? "check-in-mood-error" : undefined}>
+            <legend className="mb-3 type-label text-ink">{tc.moodLegend}</legend>
+            <div role="radiogroup" aria-label={tc.moodLegend} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {MOODS.map((value) => {
+                const selected = mood === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      setMood(value);
+                      setMoodMissing(false);
+                    }}
+                    className={cn(
+                      "flex min-h-20 cursor-pointer flex-col items-center justify-center gap-2 rounded-media px-2 py-3 text-center text-caption transition-[background-color,box-shadow,color] duration-200",
+                      selected
+                        ? "bg-ivory text-ink shadow-[inset_0_0_0_1.5px_var(--color-brand)]"
+                        : "text-ink-soft shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-ivory hover:text-ink",
+                    )}
+                  >
+                    <MoodIcon mood={value} className={cn("size-5", selected ? "text-brand" : "")} />
+                    {t.together.moods.labels[value]}
+                  </button>
+                );
+              })}
+            </div>
+            {moodMissing ? (
+              <p id="check-in-mood-error" role="alert" className="text-small text-danger">
+                {tc.moodRequired}
+              </p>
+            ) : null}
+          </fieldset>
+
+          <Field label={tc.noteLabel}>
+            {(control) => (
+              <Textarea
+                {...control}
+                value={note}
+                maxLength={MOOD_NOTE_MAX}
+                placeholder={tc.notePlaceholder}
+                className="min-h-20"
+                onChange={(event) => setNote(event.target.value)}
+              />
+            )}
+          </Field>
+
+          <fieldset className="flex flex-col gap-6">
+            <legend className="mb-1 type-label text-ink">{tc.needsLegend}</legend>
+            {NEEDS.map((kind) => (
+              <div key={kind} className="flex flex-col gap-2.5">
+                <Field label={<span className="font-serif text-subheading normal-case tracking-normal">{tc.needs[kind].label}</span>}>
+                  {(control) => (
+                    <Input
+                      {...control}
+                      value={wishes[kind]}
+                      maxLength={NEED_MAX}
+                      placeholder={tc.needs[kind].placeholder}
+                      onChange={(event) => setWishes({ ...wishes, [kind]: event.target.value })}
+                    />
+                  )}
+                </Field>
+                <ul
+                  aria-label={interpolate(tc.suggestionsLabel, { label: tc.needs[kind].label })}
+                  className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+                >
+                  {tc.suggestions[kind].map((suggestion) => (
+                    <li key={suggestion} className="shrink-0">
+                      <button
+                        type="button"
+                        aria-pressed={wishes[kind] === suggestion}
+                        onClick={() => setWishes({ ...wishes, [kind]: suggestion })}
+                        className={cn(
+                          "min-h-9 cursor-pointer rounded-full px-3.5 text-caption whitespace-nowrap transition-colors duration-200",
+                          wishes[kind] === suggestion
+                            ? "bg-wine text-on-wine"
+                            : "bg-ivory text-ink-soft hover:text-ink",
+                        )}
+                      >
+                        {suggestion}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </fieldset>
+
+          <p className="text-caption text-ink-soft italic">{tc.wishes}</p>
+          <DialogActions>
+            <Button type="button" variant="quiet" onClick={() => onOpenChange(false)}>
+              {t.together.bucket.cancel}
+            </Button>
+            <Button type="submit" disabled={pending}>
+              {tc.save}
+            </Button>
+          </DialogActions>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

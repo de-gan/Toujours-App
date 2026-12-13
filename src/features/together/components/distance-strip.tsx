@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * The distance between you: the number, the two cities at either end of an
- * arc, and the time it is in each. Locations are set by hand (a city
+ * The distance between you, as a strip at the top of Together: the number,
+ * the two cities at either end of a small arc, and the time it is in each.
+ * Your city, and whether you share it, are set in the "Your city" dialog. Locations are set by hand (a city
  * centre), never tracked. The partner's city and the distance arrive only
  * while you both share (get_together_distance); coordinates never leave
  * their owner's row.
@@ -19,7 +20,6 @@ import type { DistanceUnit } from "@/features/settings/constants";
 import { useI18n } from "@/i18n/client";
 import { intlLocale, type Locale } from "@/i18n/config";
 import { formatNumber, interpolate } from "@/i18n/format";
-import { cn } from "@/lib/utils";
 import { findPlaces, removeLocation, saveLocation, setLocationSharing } from "../actions";
 import { useMinute } from "../client/use-minute";
 import type { DistanceView, Place } from "../types";
@@ -27,6 +27,7 @@ import type { DistanceView, Place } from "../types";
 type Person = { name: string; ink: PartnerInk };
 
 const inkVar: Record<PartnerInk, string> = { 1: "var(--color-ink-1)", 2: "var(--color-ink-2)" };
+
 
 /** Minutes east of UTC for a zone at a moment. */
 function offsetMinutes(timeZone: string, at: number): number | null {
@@ -53,7 +54,7 @@ function clock(timeZone: string | null, at: number, locale: Locale): string | nu
 
 const KM_TO_MI = 0.621371;
 
-export function DistancePanel({
+export function DistanceStrip({
   distance,
   me,
   partner,
@@ -69,23 +70,11 @@ export function DistancePanel({
   const td = t.together.distance;
   const router = useRouter();
   const now = useMinute();
-  const [choosing, setChoosing] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
 
   const mine = distance.mine;
   const theirs = distance.partner;
   const together = mine?.sharing && theirs?.sharing && theirs.label && theirs.km !== null;
-
-  const run = (action: () => Promise<{ ok: boolean; error?: keyof typeof t.together.errors }>, message?: string) =>
-    startTransition(async () => {
-      const result = await action();
-      if (!result.ok) {
-        toast.error(t.together.errors[result.error ?? "failed"]);
-        return;
-      }
-      if (message) toast(message);
-      router.refresh();
-    });
 
   let gap: string | null = null;
   if (together && now !== null && mine?.timezone && theirs?.timezone) {
@@ -102,123 +91,89 @@ export function DistancePanel({
   }
 
   return (
-    <div className="flex flex-col gap-10">
+    <section
+      aria-label={td.yourCity}
+      className="flex flex-col gap-4 border-y border-line py-5 md:flex-row md:items-center md:justify-between md:gap-10"
+    >
       {together && theirs && mine ? (
-        <figure className="flex flex-col gap-8">
-          <div className="flex flex-col gap-2">
-            <p className="type-numeral text-[clamp(4rem,3rem+6vw,9rem)] text-ink">
-              {unit === "mi"
-                ? interpolate(td.mi, { value: formatNumber(Math.round((theirs.km ?? 0) * KM_TO_MI), locale) })
-                : interpolate(td.km, { value: formatNumber(theirs.km ?? 0, locale) })}
-            </p>
-            <figcaption className="type-standfirst text-ink-soft">
-              {(theirs.km ?? 0) < 25 ? td.near : interpolate(td.between, { a: mine.label, b: theirs.label ?? "" })}
-            </figcaption>
-          </div>
-
-          {/* The two ends: decorative; the names and times are the text below. */}
-          <svg aria-hidden viewBox="0 0 600 120" preserveAspectRatio="none" className="h-20 w-full sm:h-28">
-            <path
-              d="M 12 108 Q 300 -36 588 108"
-              fill="none"
-              stroke="var(--color-stone)"
-              strokeWidth="1.5"
-              strokeDasharray="2 7"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-            <circle cx="12" cy="108" r="6" fill={inkVar[me.ink]} stroke="var(--color-paper)" strokeWidth="2" />
-            <circle cx="588" cy="108" r="6" fill={inkVar[partner.ink]} stroke="var(--color-paper)" strokeWidth="2" />
-          </svg>
-          <div className="-mt-4 flex justify-between gap-6">
-            {[
-              { person: me, label: mine.label, zone: mine.timezone, align: "items-start text-left" },
-              { person: partner, label: theirs.label ?? "", zone: theirs.timezone, align: "items-end text-right" },
-            ].map(({ person, label, zone, align }) => (
-              <div key={person.name} className={cn("flex flex-col gap-1", align)}>
-                <span className="type-label text-ink-soft">{person.name}</span>
-                <span className="font-serif text-subheading text-ink">{label}</span>
-                {now !== null && clock(zone, now, locale) ? (
-                  <span className="text-small text-ink-soft numerals-tabular">{clock(zone, now, locale)}</span>
-                ) : null}
-              </div>
-            ))}
-          </div>
-          {gap ? <p className="text-small text-ink-soft">{gap}</p> : null}
-        </figure>
-      ) : (
-        <p className="max-w-measure type-standfirst text-ink-soft">
-          {!mine
-            ? td.setPrompt
-            : !mine.sharing
-              ? td.notSharing
-              : interpolate(td.waitingPartner, { name: partner.name })}
-        </p>
-      )}
-
-      {/* Your side of it */}
-      <div className="flex max-w-content flex-col gap-4 border-t border-line pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="flex items-center gap-2 text-ink">
-            <MapPin aria-hidden strokeWidth={1.5} className="size-4 text-ink-soft" />
-            <span className="text-small text-ink-soft">{td.yourCity}</span>
-            <span className="font-serif text-subheading">{mine?.label ?? td.notSet}</span>
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
+          <p className="type-numeral shrink-0 text-[clamp(2.25rem,1.8rem+1.6vw,3.25rem)] leading-none text-ink">
+            {unit === "mi"
+              ? interpolate(td.mi, { value: formatNumber(Math.round((theirs.km ?? 0) * KM_TO_MI), locale) })
+              : interpolate(td.km, { value: formatNumber(theirs.km ?? 0, locale) })}
           </p>
-          <div className="flex gap-3">
-            <Button variant="secondary" size="sm" onClick={() => setChoosing(true)}>
-              {mine ? td.change : td.set}
-            </Button>
-            {mine ? (
-              <Button variant="quiet" size="sm" disabled={pending} onClick={() => run(removeLocation, td.removed)}>
-                {td.remove}
-              </Button>
-            ) : null}
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-ink">
+              <End person={me} label={mine.label} zone={mine.timezone} now={now} />
+              {/* The arc between you: decorative. */}
+              <svg aria-hidden viewBox="0 0 64 16" className="h-4 w-12 shrink-0 sm:w-16">
+                <path
+                  d="M 2 14 Q 32 -6 62 14"
+                  fill="none"
+                  stroke="var(--color-stone)"
+                  strokeWidth="1.5"
+                  strokeDasharray="2 4"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <End person={partner} label={theirs.label ?? ""} zone={theirs.timezone} now={now} />
+            </p>
+            <p className="text-caption text-ink-soft">
+              {(theirs.km ?? 0) < 25 ? td.near : gap}
+            </p>
           </div>
         </div>
-        {mine ? (
-          <label className="flex min-h-11 cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              checked={mine.sharing}
-              disabled={pending}
-              onChange={(event) => {
-                const next = event.target.checked;
-                run(() => setLocationSharing(next));
-              }}
-              className="mt-1 size-4 accent-[var(--color-primary)]"
-            />
-            <span className="flex flex-col gap-0.5">
-              <span className="text-ink">{interpolate(td.sharing, { name: partner.name })}</span>
-              <span className="text-caption text-ink-soft">{interpolate(td.sharingHint, { name: partner.name })}</span>
-            </span>
-          </label>
-        ) : null}
-      </div>
+      ) : (
+        <p className="flex max-w-measure items-start gap-3 text-ink-soft">
+          <MapPin aria-hidden strokeWidth={1.5} className="mt-1 size-4 shrink-0" />
+          {!mine ? td.setPrompt : !mine.sharing ? td.notSharing : interpolate(td.waitingPartner, { name: partner.name })}
+        </p>
+      )}
+      <Button variant="secondary" size="sm" className="self-start md:self-auto" onClick={() => setOpen(true)}>
+        <MapPin aria-hidden strokeWidth={1.5} />
+        {mine ? td.manage : td.set}
+      </Button>
 
       <CityDialog
-        open={choosing}
-        onOpenChange={setChoosing}
-        sharing={mine?.sharing ?? true}
-        onSaved={() => {
-          setChoosing(false);
-          toast(td.saved);
+        open={open}
+        onOpenChange={setOpen}
+        mine={mine}
+        partnerName={partner.name}
+        onChanged={(message) => {
+          if (message) toast(message);
           router.refresh();
         }}
       />
-    </div>
+    </section>
+  );
+}
+
+/** One end of the arc: a city in its person's ink, with the time there. */
+function End({ person, label, zone, now }: { person: Person; label: string; zone: string | null; now: number | null }) {
+  const { locale } = useI18n();
+  const time = now !== null ? clock(zone, now, locale) : null;
+  return (
+    <span className="flex min-w-0 items-baseline gap-2">
+      <span aria-hidden className="size-2 shrink-0 translate-y-[-1px] rounded-full" style={{ background: inkVar[person.ink] }} />
+      <span className="sr-only">{person.name}: </span>
+      <span className="font-serif text-subheading">{label}</span>
+      {time ? <span className="shrink-0 text-caption text-ink-soft numerals-tabular">{time}</span> : null}
+    </span>
   );
 }
 
 function CityDialog({
   open,
   onOpenChange,
-  sharing,
-  onSaved,
+  mine,
+  partnerName,
+  onChanged,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  sharing: boolean;
-  onSaved: () => void;
+  mine: DistanceView["mine"];
+  partnerName: string;
+  onChanged: (message?: string) => void;
 }) {
   const { t, locale } = useI18n();
   const td = t.together.distance;
@@ -228,6 +183,17 @@ function CityDialog({
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const latest = useRef(0);
+  const sharing = mine?.sharing ?? true;
+
+  const run = (action: () => Promise<{ ok: boolean; error?: keyof typeof t.together.errors }>, message?: string) =>
+    startSaving(async () => {
+      const result = await action();
+      if (!result.ok) {
+        setError(t.together.errors[result.error ?? "failed"]);
+        return;
+      }
+      onChanged(message);
+    });
 
   // Search as the person types, after a short pause; only the newest answer counts.
   useEffect(() => {
@@ -266,7 +232,8 @@ function CityDialog({
       }
       setQuery("");
       setPlaces(null);
-      onSaved();
+      onOpenChange(false);
+      onChanged(td.saved);
     });
 
   const showResults = query.trim().length >= 2;
@@ -274,6 +241,32 @@ function CityDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={td.dialogTitle} description={td.dialogBody}>
+        {mine ? (
+          <div className="flex flex-col gap-4 border-b border-line pb-6">
+            <p className="flex flex-wrap items-baseline justify-between gap-3">
+              <span className="font-serif text-subheading text-ink">{mine.label}</span>
+              <Button variant="quiet" size="sm" disabled={saving} onClick={() => run(removeLocation, td.removed)}>
+                {td.remove}
+              </Button>
+            </p>
+            <label className="flex min-h-11 cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={mine.sharing}
+                disabled={saving}
+                onChange={(event) => {
+                  const next = event.target.checked;
+                  run(() => setLocationSharing(next));
+                }}
+                className="mt-1 size-4 accent-[var(--color-primary)]"
+              />
+              <span className="flex flex-col gap-0.5">
+                <span className="text-ink">{interpolate(td.sharing, { name: partnerName })}</span>
+                <span className="text-caption text-ink-soft">{interpolate(td.sharingHint, { name: partnerName })}</span>
+              </span>
+            </label>
+          </div>
+        ) : null}
         <Field label={td.searchLabel}>
           {(control) => (
             <Input

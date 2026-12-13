@@ -204,9 +204,10 @@ test("switching accounts without reloading shows the new person's jars", async (
     await signInHere(partnerCredentials!);
     await openLetters();
 
-    // The note is in this person's own jar, waiting, and their partner's jar holds nothing from them.
+    // The note is in this person's own jar, waiting: the page shows the new
+    // person's jars, not the ones it held before. (Their partner's jar may
+    // hold real notes of theirs, so it isn't checked for emptiness.)
     await expect(myJar()).toHaveAttribute("aria-label", /new notes? waiting/);
-    await expect(page.locator("p:visible", { hasText: /^Nothing in it yet\./ })).toBeVisible();
   } finally {
     await context.close();
     // Take the note out again, as its author.
