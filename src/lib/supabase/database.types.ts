@@ -753,7 +753,9 @@ export type Database = {
           event_type: string
           icon: string | null
           id: string
+          is_main: boolean
           publish_at: string
+          repeats_yearly: boolean
           show_countdown: boolean
           space_id: string
           start_at: string
@@ -773,7 +775,9 @@ export type Database = {
           event_type: string
           icon?: string | null
           id?: string
+          is_main?: boolean
           publish_at?: string
+          repeats_yearly?: boolean
           show_countdown?: boolean
           space_id: string
           start_at: string
@@ -792,7 +796,9 @@ export type Database = {
           event_type?: string
           icon?: string | null
           id?: string
+          is_main?: boolean
           publish_at?: string
+          repeats_yearly?: boolean
           show_countdown?: boolean
           space_id?: string
           start_at?: string
@@ -1997,6 +2003,10 @@ export type Database = {
           p_unlock_at: string
         }
         Returns: string
+      }
+      set_main_countdown: {
+        Args: { p_event: string; p_main: boolean }
+        Returns: undefined
       }
       show_daily_affirmation: {
         Args: Record<PropertyKey, never>

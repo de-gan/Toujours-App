@@ -37,6 +37,23 @@ export function countdownPhase(countdown: Timing, now: number): CountdownPhase {
   return "past";
 }
 
+/**
+ * The countdown Home features: the pinned one while it isn't past, else the
+ * next reunion, else the soonest that isn't past.
+ */
+export function featuredCountdown<T extends Timing & { main: boolean; category: string }>(
+  countdowns: readonly T[],
+  now: number,
+): T | null {
+  const current = countdowns.filter((countdown) => countdownPhase(countdown, now) !== "past");
+  return (
+    current.find((countdown) => countdown.main) ??
+    current.find((countdown) => countdown.category === "reunion") ??
+    current[0] ??
+    null
+  );
+}
+
 /** Coming and current first, soonest first; then the past, most recent first. */
 export function byCountdownOrder(now: number) {
   return (a: Timing, b: Timing) => {

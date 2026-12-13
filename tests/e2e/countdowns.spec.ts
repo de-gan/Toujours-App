@@ -75,6 +75,8 @@ test.describe("input", () => {
     endDate: null,
     icon: "plane" as const,
     accent: "#6F8296",
+    repeatsYearly: false,
+    main: false,
   };
 
   test("a countdown needs a name; the note is optional", () => {
@@ -163,13 +165,16 @@ test.describe("both partners", () => {
       await expect(cardOf(b, title)).toContainText("Somewhere warm.");
       await expect(cardOf(b, title)).toHaveAttribute("data-phase", "upcoming");
 
-      // B adds a second one, so the space has several.
+      // B adds a second one, later, and pins it to lead Home: A sees it featured ("until …").
       dialog = await open(b);
       await dialog.getByLabel(en.countdowns.form.title).fill(second);
       await dialog.getByLabel(en.countdowns.form.date, { exact: true }).fill("2032-01-01");
+      await dialog.getByLabel(en.countdowns.form.main).check();
       await dialog.getByRole("button", { name: en.countdowns.form.save }).click();
       await expect(dialog).toBeHidden();
-      await expect(cardOf(a, second)).toBeVisible({ timeout: 15_000 });
+      await expect(a.getByRole("heading", { level: 2, name: `until ${second}` })).toBeVisible({ timeout: 15_000 });
+      // Both appear once in Coming up too, and a row opens its countdown.
+      await expect(a.getByRole("button", { name: `${en.home.coming.change}: ${title}` })).toBeVisible();
 
       // B changes A's countdown; A sees the change.
       await b.getByRole("button", { name: `Change “${title}”` }).click();
@@ -190,6 +195,13 @@ test.describe("both partners", () => {
     } finally {
       // Remove whatever this test left, as either partner (both may delete).
       await a.reload();
+      // The countdowns stream in: wait for them (or the invitation) before counting.
+      await a
+        .locator("[data-countdown]")
+        .first()
+        .or(a.getByRole("button", { name: en.countdowns.empty.action }))
+        .waitFor({ timeout: 15_000 })
+        .catch(() => undefined);
       for (const name of [title, changed, second]) {
         const edit = a.getByRole("button", { name: `Change “${name}”` });
         if (!(await edit.count())) continue;

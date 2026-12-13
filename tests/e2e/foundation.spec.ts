@@ -58,14 +58,14 @@ test.describe("navigation shell", () => {
       await nav.getByRole("link", { name: label }).click();
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect(nav.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
-      // Sections are titled by name; Home's title is the brand concept, and a
-      // prepared surprise is titled by its owner.
+      // Sections are titled by name; Home greets you, and a prepared surprise
+      // is titled by its owner.
       const heading = page.getByRole("heading", { level: 1 });
       if (label === "Surprises") {
         await expect(heading).toBeVisible();
         await expect(heading).not.toHaveText("This page didn’t load");
       } else {
-        await expect(heading).toHaveText(label === "Home" ? "The art of us" : label);
+        await expect(heading).toHaveText(label === "Home" ? /^(Good (morning|afternoon|evening),|Still up,)/ : label);
       }
     }
   });

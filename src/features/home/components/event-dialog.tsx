@@ -10,11 +10,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Check } from "@/components/ui/choice";
 import { Dialog, DialogActions, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import { useI18n } from "@/i18n/client";
 import { deleteEvent, saveEvent } from "../actions";
-import { EVENT_TITLE_MAX, OTHER_EVENT_TYPES } from "../constants";
+import { EVENT_TITLE_MAX, OTHER_EVENT_TYPES, YEARLY_TYPES } from "../constants";
 import { instantToZoned } from "../time";
 import type { EventView, HomeError } from "../types";
 import { ZoneSelect } from "./zone-select";
@@ -29,10 +30,11 @@ type Draft = {
   date: string;
   time: string;
   timeZone: string;
+  repeatsYearly: boolean;
 };
 
 function draftFrom(event: EventView | null, zone: string): Draft {
-  if (!event) return { type: "birthday", title: "", date: "", time: "", timeZone: zone };
+  if (!event) return { type: "birthday", title: "", date: "", time: "", timeZone: zone, repeatsYearly: true };
   const start = instantToZoned(event.startAt, event.timeZone);
   return {
     type: isOccasion(event.type) ? event.type : "custom",
@@ -40,6 +42,7 @@ function draftFrom(event: EventView | null, zone: string): Draft {
     date: start.date,
     time: event.allDay ? "" : start.time,
     timeZone: event.timeZone,
+    repeatsYearly: event.repeatsYearly,
   };
 }
 
@@ -63,6 +66,7 @@ export function EventDialog({
   const [draft, setDraft] = useState(() => draftFrom(event, defaultZone));
   const [error, setError] = useState<HomeError | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [yearlyTouched, setYearlyTouched] = useState(false);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -88,6 +92,7 @@ export function EventDialog({
         date: draft.date,
         time: draft.time || null,
         timeZone: draft.timeZone,
+        repeatsYearly: draft.repeatsYearly,
       });
       if (!result.ok) {
         setError(result.error);
@@ -129,7 +134,10 @@ export function EventDialog({
                 value={draft.type}
                 onChange={(change) => {
                   const value = change.target.value;
-                  if (isOccasion(value)) set("type", value);
+                  if (!isOccasion(value)) return;
+                  set("type", value);
+                  // A new date follows the occasion until "Every year" is touched.
+                  if (!event && !yearlyTouched) set("repeatsYearly", YEARLY_TYPES.includes(value));
                 }}
               >
                 {OTHER_EVENT_TYPES.map((type) => (
@@ -186,6 +194,15 @@ export function EventDialog({
             )}
           </Field>
 
+          <Check
+            label={tf.yearly}
+            hint={tf.yearlyHint}
+            checked={draft.repeatsYearly}
+            onChange={(checked) => {
+              setYearlyTouched(true);
+              set("repeatsYearly", checked);
+            }}
+          />
 
           <DialogActions>
             {event ? (

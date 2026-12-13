@@ -38,6 +38,7 @@ export const eventSchema = z
     /** Null: the whole day. */
     time: clock.nullable(),
     timeZone: z.string().refine(isTimeZone, "badTimeZone"),
+    repeatsYearly: z.boolean(),
   })
   .superRefine((value, ctx) => {
     if (!value.title) ctx.addIssue({ code: "custom", message: "titleRequired", path: ["title"] });

@@ -49,6 +49,7 @@ export async function saveCountdown(input: CountdownInput): Promise<CountdownRes
     icon: value.icon,
     accent: value.accent,
     show_countdown: true,
+    repeats_yearly: value.repeatsYearly,
   };
 
   const query = value.id
@@ -64,7 +65,14 @@ export async function saveCountdown(input: CountdownInput): Promise<CountdownRes
   const { data, error } = await query.select(COUNTDOWN_FIELDS);
   if (error) return fail("failed", error);
   const countdown = data?.[0] ? toCountdown(data[0]) : null;
-  return countdown ? { ok: true, data: countdown } : fail("notFound");
+  if (!countdown) return fail("notFound");
+  if (countdown.main !== value.main) {
+    // One main countdown per space: the function moves the pin in one step, under RLS.
+    const pinned = await ctx.supabase.rpc("set_main_countdown", { p_event: countdown.id, p_main: value.main });
+    if (pinned.error) return fail("failed", pinned.error);
+    return { ok: true, data: { ...countdown, main: value.main } };
+  }
+  return { ok: true, data: countdown };
 }
 
 export async function deleteCountdown(id: string): Promise<CountdownResult<null>> {

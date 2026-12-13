@@ -228,7 +228,7 @@ function LocaleToggle({ pathname }: { pathname: Pathname }) {
       lang={next}
       onClick={() => void savePreferredLanguage(next)}
       aria-label={t.common.switchTo}
-      className="inline-flex min-h-11 items-center type-label text-ink-soft transition-colors duration-200 hover:text-ink"
+      className="inline-flex min-h-11 min-w-11 items-center justify-center type-label text-ink-soft transition-colors duration-200 hover:text-ink"
     >
       {next.toUpperCase()}
     </Link>

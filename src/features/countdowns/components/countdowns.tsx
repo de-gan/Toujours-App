@@ -1,34 +1,41 @@
 "use client";
 
 /**
- * The countdowns of the space: the next one large, the others as cards
- * (recently past ones last, marked as past), and a way to add more.
+ * Home's countdowns: the featured one large (the pinned one, else the next
+ * reunion, else the soonest), with `aside` beside it (today's affirmation),
+ * then the others as cards: a row you swipe on a phone, a grid that opens
+ * up on wider screens. Tapping any card opens it to change or delete.
  *
  * Shown from the server's data, which is re-read whenever either of you
  * creates, changes or deletes one (useLiveRefresh on events), so both
  * screens stay the same without a reload.
  */
-import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
+import { plural } from "@/i18n/format";
 import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { useNow } from "@/lib/use-now";
 import { useTimeZone } from "@/lib/use-time-zone";
-import { countdownPhase } from "../time";
+import { cn } from "@/lib/utils";
+import { featuredCountdown } from "../time";
 import type { CountdownView } from "../types";
 import { CountdownCard } from "./countdown-card";
 import { CountdownDialog } from "./countdown-dialog";
+import { FeaturedCountdown } from "./featured-countdown";
 
 const TABLES = ["events"] as const;
+/** Cards shown before "Show more" on wider screens (a phone swipes through all). */
+const SHOWN = 3;
 
 export function Countdowns({
   countdowns,
   checkedAt,
   spaceId,
   timeZone,
+  aside,
 }: {
   countdowns: CountdownView[];
   /** When they were read (ms): the first frame, so the markup hydrates. */
@@ -36,14 +43,17 @@ export function Countdowns({
   spaceId: string;
   /** The viewer's saved zone, until the browser's is known. */
   timeZone: string | null;
+  /** Shown beside the featured countdown. */
+  aside?: ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const tc = t.countdowns;
   const router = useRouter();
   const viewerZone = useTimeZone(timeZone);
   const now = useNow(1000, checkedAt);
   const [dialog, setDialog] = useState<{ key: number; countdown: CountdownView | null }>({ key: 0, countdown: null });
   const [open, setOpen] = useState(false);
+  const [all, setAll] = useState(false);
   useLiveRefresh(
     "countdowns",
     spaceId,
@@ -56,43 +66,62 @@ export function Countdowns({
     setOpen(true);
   };
 
-  const featured = countdowns.find((countdown) => countdownPhase(countdown, now) !== "past") ?? null;
+  const featured = featuredCountdown(countdowns, now);
   const others = countdowns.filter((countdown) => countdown !== featured);
+  const hidden = others.length - SHOWN;
 
   return (
-    <div className="flex flex-col gap-12">
-      {featured ? (
-        <CountdownCard
-          countdown={featured}
-          now={now}
-          viewerZone={viewerZone}
-          variant="feature"
-          headingLevel={2}
-          onEdit={() => edit(featured)}
-        />
-      ) : (
-        <EmptyState
-          title={tc.empty.title}
-          body={tc.empty.body}
-          action={<Button onClick={() => edit(null)}>{tc.empty.action}</Button>}
-        />
-      )}
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="lg:col-span-7">
+          {featured ? (
+            <FeaturedCountdown
+              countdown={featured}
+              now={now}
+              viewerZone={viewerZone}
+              onEdit={() => edit(featured)}
+              onAdd={() => edit(null)}
+            />
+          ) : (
+            <div className="flex h-full min-h-72 flex-col justify-center rounded-media border border-dashed border-stone bg-ivory/50 p-6 sm:p-10">
+              <EmptyState
+                title={tc.empty.title}
+                body={tc.empty.body}
+                action={<Button onClick={() => edit(null)}>{tc.empty.action}</Button>}
+              />
+            </div>
+          )}
+        </div>
+        {aside ? <div className="lg:col-span-5">{aside}</div> : null}
+      </div>
 
       {others.length ? (
-        <ul aria-label={tc.title} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {others.map((countdown) => (
-            <li key={countdown.id}>
-              <CountdownCard countdown={countdown} now={now} viewerZone={viewerZone} onEdit={() => edit(countdown)} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {featured ? (
-        <Button variant="secondary" size="sm" onClick={() => edit(null)} className="self-start">
-          <Plus aria-hidden />
-          {tc.add}
-        </Button>
+        <div className="flex flex-col gap-4">
+          <ul
+            aria-label={tc.title}
+            className="-mx-gutter flex snap-x snap-mandatory gap-4 overflow-x-auto px-gutter pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3"
+          >
+            {others.map((countdown, index) => (
+              <li
+                key={countdown.id}
+                className={cn("w-[78%] shrink-0 snap-start sm:w-auto", !all && index >= SHOWN && "sm:hidden")}
+              >
+                <CountdownCard
+                  countdown={countdown}
+                  now={now}
+                  viewerZone={viewerZone}
+                  onEdit={() => edit(countdown)}
+                  className="h-full"
+                />
+              </li>
+            ))}
+          </ul>
+          {hidden > 0 ? (
+            <Button variant="quiet" size="sm" className="hidden self-start sm:inline-flex" onClick={() => setAll(!all)}>
+              {all ? t.home.countdownsFewer : plural(t.home.countdownsMore, hidden, locale)}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
 
       <CountdownDialog

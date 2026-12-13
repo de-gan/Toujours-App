@@ -52,6 +52,8 @@ export const countdownSchema = z
       .transform((value) => value.toLowerCase())
       .pipe(z.string().regex(ACCENT_PATTERN))
       .nullable(),
+    repeatsYearly: z.boolean(),
+    main: z.boolean(),
   })
   .superRefine((value, ctx) => {
     if (!value.title) ctx.addIssue({ code: "custom", message: "titleRequired", path: ["title"] });

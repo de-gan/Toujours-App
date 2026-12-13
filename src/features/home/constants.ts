@@ -22,9 +22,9 @@ export const OTHER_EVENT_TYPES = ["birthday", "anniversary", "christmas", "holid
 export const EVENT_TITLE_MAX = 200;
 export const EVENT_DESCRIPTION_MAX = 2000;
 
-/** How many of each thing Home shows: enough to feel alive, never a feed. */
-export const LATELY_MEMORIES = 4;
-export const LATELY_LINES = 5;
-export const COMING_UP = 5;
-/** "Lately" looks this far back. */
-export const LATELY_DAYS = 30;
+/** Occasions that come back every year: new dates of these kinds repeat unless unticked. */
+export const YEARLY_TYPES: readonly EventType[] = ["birthday", "anniversary", "christmas"];
+
+/** "Coming up" shows this many at first, and at most this many in all. */
+export const COMING_UP_SHOWN = 5;
+export const COMING_UP = 20;

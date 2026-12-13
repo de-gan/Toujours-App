@@ -17,6 +17,21 @@ import { joinChannel } from "./join-channel";
 
 const DEBOUNCE_MS = 250;
 
+/**
+ * One pending refresh for the whole page: a page can hold several of these
+ * hooks on the same table (Home has two on events), and one change should
+ * re-read the page once, not once per hook.
+ */
+let pending: number | undefined;
+let users = 0;
+function scheduleRefresh(refresh: () => void) {
+  window.clearTimeout(pending);
+  pending = window.setTimeout(() => {
+    pending = undefined;
+    refresh();
+  }, DEBOUNCE_MS);
+}
+
 export function useLiveRefresh(
   /** Names the channel, e.g. "together". */
   name: string,
@@ -32,11 +47,8 @@ export function useLiveRefresh(
   const tableList = tables.join(",");
 
   useEffect(() => {
-    let timer: number | undefined;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => router.refresh(), DEBOUNCE_MS);
-    };
+    users += 1;
+    const refresh = () => scheduleRefresh(() => router.refresh());
     const onDelete = (payload: { old: { id?: string } }) => {
       if (payload.old.id && known.current.has(payload.old.id)) refresh();
     };
@@ -59,7 +71,9 @@ export function useLiveRefresh(
     document.addEventListener("visibilitychange", onVisible);
 
     return () => {
-      window.clearTimeout(timer);
+      users -= 1;
+      // The last one leaving drops a refresh still waiting; others keep it.
+      if (users === 0) window.clearTimeout(pending);
       document.removeEventListener("visibilitychange", onVisible);
       leave();
     };

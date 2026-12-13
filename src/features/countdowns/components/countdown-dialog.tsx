@@ -9,6 +9,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Check } from "@/components/ui/choice";
 import { Dialog, DialogActions, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ZoneSelect } from "@/features/home/components/zone-select";
@@ -39,7 +40,12 @@ type Draft = {
   endDate: string;
   icon: IconKey | null;
   accent: string | null;
+  repeatsYearly: boolean;
+  main: boolean;
 };
+
+/** Occasions that come back every year: new ones repeat unless unticked. */
+const YEARLY: readonly CountdownCategory[] = ["birthday", "anniversary", "christmas"];
 
 function draftFrom(countdown: CountdownView | null, zone: string, category: CountdownCategory): Draft {
   if (!countdown) {
@@ -53,6 +59,8 @@ function draftFrom(countdown: CountdownView | null, zone: string, category: Coun
       endDate: "",
       icon: null,
       accent: null,
+      repeatsYearly: YEARLY.includes(category),
+      main: false,
     };
   }
   const start = instantToZoned(countdown.startAt, countdown.timeZone);
@@ -66,6 +74,8 @@ function draftFrom(countdown: CountdownView | null, zone: string, category: Coun
     endDate: countdown.endAt ? instantToZoned(countdown.endAt, countdown.timeZone).date : "",
     icon: countdown.icon,
     accent: countdown.accent,
+    repeatsYearly: countdown.repeatsYearly,
+    main: countdown.main,
   };
 }
 
@@ -97,6 +107,7 @@ export function CountdownDialog({
   const [draft, setDraft] = useState(() => draftFrom(countdown, defaultZone, defaultCategory));
   const [error, setError] = useState<CountdownError | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [yearlyTouched, setYearlyTouched] = useState(false);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -125,6 +136,8 @@ export function CountdownDialog({
         endDate: draft.endDate || null,
         icon: draft.icon,
         accent: draft.accent,
+        repeatsYearly: draft.repeatsYearly,
+        main: draft.main,
       });
       if (!result.ok) {
         setError(result.error);
@@ -184,7 +197,10 @@ export function CountdownDialog({
                   value={draft.category}
                   onChange={(change) => {
                     const value = change.target.value;
-                    if (isCategory(value)) set("category", value);
+                    if (!isCategory(value)) return;
+                    set("category", value);
+                    // A new countdown follows the occasion until "Every year" is touched.
+                    if (!countdown && !yearlyTouched) set("repeatsYearly", YEARLY.includes(value));
                   }}
                 >
                   {COUNTDOWN_CATEGORIES.map((category) => (
@@ -251,6 +267,19 @@ export function CountdownDialog({
               />
             )}
           </Field>
+
+          <div className="flex flex-col gap-1">
+            <Check
+              label={tf.yearly}
+              hint={tf.yearlyHint}
+              checked={draft.repeatsYearly}
+              onChange={(checked) => {
+                setYearlyTouched(true);
+                set("repeatsYearly", checked);
+              }}
+            />
+            <Check label={tf.main} hint={tf.mainHint} checked={draft.main} onChange={(checked) => set("main", checked)} />
+          </div>
 
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 type-label text-ink-soft">{tf.icon}</legend>

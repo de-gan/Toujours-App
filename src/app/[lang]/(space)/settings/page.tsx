@@ -8,12 +8,14 @@ import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { AccountForm } from "@/features/settings/components/account-form";
+import { CitySetting } from "@/features/settings/components/city-setting";
 import { DeleteAccount } from "@/features/settings/components/delete-account";
 import { NotificationChoices } from "@/features/settings/components/notification-choices";
 import { PasswordForm } from "@/features/settings/components/password-form";
 import { SpaceSettings } from "@/features/settings/components/space-settings";
 import { ThemeChoice } from "@/features/settings/components/theme-choice";
 import { loadSettings } from "@/features/settings/server/queries";
+import { getDistance } from "@/features/together/server/queries";
 import { getI18n } from "@/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -46,7 +48,10 @@ async function SettingsContent() {
   const member = await requireMember(locale);
   const supabase = await createSupabaseServerClient();
   const people = await getSpacePeople(supabase, member);
-  const settings = await loadSettings(supabase, member, people);
+  const [settings, distance] = await Promise.all([
+    loadSettings(supabase, member, people),
+    getDistance(supabase, member),
+  ]);
   const ts = t.settings.sections;
   const partnerName = settings.partner?.name ?? null;
 
@@ -55,6 +60,9 @@ async function SettingsContent() {
       <Group id="settings-you" title={ts.you}>
         <AccountForm account={settings.account} />
         <SignOutButton />
+      </Group>
+      <Group id="settings-city" title={t.together.distance.yourCity}>
+        <CitySetting mine={distance.mine} partnerName={partnerName ?? t.together.someone} />
       </Group>
       <Group id="settings-language" title={t.common.language}>
         <p className="max-w-measure text-small text-ink-soft">{t.settings.languageHint}</p>

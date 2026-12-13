@@ -39,6 +39,7 @@ export async function saveEvent(input: EventInput): Promise<ActionResult<null>> 
     title: value.title ?? "",
     start_at: zonedToInstant(value.date, value.time ?? "00:00", value.timeZone),
     timezone: value.timeZone,
+    repeats_yearly: value.repeatsYearly,
   };
 
   if (value.id) {

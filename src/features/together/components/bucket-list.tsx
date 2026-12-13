@@ -288,6 +288,7 @@ export function BucketList({ items, people, spaceId }: { items: BucketItem[]; pe
                       size="sm"
                       className="h-auto min-h-9 max-w-full shrink justify-start text-left whitespace-normal"
                       onClick={() => setEditing(item)}
+                      aria-label={interpolate(tb.editLabel, { title: item.title })}
                     >
                       {tb.edit}
                     </Button>

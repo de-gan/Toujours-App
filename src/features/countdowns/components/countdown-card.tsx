@@ -69,7 +69,7 @@ export function whenText(countdown: CountdownView, t: Dictionary, locale: Locale
 }
 
 /** The accent as CSS variables; theme-aware mixes keep text readable in both themes. */
-function accentStyle(accent: string | null): CSSProperties {
+export function accentStyle(accent: string | null): CSSProperties {
   const base = accent ?? "var(--color-brand)";
   return {
     "--accent": base,
@@ -105,8 +105,11 @@ export function CountdownCard({
   const edit = onEdit ? (
     <Button
       variant="quiet"
-      size="sm"
-      onClick={onEdit}
+      size={variant === "feature" ? "sm" : "icon"}
+      onClick={(event) => {
+        event.stopPropagation();
+        onEdit();
+      }}
       aria-label={interpolate(tc.editLabel, { title: countdown.title })}
       className={variant === "feature" ? "-ml-1" : "-mr-2"}
     >
@@ -121,11 +124,15 @@ export function CountdownCard({
         style={accentStyle(countdown.accent)}
         className={cn(
           "relative flex h-full flex-col gap-3 rounded-media bg-ivory p-5 pl-6 shadow-[inset_3px_0_0_var(--accent)]",
+          onEdit &&
+            "cursor-pointer transition-[box-shadow,translate] duration-300 ease-out-soft hover:-translate-y-0.5 hover:shadow-[inset_3px_0_0_var(--accent),0_18px_36px_-26px_rgb(60_40_30/0.5)] motion-reduce:hover:translate-y-0",
           phase === "past" && "opacity-70",
           className,
         )}
         data-countdown={countdown.id}
         data-phase={phase}
+        // The whole card opens it for a pointer; the button is the way in for keyboards and screen readers.
+        onClick={onEdit}
       >
         <div className="flex items-start justify-between gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--accent-wash)] text-[var(--accent-ink)]">

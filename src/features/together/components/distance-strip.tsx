@@ -30,7 +30,7 @@ const inkVar: Record<PartnerInk, string> = { 1: "var(--color-ink-1)", 2: "var(--
 
 
 /** Minutes east of UTC for a zone at a moment. */
-function offsetMinutes(timeZone: string, at: number): number | null {
+export function offsetMinutes(timeZone: string, at: number): number | null {
   try {
     const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "shortOffset" })
       .formatToParts(at)
@@ -43,7 +43,7 @@ function offsetMinutes(timeZone: string, at: number): number | null {
   }
 }
 
-function clock(timeZone: string | null, at: number, locale: Locale): string | null {
+export function clock(timeZone: string | null, at: number, locale: Locale): string | null {
   if (!timeZone) return null;
   try {
     return new Intl.DateTimeFormat(intlLocale[locale], { timeZone, hour: "2-digit", minute: "2-digit" }).format(at);
@@ -52,7 +52,7 @@ function clock(timeZone: string | null, at: number, locale: Locale): string | nu
   }
 }
 
-const KM_TO_MI = 0.621371;
+export const KM_TO_MI = 0.621371;
 
 export function DistanceStrip({
   distance,
@@ -162,7 +162,7 @@ function End({ person, label, zone, now }: { person: Person; label: string; zone
   );
 }
 
-function CityDialog({
+export function CityDialog({
   open,
   onOpenChange,
   mine,

@@ -17,6 +17,10 @@ export type CountdownView = {
   /** #rrggbb, or null for the default. */
   accent: string | null;
   createdBy: string;
+  /** Comes back every year: startAt/endAt are its next occurrence. */
+  repeatsYearly: boolean;
+  /** Pinned to lead Home (one per space). */
+  main: boolean;
 };
 
 export type CountdownError =
