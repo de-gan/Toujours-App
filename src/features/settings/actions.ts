@@ -119,13 +119,16 @@ export async function saveSpaceSettings(input: SpaceSettingsInput): Promise<Acti
   if (ctx.member.role !== "owner") return fail("notOwner");
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   const parsed = spaceSettingsSchema(tomorrow).safeParse(input);
-  if (!parsed.success) return fail(issueCode(parsed.error.issues, ["nameRequired", "nameTooLong", "badDate"]));
+  if (!parsed.success) {
+    return fail(issueCode(parsed.error.issues, ["nameRequired", "nameTooLong", "badDate", "badTimeZone"]));
+  }
   const { data, error } = await ctx.supabase
     .from("couple_spaces")
     .update({
       name: parsed.data.name,
       together_since: parsed.data.togetherSince,
       distance_unit: parsed.data.distanceUnit,
+      day_timezone: parsed.data.dayTimeZone,
     })
     .eq("id", ctx.member.spaceId)
     .select("id");

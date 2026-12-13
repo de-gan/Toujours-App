@@ -5,7 +5,7 @@ import "server-only";
  * what one screen shows. Nothing here widens what the viewer may see:
  * - events: the creator also sees their drafts, so Home asks only for dates
  *   both of you can see (scheduled or published, publish_at passed);
- * - the affirmation comes from weekly_affirmation(), the same for both;
+ * - countdowns are features/countdowns; "Coming up" leaves them out;
  * - letters: only those that have reached the viewer, open; sealed ones as
  *   envelopes (list_sealed_letters), never their words;
  * - surprises: RLS shows the partner open presents only; the owner sees
@@ -21,38 +21,34 @@ import type { Locale } from "@/i18n/config";
 import type { createSupabaseServerClient } from "@/lib/supabase/server";
 import { COMING_UP, LATELY_DAYS, LATELY_LINES, LATELY_MEMORIES, isEventType } from "../constants";
 import { isAllDay } from "../time";
-import type { AffirmationView, ComingItem, EventView, LatelyLine, LatelyPhoto } from "../types";
+import type { ComingItem, EventView, LatelyLine, LatelyPhoto } from "../types";
 
 export type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 type People = { me: SpacePerson; partner: SpacePerson | null };
 
 const DAY_MS = 86_400_000;
 const LIVE = ["scheduled", "published"];
-const EVENT_FIELDS = "id, event_type, title, description, start_at, end_at, timezone, created_by";
+const EVENT_FIELDS = "id, event_type, title, start_at, end_at, timezone";
 
 type EventRow = {
   id: string;
   event_type: string;
   title: string;
-  description: string | null;
   start_at: string;
   end_at: string | null;
   timezone: string;
-  created_by: string;
 };
 
-function toEvent(row: EventRow, member: Member): EventView | null {
+function toEvent(row: EventRow): EventView | null {
   if (!isEventType(row.event_type)) return null;
   return {
     id: row.id,
     type: row.event_type,
     title: row.title,
-    place: row.event_type === "reunion" ? row.description : null,
     startAt: row.start_at,
     endAt: row.end_at,
     timeZone: row.timezone,
     allDay: isAllDay(row.start_at, row.timezone),
-    canDelete: row.created_by === member.id || member.role === "owner",
   };
 }
 
@@ -70,43 +66,6 @@ const notOver = (nowIso: string) => `start_at.gt."${nowIso}",end_at.gt."${nowIso
 
 const nameOf = (people: People, id: string) =>
   id === people.me.id ? people.me.name : people.partner?.id === id ? people.partner.name : null;
-
-/* ------------------------------------------------------------------ reunion */
-
-/** The next reunion (or the one under way), with the moment it was checked. */
-export async function loadReunion(
-  supabase: Supabase,
-  member: Member,
-): Promise<{ reunion: EventView | null; checkedAt: number }> {
-  const checkedAt = Date.now();
-  const nowIso = new Date(checkedAt).toISOString();
-  const { data, error } = await sharedEvents(supabase, member, nowIso)
-    .eq("event_type", "reunion")
-    .or(notOver(nowIso))
-    .order("start_at", { ascending: true })
-    .limit(1);
-  if (error) throw new Error(`reunion: ${error.message}`);
-  const row = data?.[0];
-  return { reunion: row ? toEvent(row, member) : null, checkedAt };
-}
-
-/* -------------------------------------------------------------- affirmation */
-
-/** This week's affirmation in the viewer's language (or the other, if only that exists). */
-export async function loadAffirmation(supabase: Supabase, locale: Locale): Promise<AffirmationView | null> {
-  const { data, error } = await supabase.rpc("weekly_affirmation");
-  if (error) throw new Error(`affirmation: ${error.message}`);
-  const week = data?.[0];
-  if (!week?.affirmation_id) return null;
-  const { data: texts, error: textError } = await supabase
-    .from("affirmation_translations")
-    .select("locale, content")
-    .eq("affirmation_id", week.affirmation_id);
-  if (textError) throw new Error(`affirmation: ${textError.message}`);
-  const text = texts?.find((row) => row.locale === locale) ?? texts?.[0];
-  if (!text) return null;
-  return { id: week.affirmation_id, text: text.content, locale: text.locale === "fr" ? "fr" : "en" };
-}
 
 /* ------------------------------------------------------------------- lately */
 
@@ -309,19 +268,17 @@ async function boardPhotos(supabase: Supabase, member: Member, limit: number): P
 /**
  * What lies ahead that the viewer may know about, soonest first: dates,
  * sealed letters to them, their own letters on their way, and presents that
- * unlock. `exclude` is the reunion already shown by the countdown.
+ * unlock. Countdowns are shown as countdowns, so they're left out here.
  */
 export async function loadComingUp(
   supabase: Supabase,
   member: Member,
   people: People,
-  exclude: string | null,
 ): Promise<{ items: ComingItem[]; checkedAt: number }> {
   const checkedAt = Date.now();
   const nowIso = new Date(checkedAt).toISOString();
 
-  let events = sharedEvents(supabase, member, nowIso).or(notOver(nowIso));
-  if (exclude) events = events.neq("id", exclude);
+  const events = sharedEvents(supabase, member, nowIso).eq("show_countdown", false).or(notOver(nowIso));
 
   const [eventsResult, sealedResult, outgoingResult, presentsResult] = await Promise.all([
     events.order("start_at", { ascending: true }).limit(COMING_UP),
@@ -343,7 +300,7 @@ export async function loadComingUp(
 
   const items: ComingItem[] = [
     ...(eventsResult.data ?? []).flatMap((row) => {
-      const event = toEvent(row, member);
+      const event = toEvent(row);
       return event ? [{ kind: "event" as const, at: event.startAt, event }] : [];
     }),
     ...(sealedResult.data ?? []).map((row) => ({

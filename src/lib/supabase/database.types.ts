@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      affirmation_days: {
+        Row: {
+          affirmation_id: string
+          changed_at: string
+          changed_by: string | null
+          chosen_at: string
+          current_id: string
+          day: string
+          shown: string[]
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          affirmation_id: string
+          changed_at?: string
+          changed_by?: string | null
+          chosen_at?: string
+          current_id: string
+          day: string
+          shown?: string[]
+          space_id: string
+        }
+        Update: {
+          affirmation_id?: string
+          changed_at?: string
+          changed_by?: string | null
+          chosen_at?: string
+          current_id?: string
+          day?: string
+          shown?: string[]
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affirmation_days_affirmation_id_fkey"
+            columns: ["affirmation_id"]
+            isOneToOne: false
+            referencedRelation: "affirmations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "affirmation_days_current_id_fkey"
+            columns: ["current_id"]
+            isOneToOne: false
+            referencedRelation: "affirmations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "affirmation_days_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       affirmation_translations: {
         Row: {
           affirmation_id: string
@@ -343,6 +399,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          day_timezone: string
           distance_unit: string
           id: string
           name: string
@@ -352,6 +409,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by: string
+          day_timezone?: string
           distance_unit?: string
           id?: string
           name?: string
@@ -360,6 +418,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string
+          day_timezone?: string
           distance_unit?: string
           id?: string
           name?: string
@@ -402,14 +461,17 @@ export type Database = {
       }
       events: {
         Row: {
+          accent: string | null
           cover_media_id: string | null
           created_at: string
           created_by: string
           description: string | null
           end_at: string | null
           event_type: string
+          icon: string | null
           id: string
           publish_at: string
+          show_countdown: boolean
           space_id: string
           start_at: string
           status: string
@@ -419,14 +481,17 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accent?: string | null
           cover_media_id?: string | null
           created_at?: string
           created_by: string
           description?: string | null
           end_at?: string | null
           event_type: string
+          icon?: string | null
           id?: string
           publish_at?: string
+          show_countdown?: boolean
           space_id: string
           start_at: string
           status?: string
@@ -435,14 +500,17 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          accent?: string | null
           cover_media_id?: string | null
           created_at?: string
           created_by?: string
           description?: string | null
           end_at?: string | null
           event_type?: string
+          icon?: string | null
           id?: string
           publish_at?: string
+          show_countdown?: boolean
           space_id?: string
           start_at?: string
           status?: string
@@ -1507,12 +1575,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      affirmation_day_state: {
+        Args: { p_day: string; p_space: string }
+        Returns: Json
+      }
+      affirmation_is_live: {
+        Args: { p_id: string; p_space: string }
+        Returns: boolean
+      }
+      affirmation_texts: { Args: { p_id: string }; Returns: Json }
+      another_affirmation: { Args: { p_from: string }; Returns: Json }
       are_space_members: { Args: { p_user_id: string }; Returns: boolean }
       assert_media_in_space: {
         Args: { p_media_id: string; p_space_id: string }
         Returns: undefined
       }
       can_view_media: { Args: { p_media_id: string }; Returns: boolean }
+      daily_affirmation: { Args: Record<PropertyKey, never>; Returns: Json }
       delete_my_account: {
         Args: { p_delete_content?: boolean }
         Returns: undefined
@@ -1571,6 +1650,7 @@ export type Database = {
         }[]
       }
       media_original_path: { Args: { p_name: string }; Returns: string }
+      my_space_id: { Args: Record<PropertyKey, never>; Returns: string }
       only_boolean_values: { Args: { p: Json }; Returns: boolean }
       path_space_id: { Args: { p_name: string }; Returns: string }
       realtime_topic_space: { Args: { p_topic: string }; Returns: string }
@@ -1591,6 +1671,11 @@ export type Database = {
         }
         Returns: string
       }
+      show_daily_affirmation: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      space_today: { Args: { p_space: string }; Returns: string }
       surprise_is_open: { Args: { p_surprise_id: string }; Returns: boolean }
       weekly_affirmation: {
         Args: Record<PropertyKey, never>

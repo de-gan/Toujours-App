@@ -8,6 +8,7 @@ export type SettingsError =
   | "nameRequired"
   | "nameTooLong"
   | "badDate"
+  | "badTimeZone"
   | "currentRequired"
   | "wrongPassword"
   | "passwordTooShort"
@@ -25,7 +26,14 @@ export type SettingsView = {
   account: { name: string; email: string | null; role: "owner" | "partner"; language: Locale | null };
   theme: Theme;
   notifications: Record<NotificationKey, boolean>;
-  space: { name: string; togetherSince: string | null; distanceUnit: DistanceUnit; canEdit: boolean };
+  space: {
+    name: string;
+    togetherSince: string | null;
+    distanceUnit: DistanceUnit;
+    /** couple_spaces.day_timezone: where the shared day starts and ends. */
+    dayTimeZone: string;
+    canEdit: boolean;
+  };
   partner: { name: string | null } | null;
   /** What leaving would take with it if they choose to delete what they made. */
   made: { memories: number; letters: number; albums: number; dates: number; wishes: number; presents: number };

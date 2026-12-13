@@ -7,8 +7,6 @@ import { PageLoading } from "@/components/layout/page-loading";
 import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
-import { loadReunion } from "@/features/home/server/queries";
-import { viewerTimeZone } from "@/features/letters/server/queries";
 import { AccountForm } from "@/features/settings/components/account-form";
 import { DeleteAccount } from "@/features/settings/components/delete-account";
 import { NotificationChoices } from "@/features/settings/components/notification-choices";
@@ -48,11 +46,7 @@ async function SettingsContent() {
   const member = await requireMember(locale);
   const supabase = await createSupabaseServerClient();
   const people = await getSpacePeople(supabase, member);
-  const [settings, { reunion, checkedAt }, timeZone] = await Promise.all([
-    loadSettings(supabase, member, people),
-    loadReunion(supabase, member),
-    viewerTimeZone(supabase, member),
-  ]);
+  const settings = await loadSettings(supabase, member, people);
   const ts = t.settings.sections;
   const partnerName = settings.partner?.name ?? null;
 
@@ -74,13 +68,7 @@ async function SettingsContent() {
         <NotificationChoices notifications={settings.notifications} partnerName={partnerName} />
       </Group>
       <Group id="settings-space" title={ts.space}>
-        <SpaceSettings
-          space={settings.space}
-          partnerName={partnerName}
-          reunion={reunion}
-          checkedAt={checkedAt}
-          timeZone={timeZone}
-        />
+        <SpaceSettings space={settings.space} partnerName={partnerName} />
       </Group>
       <Group id="settings-password" title={ts.password}>
         <PasswordForm email={settings.account.email} />

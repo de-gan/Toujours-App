@@ -88,12 +88,3 @@ export function countdown(target: number, now: number): Countdown {
     seconds: total % 60,
   };
 }
-
-export type ReunionPhase = "upcoming" | "together" | "past";
-
-/** Before the reunion, during it (until its end, if one is set), or after. */
-export function reunionPhase(reunion: { startAt: string; endAt: string | null }, now: number): ReunionPhase {
-  if (now < Date.parse(reunion.startAt)) return "upcoming";
-  if (reunion.endAt && now < Date.parse(reunion.endAt)) return "together";
-  return "past";
-}

@@ -1,4 +1,3 @@
-import type { Locale } from "@/i18n/config";
 import type { Mood } from "@/features/together/constants";
 import type { LetterType } from "@/features/letters/constants";
 import type { EventType } from "./constants";
@@ -8,24 +7,12 @@ export type EventView = {
   id: string;
   type: EventType;
   title: string;
-  /** The reunion's place (events.description). */
-  place: string | null;
   startAt: string;
   endAt: string | null;
   /** Where it happens: dates and times are shown here, for both of you. */
   timeZone: string;
   /** Set without a time (stored at 00:00 where it happens). */
   allDay: boolean;
-  /** Only its creator or the space owner may remove it (the database enforces this). */
-  canDelete: boolean;
-};
-
-/** This week's affirmation, the same for both of you (weekly_affirmation()). */
-export type AffirmationView = {
-  id: string;
-  text: string;
-  /** The language of `text`: the viewer's, unless only the other exists. */
-  locale: Locale;
 };
 
 /** A photo recently pinned to the board. `src` is a short-lived signed link. */
@@ -62,6 +49,6 @@ export type ComingItem =
   | { kind: "present"; at: string; id: string; label: string | null };
 
 export type HomeError =
-  "notSignedIn" | "invalidInput" | "titleRequired" | "endBeforeStart" | "badTimeZone" | "notFound" | "failed";
+  "notSignedIn" | "invalidInput" | "titleRequired" | "badTimeZone" | "notFound" | "failed";
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: HomeError };

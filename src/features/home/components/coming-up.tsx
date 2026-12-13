@@ -59,7 +59,7 @@ export function ComingUp({
       formatDate(at, locale, "day", itemZone),
       allDay
         ? tc.allDay
-        : interpolate(t.home.reunion.inCity, {
+        : interpolate(t.countdowns.inCity, {
             time: formatDate(at, locale, "time", itemZone),
             city: zoneCity(itemZone),
           }),
@@ -70,12 +70,12 @@ export function ComingUp({
       case "event": {
         const event = item.event;
         const ongoing = Date.parse(event.startAt) <= checkedAt && event.endAt;
-        const title = event.type === "reunion" ? t.home.types.reunion : event.title;
+        const title = event.title;
         return {
           zone: event.timeZone,
           title,
           meta: [
-            event.type === "reunion" || event.type === "custom" ? null : t.home.types[event.type],
+            event.type === "custom" ? null : t.home.types[event.type],
             ongoing && event.endAt
               ? interpolate(tc.ongoing, { date: formatDate(event.endAt, locale, "day", event.timeZone) })
               : whenText(event.startAt, event.timeZone, event.allDay),
@@ -154,7 +154,6 @@ export function ComingUp({
         key={dialog.key}
         open={open}
         onOpenChange={setOpen}
-        reunion={dialog.event?.type === "reunion"}
         event={dialog.event}
         defaultZone={zone}
       />

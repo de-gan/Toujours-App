@@ -1,88 +1,68 @@
 "use client";
 
 /**
- * Setting a date: the reunion (from the countdown) or any other date (from
- * Coming up). The day and time are written as they are where it happens,
- * in that place's time zone; the server turns them into an instant.
- * Either of you can change a date; only its creator or the space owner can
- * remove it (the database enforces both).
+ * Setting a date on the shared calendar, from Coming up. The day and time
+ * are written as they are where it happens, in that place's time zone; the
+ * server turns them into an instant. Either of you can change or remove a
+ * date (the database enforces it). Countdowns have their own dialog.
  */
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions, DialogContent } from "@/components/ui/dialog";
-import { Field, Input } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { useI18n } from "@/i18n/client";
 import { deleteEvent, saveEvent } from "../actions";
-import { EVENT_TITLE_MAX, OTHER_EVENT_TYPES, PLACE_MAX, type EventType } from "../constants";
-import { instantToZoned, timeZones } from "../time";
+import { EVENT_TITLE_MAX, OTHER_EVENT_TYPES } from "../constants";
+import { instantToZoned } from "../time";
 import type { EventView, HomeError } from "../types";
+import { ZoneSelect } from "./zone-select";
 
-const selectClass =
-  "h-12 w-full cursor-pointer rounded-t-control bg-ivory px-4 text-body text-ink shadow-[inset_0_-1px_0_var(--color-field)] transition-[box-shadow] duration-200 hover:shadow-[inset_0_-1px_0_var(--color-ink-soft)] focus-visible:shadow-[inset_0_-2px_0_var(--color-brand)] focus-visible:outline-none";
+
+type Occasion = (typeof OTHER_EVENT_TYPES)[number];
+const isOccasion = (value: string): value is Occasion => (OTHER_EVENT_TYPES as readonly string[]).includes(value);
 
 type Draft = {
-  type: EventType;
+  type: Occasion;
   title: string;
-  place: string;
   date: string;
   time: string;
   timeZone: string;
-  endDate: string;
 };
 
-function draftFrom(event: EventView | null, reunion: boolean, zone: string): Draft {
-  if (!event) {
-    return {
-      type: reunion ? "reunion" : "birthday",
-      title: "",
-      place: "",
-      date: "",
-      time: "",
-      timeZone: zone,
-      endDate: "",
-    };
-  }
+function draftFrom(event: EventView | null, zone: string): Draft {
+  if (!event) return { type: "birthday", title: "", date: "", time: "", timeZone: zone };
   const start = instantToZoned(event.startAt, event.timeZone);
   return {
-    type: event.type,
-    title: event.type === "reunion" ? "" : event.title,
-    place: event.place ?? "",
+    type: isOccasion(event.type) ? event.type : "custom",
+    title: event.title,
     date: start.date,
     time: event.allDay ? "" : start.time,
     timeZone: event.timeZone,
-    endDate: event.endAt ? instantToZoned(event.endAt, event.timeZone).date : "",
   };
 }
 
 export function EventDialog({
   open,
   onOpenChange,
-  reunion,
   event,
   defaultZone,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The reunion form (place and last day) rather than another date (occasion and title). */
-  reunion: boolean;
   /** The date being changed, or null to add one. */
   event: EventView | null;
   /** The zone a new date starts in: the viewer's own. */
   defaultZone: string;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const tf = t.home.form;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [draft, setDraft] = useState(() => draftFrom(event, reunion, defaultZone));
+  const [draft, setDraft] = useState(() => draftFrom(event, defaultZone));
   const [error, setError] = useState<HomeError | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const zones = useMemo(() => {
-    const all = timeZones();
-    return all.includes(draft.timeZone) ? all : [draft.timeZone, ...all];
-  }, [draft.timeZone]);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -96,28 +76,22 @@ export function EventDialog({
 
   const submit = (formEvent: React.FormEvent) => {
     formEvent.preventDefault();
-    if (!reunion && !draft.title.trim()) {
+    if (!draft.title.trim()) {
       setError("titleRequired");
       return;
     }
     startTransition(async () => {
-      const result = await saveEvent(
-        {
-          id: event?.id ?? null,
-          type: draft.type,
-          title: reunion ? "" : draft.title,
-          place: reunion ? draft.place : "",
-          date: draft.date,
-          time: draft.time || null,
-          timeZone: draft.timeZone,
-          endDate: reunion && draft.endDate ? draft.endDate : null,
-        },
-        locale,
-      );
+      const result = await saveEvent({
+        id: event?.id ?? null,
+        type: draft.type,
+        title: draft.title,
+        date: draft.date,
+        time: draft.time || null,
+        timeZone: draft.timeZone,
+      });
       if (!result.ok) {
         setError(result.error);
-        if (result.error !== "titleRequired" && result.error !== "endBeforeStart")
-          toast.error(t.home.errors[result.error]);
+        if (result.error !== "titleRequired") toast.error(t.home.errors[result.error]);
         return;
       }
       toast.success(tf.saved);
@@ -144,44 +118,39 @@ export function EventDialog({
     });
   };
 
-  const title = reunion ? tf.reunionTitle : event ? tf.editTitle : tf.addTitle;
-  const description = reunion ? tf.reunionDescription : tf.description;
-
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent title={title} description={description}>
+      <DialogContent title={event ? tf.editTitle : tf.addTitle} description={tf.description}>
         <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
-          {reunion ? null : (
-            <>
-              <Field label={tf.type}>
-                {(control) => (
-                  <select
-                    {...control}
-                    value={draft.type}
-                    onChange={(change) => set("type", change.target.value as EventType)}
-                    className={selectClass}
-                  >
-                    {OTHER_EVENT_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {t.home.types[type]}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-              <Field label={tf.title} error={error === "titleRequired" ? t.home.errors.titleRequired : undefined}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    value={draft.title}
-                    maxLength={EVENT_TITLE_MAX}
-                    required
-                    onChange={(change) => set("title", change.target.value)}
-                  />
-                )}
-              </Field>
-            </>
-          )}
+          <Field label={tf.type}>
+            {(control) => (
+              <Select
+                {...control}
+                value={draft.type}
+                onChange={(change) => {
+                  const value = change.target.value;
+                  if (isOccasion(value)) set("type", value);
+                }}
+              >
+                {OTHER_EVENT_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {t.home.types[type]}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label={tf.title} error={error === "titleRequired" ? t.home.errors.titleRequired : undefined}>
+            {(control) => (
+              <Input
+                {...control}
+                value={draft.title}
+                maxLength={EVENT_TITLE_MAX}
+                required
+                onChange={(change) => set("title", change.target.value)}
+              />
+            )}
+          </Field>
 
           <div className="grid gap-6 sm:grid-cols-2">
             <Field label={tf.date}>
@@ -213,53 +182,13 @@ export function EventDialog({
             error={error === "badTimeZone" ? t.home.errors.badTimeZone : undefined}
           >
             {(control) => (
-              <select
-                {...control}
-                value={draft.timeZone}
-                onChange={(change) => set("timeZone", change.target.value)}
-                className={selectClass}
-              >
-                {zones.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zone.replace(/_/g, " ")}
-                  </option>
-                ))}
-              </select>
+              <ZoneSelect {...control} value={draft.timeZone} onValueChange={(zone) => set("timeZone", zone)} />
             )}
           </Field>
 
-          {reunion ? (
-            <div className="grid gap-6 sm:grid-cols-2">
-              <Field label={tf.place} hint={tf.placeHint}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    value={draft.place}
-                    maxLength={PLACE_MAX}
-                    onChange={(change) => set("place", change.target.value)}
-                  />
-                )}
-              </Field>
-              <Field
-                label={tf.endDate}
-                hint={tf.endDateHint}
-                error={error === "endBeforeStart" ? t.home.errors.endBeforeStart : undefined}
-              >
-                {(control) => (
-                  <Input
-                    {...control}
-                    type="date"
-                    value={draft.endDate}
-                    min={draft.date || undefined}
-                    onChange={(change) => set("endDate", change.target.value)}
-                  />
-                )}
-              </Field>
-            </div>
-          ) : null}
 
           <DialogActions>
-            {event?.canDelete ? (
+            {event ? (
               <Button type="button" variant="danger" onClick={remove} disabled={pending} className="sm:mr-auto">
                 {confirming ? tf.confirmRemove : tf.remove}
               </Button>

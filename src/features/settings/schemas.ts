@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isTimeZone } from "@/features/home/time";
 import {
   DISPLAY_NAME_MAX,
   DISTANCE_UNITS,
@@ -42,6 +43,8 @@ export const spaceSettingsSchema = (today: string) =>
     name: z.string().trim().min(1, "nameRequired").max(SPACE_NAME_MAX, "nameTooLong"),
     togetherSince: pastDay(today).nullable(),
     distanceUnit: z.enum(DISTANCE_UNITS),
+    /** Where the space's day starts and ends (daily affirmation). */
+    dayTimeZone: z.string().refine(isTimeZone, "badTimeZone"),
   });
 
 /** Passwords are never trimmed: spaces can be part of one. */

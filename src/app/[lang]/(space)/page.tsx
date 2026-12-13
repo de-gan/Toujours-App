@@ -5,12 +5,15 @@ import { PageLoading } from "@/components/layout/page-loading";
 import { TodayDate } from "@/components/layout/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { DailyAffirmation } from "@/features/affirmation/components/daily-affirmation";
+import { loadAffirmationDay } from "@/features/affirmation/server/queries";
 import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
+import { Countdowns } from "@/features/countdowns/components/countdowns";
+import { loadCountdowns } from "@/features/countdowns/server/queries";
 import { ComingUp } from "@/features/home/components/coming-up";
 import { Lately } from "@/features/home/components/lately";
-import { ReunionCountdown } from "@/features/home/components/reunion-countdown";
-import { loadAffirmation, loadComingUp, loadLately, loadReunion } from "@/features/home/server/queries";
+import { loadComingUp, loadLately } from "@/features/home/server/queries";
 import { viewerTimeZone } from "@/features/letters/server/queries";
 import { getI18n } from "@/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -21,8 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /*
- * Home: the reunion countdown first, then this week's affirmation, what
- * happened lately and what is coming up. Each part streams in on its own;
+ * Home: the countdowns first (the next one large), then today's
+ * affirmation, what happened lately and what is coming up. Each part streams in on its own;
  * everything is read as the member under RLS (features/home/server/queries).
  * Reads shared by several parts run once per request (React cache).
  */
@@ -31,11 +34,6 @@ const session = cache(async () => {
   const member = await requireMember(locale);
   const supabase = await createSupabaseServerClient();
   return { locale, member, supabase };
-});
-
-const reunion = cache(async () => {
-  const { member, supabase } = await session();
-  return loadReunion(supabase, member);
 });
 
 const people = cache(async () => {
@@ -48,25 +46,24 @@ const zone = cache(async () => {
   return viewerTimeZone(supabase, member);
 });
 
-async function ReunionPart() {
-  const [{ reunion: next, checkedAt }, timeZone] = await Promise.all([reunion(), zone()]);
-  return <ReunionCountdown reunion={next} checkedAt={checkedAt} timeZone={timeZone} />;
+async function CountdownsPart() {
+  const { member, supabase } = await session();
+  const [{ countdowns, checkedAt }, timeZone] = await Promise.all([loadCountdowns(supabase, member), zone()]);
+  return <Countdowns countdowns={countdowns} checkedAt={checkedAt} spaceId={member.spaceId} timeZone={timeZone} />;
 }
 
 async function AffirmationPart() {
-  const { locale, supabase } = await session();
-  const { t } = await getI18n();
-  const affirmation = await loadAffirmation(supabase, locale);
-  if (!affirmation) return null;
+  const { member, supabase } = await session();
+  const [day, everyone] = await Promise.all([loadAffirmationDay(supabase), people()]);
+  if (!day) return null;
   return (
-    <Section aria-labelledby="home-affirmation" className="flex flex-col gap-4">
-      <h2 id="home-affirmation" className="type-label text-ink-soft">
-        {t.home.affirmation.label}
-      </h2>
-      <blockquote lang={affirmation.locale} className="max-w-[28ch] type-quote text-balance text-ink">
-        {affirmation.text}
-      </blockquote>
-      <p className="text-caption text-ink-soft">{t.home.affirmation.note}</p>
+    <Section aria-labelledby="home-affirmation">
+      <DailyAffirmation
+        initial={day}
+        spaceId={member.spaceId}
+        meId={member.id}
+        partnerName={everyone.partner?.name ?? null}
+      />
     </Section>
   );
 }
@@ -80,8 +77,8 @@ async function LatelyPart() {
 
 async function ComingUpPart() {
   const { member, supabase } = await session();
-  const [everyone, timeZone, { reunion: next }] = await Promise.all([people(), zone(), reunion()]);
-  const { items, checkedAt } = await loadComingUp(supabase, member, everyone, next?.id ?? null);
+  const [everyone, timeZone] = await Promise.all([people(), zone()]);
+  const { items, checkedAt } = await loadComingUp(supabase, member, everyone);
   return <ComingUp items={items} checkedAt={checkedAt} timeZone={timeZone} />;
 }
 
@@ -113,9 +110,9 @@ async function HomeContent() {
         contextClassName="lg:hidden"
         title={t.meta.conceptLines}
       />
-      <section aria-label={t.home.form.reunionTitle} className="mt-14 lg:mt-20">
+      <section aria-label={t.countdowns.title} className="mt-14 lg:mt-20">
         <Suspense fallback={<CountdownSkeleton />}>
-          <ReunionPart />
+          <CountdownsPart />
         </Suspense>
       </section>
       <Suspense fallback={null}>
