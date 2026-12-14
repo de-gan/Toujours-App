@@ -6,8 +6,8 @@ import { credentials, partnerCredentials, signedOut } from "./credentials";
 /**
  * Across pages, with both accounts in their own browsers (desktop only, one
  * run at a time on the shared space). Each feature has its own spec; this
- * one checks what they share: Together feeding Home, Home's countdowns and
- * dates agreeing with each other on both screens, and a real photo upload
+ * one checks what they share: Together feeding Home, Home's countdowns on
+ * the shared calendar on both screens, and a real photo upload
  * reaching the partner. Every test removes what it creates. Daily
  * Connection answers can't be withdrawn, so they aren't written here.
  */
@@ -126,7 +126,7 @@ test.describe("across pages, both partners", () => {
     }
   });
 
-  test("a countdown and a date for the same occasion show once; a change from Home reaches the partner and stays", async ({
+  test("a countdown set on Home is on the calendar; a change made there reaches the partner and stays", async ({
     browser,
   }) => {
     const a = await signIn(browser, credentials!);
@@ -134,13 +134,15 @@ test.describe("across pages, both partners", () => {
     const stamp = Date.now();
     const title = `Integration birthday ${stamp}`;
     const renamed = `${title}, renamed`;
-    const date = `Integration date ${stamp}`;
-    const coming = (page: Page) => page.locator("section[aria-labelledby=home-coming]");
+    const calendar = (page: Page) => page.locator("section[aria-labelledby=home-calendar]");
+    const inUpcoming = (page: Page, name: string) =>
+      calendar(page).getByRole("button", { name: en.home.calendar.show.replace("{title}", name), exact: true });
     try {
-      await open(a, "/en", en.home.coming.title);
-      await open(b, "/en", en.home.coming.title);
+      await open(a, "/en", en.home.calendar.title);
+      await open(b, "/en", en.home.calendar.title);
 
-      // A adds a birthday countdown on Home; it is yearly by default.
+      // A adds a birthday countdown on Home, soon enough to be in Upcoming; it is yearly by default.
+      const soon = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
       await a
         .getByRole("button", { name: en.countdowns.add })
         .or(a.getByRole("button", { name: en.countdowns.empty.action }))
@@ -150,37 +152,31 @@ test.describe("across pages, both partners", () => {
       await dialog.getByLabel(en.countdowns.form.title).fill(title);
       await dialog.getByLabel(en.countdowns.form.category).selectOption("birthday");
       await expect(dialog.getByLabel(en.countdowns.form.yearly)).toBeChecked();
-      await dialog.getByLabel(en.countdowns.form.date, { exact: true }).fill("2031-05-09");
+      await dialog.getByLabel(en.countdowns.form.date, { exact: true }).fill(soon);
       await dialog.getByRole("button", { name: en.countdowns.form.save }).click();
       await dialogGone(a);
 
-      // A also adds a date for the same birthday: Coming up keeps one entry, the countdown.
-      await coming(a).getByRole("button", { name: en.home.coming.add }).click();
-      dialog = a.getByRole("dialog");
-      await dialog.getByLabel(en.home.form.type).selectOption("birthday");
-      await dialog.getByLabel(en.home.form.title, { exact: true }).fill(date);
-      await dialog.getByLabel(en.home.form.date, { exact: true }).fill("2031-05-09");
-      await dialog.getByRole("button", { name: en.home.form.save }).click();
-      await dialogGone(a);
-      await expect(coming(b).getByRole("button", { name: `${en.home.coming.change}: ${title}`, exact: true })).toBeVisible({
-        timeout: 15_000,
-      });
-      await expect(coming(b).getByText(date)).toHaveCount(0);
+      // B sees it on the calendar; opening it shows its day, marked as a countdown.
+      await expect(inUpcoming(b, title)).toBeVisible({ timeout: 15_000 });
+      await inUpcoming(b, title).click();
+      const day = calendar(b).locator("section[aria-labelledby=calendar-day]");
+      await expect(day.getByRole("heading", { level: 4, name: title })).toBeVisible();
+      await expect(day.getByText(`${en.home.types.birthday} · ${en.home.calendar.countdown}`)).toBeVisible();
 
-      // A renames it from its row in Coming up; B's countdown card and row follow, and keep it after a reload.
-      await coming(a).getByRole("button", { name: `${en.home.coming.change}: ${title}`, exact: true }).click();
-      dialog = a.getByRole("dialog");
+      // B renames it from the calendar (its countdown form); A's card and calendar follow, and keep it after a reload.
+      await day.getByRole("button", { name: en.home.calendar.editLabel.replace("{title}", title) }).click();
+      dialog = b.getByRole("dialog");
       await dialog.getByLabel(en.countdowns.form.title).fill(renamed);
       await dialog.getByRole("button", { name: en.countdowns.form.save }).click();
-      await dialogGone(a);
-      await expect(b.getByRole("button", { name: `Change “${renamed}”` })).toBeVisible({ timeout: 15_000 });
-      await b.reload();
-      await expect(coming(b).getByRole("button", { name: `${en.home.coming.change}: ${renamed}` })).toBeVisible();
-      await expect(coming(b).getByRole("button", { name: `${en.home.coming.change}: ${title}`, exact: true })).toHaveCount(0);
+      await dialogGone(b);
+      await expect(a.getByRole("button", { name: `Change “${renamed}”` })).toBeVisible({ timeout: 15_000 });
+      await a.reload();
+      await expect(inUpcoming(a, renamed)).toBeVisible();
+      await expect(inUpcoming(a, title)).toHaveCount(0);
     } finally {
-      // Take out the countdown (from its card) and the date (from Coming up, once the countdown is gone).
+      // Take out the countdown, from its card.
       await a.goto("/en");
-      await settle(a, en.home.coming.add);
+      await settle(a, en.home.calendar.upcoming);
       for (const name of [renamed, title]) {
         const change = a.getByRole("button", { name: `Change “${name}”`, exact: true });
         await settle(a, name);
@@ -189,16 +185,6 @@ test.describe("across pages, both partners", () => {
         const dialog = a.getByRole("dialog");
         await dialog.getByRole("button", { name: en.countdowns.form.remove }).click();
         await dialog.getByRole("button", { name: en.countdowns.form.confirmRemove }).click();
-        await dialogGone(a);
-      }
-      await a.reload();
-      await settle(a, date);
-      const row = coming(a).getByRole("button", { name: `${en.home.coming.change}: ${date}` });
-      if (await row.count()) {
-        await row.click();
-        const dialog = a.getByRole("dialog");
-        await dialog.getByRole("button", { name: en.home.form.remove }).click();
-        await dialog.getByRole("button", { name: en.home.form.confirmRemove }).click();
         await dialogGone(a);
       }
       await a.context().close();

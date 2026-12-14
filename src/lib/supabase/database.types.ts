@@ -100,43 +100,6 @@ export type Database = {
           },
         ]
       }
-      affirmation_weeks: {
-        Row: {
-          affirmation_id: string
-          chosen_at: string
-          space_id: string
-          week_start: string
-        }
-        ComputedFields: never
-        Insert: {
-          affirmation_id: string
-          chosen_at?: string
-          space_id: string
-          week_start: string
-        }
-        Update: {
-          affirmation_id?: string
-          chosen_at?: string
-          space_id?: string
-          week_start?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "affirmation_weeks_affirmation_id_fkey"
-            columns: ["affirmation_id"]
-            isOneToOne: false
-            referencedRelation: "affirmations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "affirmation_weeks_space_id_fkey"
-            columns: ["space_id"]
-            isOneToOne: false
-            referencedRelation: "couple_spaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       affirmations: {
         Row: {
           created_at: string
@@ -754,6 +717,7 @@ export type Database = {
           icon: string | null
           id: string
           is_main: boolean
+          location: string | null
           publish_at: string
           repeats_yearly: boolean
           show_countdown: boolean
@@ -776,6 +740,7 @@ export type Database = {
           icon?: string | null
           id?: string
           is_main?: boolean
+          location?: string | null
           publish_at?: string
           repeats_yearly?: boolean
           show_countdown?: boolean
@@ -797,6 +762,7 @@ export type Database = {
           icon?: string | null
           id?: string
           is_main?: boolean
+          location?: string | null
           publish_at?: string
           repeats_yearly?: boolean
           show_countdown?: boolean
@@ -2014,14 +1980,6 @@ export type Database = {
       }
       space_today: { Args: { p_space: string }; Returns: string }
       surprise_is_open: { Args: { p_surprise_id: string }; Returns: boolean }
-      weekly_affirmation: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          affirmation_id: string
-          next_change_at: string
-          week_start: string
-        }[]
-      }
     }
     Enums: {
       [_ in never]: never

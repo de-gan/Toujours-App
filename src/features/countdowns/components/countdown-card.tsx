@@ -23,7 +23,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
 import { formatDate, interpolate, plural } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { CATEGORY_ICON } from "../constants";
-import { countdownPhase, daysUntil, type CountdownPhase } from "../time";
+import { countdownPhase, daysToGo, daysUntil, type CountdownPhase } from "../time";
 import type { CountdownView } from "../types";
 import { CountdownIcon } from "./countdown-icon";
 
@@ -41,7 +41,7 @@ export function relativeDay(
   const days = daysUntil(countdown.startAt, countdown.timeZone, now);
   switch (phase) {
     case "upcoming":
-      return days === 1 ? tc.tomorrow : plural(tc.daysLeft, days, locale);
+      return days === 1 ? tc.tomorrow : plural(tc.daysLeft, daysToGo(countdown.startAt, now), locale);
     case "today":
       return tc.today;
     case "ongoing":

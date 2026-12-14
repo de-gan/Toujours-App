@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { EVENT_TITLE_MAX, OTHER_EVENT_TYPES } from "./constants";
+import { ACCENT_PATTERN } from "@/features/countdowns/constants";
+import { EVENT_DESCRIPTION_MAX, EVENT_LOCATION_MAX, EVENT_TITLE_MAX, EVENT_TYPES } from "./constants";
 import { isTimeZone } from "./time";
 
 /** Error codes are translated by the UI (t.home.errors). */
@@ -25,22 +26,34 @@ const blankToNull = (max: number) =>
     .transform((value) => (value === "" ? null : value));
 
 /**
- * A date on the shared calendar ("Coming up"), as people set it: an
- * occasion, a title, a day, an optional time and the time zone where it
- * happens. Countdowns, the reunion among them, are set in features/countdowns.
+ * An event on the shared calendar, as people set it: a category, a title, a
+ * day, optional start and end times, the time zone where it happens, an
+ * optional description, location and colour, and whether it comes back
+ * every year. Countdowns are set in features/countdowns.
  */
 export const eventSchema = z
   .object({
     id: idSchema.nullable(),
-    type: z.enum(OTHER_EVENT_TYPES),
+    type: z.enum(EVENT_TYPES),
     title: blankToNull(EVENT_TITLE_MAX),
+    description: blankToNull(EVENT_DESCRIPTION_MAX),
+    location: blankToNull(EVENT_LOCATION_MAX),
     date: day,
     /** Null: the whole day. */
-    time: clock.nullable(),
+    startTime: clock.nullable(),
+    /** Null: no set end. Only with a start time, and after it, on the same day. */
+    endTime: clock.nullable(),
     timeZone: z.string().refine(isTimeZone, "badTimeZone"),
+    /** #rrggbb, or null for the category's colour. */
+    accent: z.string().regex(ACCENT_PATTERN).nullable(),
     repeatsYearly: z.boolean(),
   })
   .superRefine((value, ctx) => {
     if (!value.title) ctx.addIssue({ code: "custom", message: "titleRequired", path: ["title"] });
+    if (value.endTime && !value.startTime) {
+      ctx.addIssue({ code: "custom", message: "startTimeRequired", path: ["startTime"] });
+    } else if (value.endTime && value.startTime && value.endTime <= value.startTime) {
+      ctx.addIssue({ code: "custom", message: "endBeforeStart", path: ["endTime"] });
+    }
   });
 export type EventInput = z.input<typeof eventSchema>;

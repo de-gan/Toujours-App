@@ -1,8 +1,8 @@
 "use server";
 
 /**
- * Home: saving and removing dates on the shared calendar ("Coming up").
- * Countdowns, the reunion among them, are features/countdowns.
+ * Home: saving and removing events on the shared calendar. Countdowns are
+ * events too, changed through features/countdowns.
  *
  * - Who and which space come from the verified session, never from
  *   arguments, which are validated with zod.
@@ -31,14 +31,19 @@ export async function saveEvent(input: EventInput): Promise<ActionResult<null>> 
   const parsed = eventSchema.safeParse(input);
   if (!parsed.success) {
     const code = parsed.error.issues[0]?.message;
-    return fail(code === "titleRequired" || code === "badTimeZone" ? code : "invalidInput");
+    const known: HomeError[] = ["titleRequired", "badTimeZone", "endBeforeStart", "startTimeRequired"];
+    return fail(known.find((error) => error === code) ?? "invalidInput");
   }
   const value = parsed.data;
   const fields = {
     event_type: value.type,
     title: value.title ?? "",
-    start_at: zonedToInstant(value.date, value.time ?? "00:00", value.timeZone),
+    description: value.description,
+    location: value.location,
+    start_at: zonedToInstant(value.date, value.startTime ?? "00:00", value.timeZone),
+    end_at: value.startTime && value.endTime ? zonedToInstant(value.date, value.endTime, value.timeZone) : null,
     timezone: value.timeZone,
+    accent: value.accent,
     repeats_yearly: value.repeatsYearly,
   };
 

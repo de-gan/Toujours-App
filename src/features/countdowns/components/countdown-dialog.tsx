@@ -19,7 +19,6 @@ import { cn } from "@/lib/utils";
 import { deleteCountdown, saveCountdown } from "../actions";
 import {
   CATEGORY_ICON,
-  COUNTDOWN_ACCENTS,
   COUNTDOWN_CATEGORIES,
   COUNTDOWN_DESCRIPTION_MAX,
   COUNTDOWN_ICONS,
@@ -28,6 +27,7 @@ import {
   type CountdownIcon as IconKey,
 } from "../constants";
 import type { CountdownError, CountdownView } from "../types";
+import { AccentPicker } from "./accent-picker";
 import { CountdownIcon } from "./countdown-icon";
 
 type Draft = {
@@ -304,54 +304,14 @@ export function CountdownDialog({
             </div>
           </fieldset>
 
-          <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1 type-label text-ink-soft">{tf.accent}</legend>
-            <div role="radiogroup" aria-label={tf.accent} className="flex flex-wrap items-center gap-2">
-              <Swatch
-                label={tf.defaultAccent}
-                color="var(--color-brand)"
-                checked={draft.accent === null}
-                onSelect={() => set("accent", null)}
-                dashed
-              />
-              {COUNTDOWN_ACCENTS.map((accent, index) => (
-                <Swatch
-                  key={accent}
-                  label={tc.accents[index]}
-                  color={accent}
-                  checked={draft.accent === accent}
-                  onSelect={() => set("accent", accent)}
-                />
-              ))}
-              <label
-                className={cn(
-                  "relative grid size-11 cursor-pointer place-items-center rounded-full",
-                  draft.accent !== null &&
-                    !(COUNTDOWN_ACCENTS as readonly string[]).includes(draft.accent) &&
-                    "shadow-[0_0_0_2px_var(--color-paper),0_0_0_3.5px_var(--color-ink)]",
-                )}
-                title={tf.customAccent}
-              >
-                <span
-                  aria-hidden
-                  className="size-7 rounded-full"
-                  style={{
-                    background:
-                      draft.accent && !(COUNTDOWN_ACCENTS as readonly string[]).includes(draft.accent)
-                        ? draft.accent
-                        : "conic-gradient(#c08a92, #b39a70, #879080, #6f8296, #8e819e, #c08a92)",
-                  }}
-                />
-                <input
-                  type="color"
-                  aria-label={tf.customAccent}
-                  value={draft.accent ?? "#713d46"}
-                  onChange={(change) => set("accent", change.target.value.toLowerCase())}
-                  className="absolute inset-0 cursor-pointer opacity-0"
-                />
-              </label>
-            </div>
-          </fieldset>
+          <AccentPicker
+            legend={tf.accent}
+            defaultLabel={tf.defaultAccent}
+            customLabel={tf.customAccent}
+            defaultColor="var(--color-brand)"
+            value={draft.accent}
+            onChange={(accent) => set("accent", accent)}
+          />
 
           <DialogActions>
             {countdown ? (
@@ -369,40 +329,5 @@ export function CountdownDialog({
         </form>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function Swatch({
-  label,
-  color,
-  checked,
-  onSelect,
-  dashed = false,
-}: {
-  label: string;
-  color: string;
-  checked: boolean;
-  onSelect: () => void;
-  dashed?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={checked}
-      aria-label={label}
-      title={label}
-      onClick={onSelect}
-      className={cn(
-        "grid size-11 cursor-pointer place-items-center rounded-full",
-        checked && "shadow-[0_0_0_2px_var(--color-paper),0_0_0_3.5px_var(--color-ink)]",
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn("size-7 rounded-full", dashed && "border border-dashed border-ink-soft")}
-        style={{ background: dashed ? `color-mix(in oklab, ${color} 18%, transparent)` : color }}
-      />
-    </button>
   );
 }

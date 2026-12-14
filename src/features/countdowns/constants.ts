@@ -53,6 +53,9 @@ export const CATEGORY_ICON: Record<CountdownCategory, CountdownIcon> = {
   holiday: "sun",
   milestone: "star",
   custom: "sparkles",
+  date_night: "flower",
+  travel: "plane",
+  special: "party",
 };
 
 export const COUNTDOWN_TITLE_MAX = 120;

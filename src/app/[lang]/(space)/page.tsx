@@ -8,13 +8,13 @@ import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
 import { Countdowns } from "@/features/countdowns/components/countdowns";
 import { loadCountdowns } from "@/features/countdowns/server/queries";
-import { ComingUp } from "@/features/home/components/coming-up";
 import { ConnectionCard } from "@/features/home/components/connection-card";
 import { DistanceCard } from "@/features/home/components/distance-card";
 import { Greeting } from "@/features/home/components/greeting";
 import { MoodCard } from "@/features/home/components/mood-card";
+import { SharedCalendar } from "@/features/home/components/shared-calendar";
 import { WishesCard } from "@/features/home/components/wishes-card";
-import { loadComingUp, loadSpaceBasics } from "@/features/home/server/queries";
+import { loadCalendar, loadSpaceBasics } from "@/features/home/server/queries";
 import { viewerTimeZone } from "@/features/letters/server/queries";
 import type { People } from "@/features/together/components/people";
 import { getDistance, latestCheckIns, loadConnection } from "@/features/together/server/queries";
@@ -31,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * Home: the dashboard of your space. A greeting; the featured countdown
  * beside today's affirmation, the other countdowns below; how you both are
  * and the distance between you; today's Daily Connection and what would
- * help; and what's coming up. Each card streams in on its own, read as the
+ * help; and your shared calendar with what's coming up. Each card streams in on its own, read as the
  * member under RLS through the same queries Together and the countdowns use.
  * Reads shared by several cards run once per request (React cache).
  */
@@ -150,11 +150,11 @@ async function WishesPart() {
   return <WishesCard mine={mine} partner={partner} people={everyone} />;
 }
 
-async function ComingUpPart() {
+async function CalendarPart() {
   const { member, supabase } = await session();
-  const [everyone, timeZone, basics] = await Promise.all([spacePeople(), zone(), space()]);
-  const { items, checkedAt } = await loadComingUp(supabase, member, everyone, basics);
-  return <ComingUp items={items} checkedAt={checkedAt} timeZone={timeZone} spaceId={member.spaceId} />;
+  const [everyone, names, timeZone, basics] = await Promise.all([spacePeople(), people(), zone(), space()]);
+  const data = await loadCalendar(supabase, member, everyone, basics);
+  return <SharedCalendar data={data} timeZone={timeZone} spaceId={member.spaceId} people={names} />;
 }
 
 function CardSkeleton({ className }: { className?: string }) {
@@ -166,12 +166,15 @@ function CardSkeleton({ className }: { className?: string }) {
   );
 }
 
-function ListSkeleton() {
+function CalendarSkeleton() {
   return (
-    <div aria-hidden className="flex flex-col gap-4">
-      <Skeleton className="h-16 w-full" />
-      <Skeleton className="h-16 w-full" />
-      <Skeleton className="h-16 w-full" />
+    <div aria-hidden className="grid gap-8 lg:grid-cols-12 lg:gap-10">
+      <Skeleton className="h-[22rem] w-full sm:h-[36rem] lg:col-span-8" />
+      <div className="flex flex-col gap-4 lg:col-span-4">
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
     </div>
   );
 }
@@ -247,12 +250,12 @@ async function HomeContent() {
           </div>
         </Band>
 
-        <section aria-labelledby="home-coming" className="flex flex-col gap-8">
-          <h2 id="home-coming" className="type-heading text-ink">
-            {th.coming.title}
+        <section aria-labelledby="home-calendar" className="flex flex-col gap-6 sm:gap-8">
+          <h2 id="home-calendar" className="type-heading text-ink">
+            {th.calendar.title}
           </h2>
-          <Suspense fallback={<ListSkeleton />}>
-            <ComingUpPart />
+          <Suspense fallback={<CalendarSkeleton />}>
+            <CalendarPart />
           </Suspense>
         </section>
       </div>

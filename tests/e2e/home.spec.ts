@@ -1,8 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { featuredCountdown } from "../../src/features/countdowns/time";
-import { nextAnniversary, withoutDuplicates } from "../../src/features/home/coming-up";
+import {
+  addMonths,
+  byDay,
+  monthGrid,
+  nextAnniversary,
+  occurrencesBetween,
+  upcoming,
+  weekday,
+} from "../../src/features/home/calendar";
 import { connectionStatus } from "../../src/features/home/connection-status";
-import { EVENT_TYPES, OTHER_EVENT_TYPES } from "../../src/features/home/constants";
+import { CALENDAR_CATEGORIES, EVENT_TYPES, TYPE_COLOR } from "../../src/features/home/constants";
 import { eventSchema } from "../../src/features/home/schemas";
 import {
   countdown,
@@ -13,18 +21,19 @@ import {
   zoneCity,
   zonedToInstant,
 } from "../../src/features/home/time";
-import type { ComingItem, EventView } from "../../src/features/home/types";
+import type { CalendarData, EventView } from "../../src/features/home/types";
 import en from "../../src/i18n/dictionaries/en";
 import fr from "../../src/i18n/dictionaries/fr";
 import { credentials, signedOut } from "./credentials";
 
 /**
- * Home, the dashboard. Time-zone and yearly-date arithmetic, "Coming up"
- * (one entry per occasion), the featured countdown and input rules run
- * without a browser; then the page in both languages, and where each card
- * leads. Countdowns (created, changed, pinned and deleted by both partners)
- * and the daily affirmation have their own tests (countdowns.spec.ts,
- * affirmation.spec.ts). Nothing here writes data.
+ * Home, the dashboard. Time-zone and yearly-date arithmetic, the shared
+ * calendar (month grid, which days events cover, the upcoming list), the
+ * featured countdown and input rules run without a browser; then the page
+ * in both languages, and where each card leads. The calendar with both
+ * partners (calendar.spec.ts), countdowns (countdowns.spec.ts) and the daily
+ * affirmation (affirmation.spec.ts) have their own tests. Nothing here
+ * writes data.
  */
 
 const ID = "3f8b1e9a-2c4d-4e6f-8a1b-9c0d2e3f4a5b";
@@ -129,47 +138,120 @@ test.describe("yearly dates", () => {
   });
 });
 
-test.describe("coming up", () => {
-  const event = (id: string, type: EventView["type"], startAt: string): ComingItem => ({
-    kind: "event",
-    at: startAt,
-    event: { id, type, title: id, startAt, endAt: null, timeZone: "UTC", allDay: true, repeatsYearly: false },
+test.describe("calendar", () => {
+  const event = (id: string, startAt: string, extra: Partial<EventView> = {}): EventView => ({
+    id,
+    type: "custom",
+    title: id,
+    description: null,
+    location: null,
+    startAt,
+    endAt: null,
+    timeZone: "UTC",
+    allDay: startAt.endsWith("T00:00:00.000Z"),
+    repeatsYearly: false,
+    accent: null,
+    createdBy: ID,
+    countdown: null,
+    ...extra,
+  });
+  const data = (events: EventView[], extra: Partial<CalendarData> = {}): CalendarData => ({
+    events,
+    scheduled: [],
+    togetherSince: null,
+    dayZone: "UTC",
+    checkedAt: 0,
+    ...extra,
   });
 
-  test("one entry per occasion: a countdown wins over a date, a date over Together since", () => {
-    const countdownItem: ComingItem = {
-      kind: "countdown",
-      at: "2027-05-09T00:00:00.000Z",
-      countdown: {
-        id: "c",
-        category: "birthday",
-        title: "Her birthday",
-        description: null,
-        startAt: "2027-05-09T00:00:00.000Z",
-        endAt: null,
-        timeZone: "UTC",
-        allDay: true,
-        icon: null,
-        accent: null,
-        createdBy: ID,
-        repeatsYearly: true,
-        main: false,
-      },
-    };
-    const items = withoutDuplicates([
-      event("birthday-date", "birthday", "2027-05-09T00:00:00.000Z"),
-      countdownItem,
-      event("other-birthday", "birthday", "2027-08-01T00:00:00.000Z"),
-      event("anniversary-date", "anniversary", "2027-03-02T00:00:00.000Z"),
-      { kind: "anniversary", at: "2027-03-02T00:00:00.000Z", years: 4, zone: "UTC" },
-      { kind: "present", at: "2027-03-02T00:00:00.000Z", id: "p", label: null },
+  test("a month is whole weeks, Sunday to Saturday", () => {
+    const december = monthGrid("2026-12");
+    expect(december[0]).toBe("2026-11-29");
+    expect(december.at(-1)).toBe("2027-01-02");
+    expect(december).toHaveLength(35);
+    expect(december.every((day, index) => weekday(day) === index % 7)).toBe(true);
+    // February 2026 starts on a Sunday and has 28 days: four weeks exactly.
+    expect(monthGrid("2026-02")).toHaveLength(28);
+    expect(monthGrid("2026-08")).toHaveLength(42);
+    expect(addMonths("2026-12", 1)).toBe("2027-01");
+    expect(addMonths("2026-01", -1)).toBe("2025-12");
+  });
+
+  test("an event falls on its day where it happens, and several share a day, all-day ones first", () => {
+    const paris = event("paris", "2026-12-14T23:30:00.000Z", { timeZone: "Europe/Paris" });
+    const days = byDay(
+      occurrencesBetween(
+        data([
+          event("dinner", "2026-12-15T19:00:00.000Z"),
+          event("lunch", "2026-12-15T12:00:00.000Z"),
+          event("all day", "2026-12-15T00:00:00.000Z"),
+          paris,
+        ]),
+        "2026-11-29",
+        "2027-01-02",
+        "America/New_York",
+      ),
+      "2026-11-29",
+      "2027-01-02",
+    );
+    // 23:30 UTC on the 14th is 00:30 on the 15th in Paris.
+    expect(days.get("2026-12-14")).toBeUndefined();
+    expect(days.get("2026-12-15")?.map((o) => o.key.split(":")[1])).toEqual(["all day", "paris", "lunch", "dinner"]);
+  });
+
+  test("an event that lasts covers each of its days; a yearly one comes back each year from its first", () => {
+    const trip = event("trip", "2026-12-30T00:00:00.000Z", { endAt: "2027-01-02T23:59:00.000Z", type: "travel" });
+    const birthday = event("birthday", "1998-01-01T00:00:00.000Z", { repeatsYearly: true, type: "birthday" });
+    const late = event("late", "2027-01-01T00:00:00.000Z", { repeatsYearly: true });
+    const days = byDay(occurrencesBetween(data([trip, birthday, late]), "2026-12-27", "2027-01-02", "UTC"), "2026-12-27", "2027-01-02");
+    expect(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"].every((day) => days.get(day)?.length)).toBe(true);
+    expect(days.get("2027-01-01")?.map((o) => o.key.split(":")[1]).sort()).toEqual(["birthday", "late", "trip"]);
+    const before = byDay(occurrencesBetween(data([late]), "2025-12-28", "2026-01-03", "UTC"), "2025-12-28", "2026-01-03");
+    expect(before.size).toBe(0);
+    // Its colour is its own, else its category's.
+    expect(occurrencesBetween(data([trip]), "2026-12-30", "2026-12-30", "UTC")[0].color).toBe(TYPE_COLOR.travel);
+    const tinted = event("tinted", "2026-12-30T00:00:00.000Z", { accent: "#123456" });
+    expect(occurrencesBetween(data([tinted]), "2026-12-30", "2026-12-30", "UTC")[0].color).toBe("#123456");
+  });
+
+  test("your anniversary comes each year from Together since, unless you entered it yourself", () => {
+    const since = { togetherSince: "2023-12-20" };
+    const shown = occurrencesBetween(data([], since), "2026-12-01", "2026-12-31", "UTC");
+    expect(shown.map((o) => [o.firstDay, o.item.kind === "anniversary" && o.item.years])).toEqual([["2026-12-20", 3]]);
+    const entered = event("ours", "2026-12-20T00:00:00.000Z", { type: "anniversary" });
+    expect(occurrencesBetween(data([entered], since), "2026-12-01", "2026-12-31", "UTC").map((o) => o.item.kind)).toEqual([
+      "event",
     ]);
-    expect(items.map((item) => (item.kind === "event" ? item.event.id : item.kind))).toEqual([
-      "anniversary-date",
+  });
+
+  test("upcoming: soonest first, nothing over, yearly ones at their next time, today's all-day ones kept", () => {
+    const now = Date.parse("2026-12-13T15:00:00Z");
+    const list = upcoming(
+      data(
+        [
+          event("past", "2026-12-10T10:00:00.000Z"),
+          event("this morning", "2026-12-13T09:00:00.000Z"),
+          event("today", "2026-12-13T00:00:00.000Z"),
+          event("ends tonight", "2026-12-13T14:00:00.000Z", { endAt: "2026-12-13T20:00:00.000Z" }),
+          event("later", "2027-03-01T10:00:00.000Z"),
+          event("birthday", "1998-01-05T00:00:00.000Z", { repeatsYearly: true }),
+        ],
+        { togetherSince: "2020-12-20", scheduled: [{ kind: "present", at: "2026-12-24T18:00:00.000Z", id: "p", label: null }] },
+      ),
+      now,
+      "UTC",
+      10,
+    );
+    expect(list.map((o) => (o.item.kind === "event" ? o.item.event.id : o.item.kind))).toEqual([
+      "today",
+      "ends tonight",
+      "anniversary",
       "present",
-      "countdown",
-      "other-birthday",
+      "birthday",
+      "later",
     ]);
+    expect(list.find((o) => o.key.includes("birthday"))?.firstDay).toBe("2027-01-05");
+    expect(upcoming(data([]), now, "UTC", 10)).toEqual([]);
   });
 
   test("Daily Connection: not started, your turn, waiting, both", () => {
@@ -185,28 +267,44 @@ test.describe("coming up", () => {
 test.describe("input", () => {
   const date = {
     id: null,
-    type: "birthday" as const,
-    title: "Léa’s birthday",
+    type: "date_night" as const,
+    title: "Dinner at Léa’s",
+    description: "",
+    location: "  ",
     date: "2027-04-03",
-    time: null,
+    startTime: null,
+    endTime: null,
     timeZone: "Europe/Paris",
-    repeatsYearly: true,
+    accent: null,
+    repeatsYearly: false,
   };
 
-  test("a date needs a name; the reunion is a countdown, not a date here", () => {
+  test("an event needs a name; blank optional fields are left empty", () => {
     expect(eventSchema.safeParse({ ...date, title: "  " }).error?.issues[0].message).toBe("titleRequired");
-    expect(eventSchema.safeParse({ ...date, type: "reunion" }).success).toBe(false);
+    const parsed = eventSchema.parse(date);
+    expect([parsed.description, parsed.location]).toEqual([null, null]);
+    expect(eventSchema.safeParse({ ...date, type: "reunion" }).success).toBe(true);
+    expect(eventSchema.safeParse({ ...date, type: "picnic" }).success).toBe(false);
   });
 
-  test("days, times and zones must be real", () => {
+  test("days, times, zones and colours must be real; an end comes after its start", () => {
     expect(eventSchema.safeParse({ ...date, date: "2027-02-30" }).success).toBe(false);
-    expect(eventSchema.safeParse({ ...date, time: "24:00" }).success).toBe(false);
+    expect(eventSchema.safeParse({ ...date, startTime: "24:00" }).success).toBe(false);
     expect(eventSchema.safeParse({ ...date, timeZone: "Nowhere/Land" }).error?.issues[0].message).toBe("badTimeZone");
-    expect(eventSchema.safeParse({ ...date, id: ID, time: "18:30" }).success).toBe(true);
+    expect(eventSchema.safeParse({ ...date, accent: "red" }).success).toBe(false);
+    expect(eventSchema.safeParse({ ...date, endTime: "20:00" }).error?.issues[0].message).toBe("startTimeRequired");
+    expect(eventSchema.safeParse({ ...date, startTime: "20:00", endTime: "19:00" }).error?.issues[0].message).toBe(
+      "endBeforeStart",
+    );
+    expect(
+      eventSchema.safeParse({ ...date, id: ID, startTime: "18:30", endTime: "21:00", accent: "#8e819e" }).success,
+    ).toBe(true);
   });
 
-  test("every occasion the database accepts has a label; the reunion is only offered as a countdown", () => {
-    expect(OTHER_EVENT_TYPES).not.toContain("reunion");
+  test("every category the database accepts has a label, and the calendar offers the suggested ones", () => {
+    expect([...CALENDAR_CATEGORIES].sort()).toEqual(
+      ["anniversary", "birthday", "custom", "date_night", "reunion", "special", "travel"].sort(),
+    );
     for (const type of EVENT_TYPES) {
       expect(en.home.types[type]).toBeTruthy();
       expect(fr.home.types[type]).toBeTruthy();
@@ -244,13 +342,13 @@ test.describe("signed in", () => {
         .or(countdowns.getByRole("button", { name: en.countdowns.empty.action }))
         .first(),
     ).toBeVisible();
-    for (const name of [en.home.sections.overview, en.home.sections.daily, en.home.coming.title]) {
+    for (const name of [en.home.sections.overview, en.home.sections.daily, en.home.calendar.title]) {
       await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
     }
     for (const name of [en.home.moods.title, en.home.distance.title, en.home.connection.title, en.home.wishes.title]) {
       await expect(page.getByRole("heading", { level: 3, name })).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: en.home.coming.add })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 3, name: en.home.calendar.upcoming })).toBeVisible();
   });
 
   test("each card leads where it says", async ({ page }) => {
@@ -270,7 +368,7 @@ test.describe("signed in", () => {
   test("in French", async ({ page }) => {
     await page.goto("/fr");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Bonjour|Bon après-midi|Bonsoir|Encore debout)/);
-    for (const name of [fr.home.sections.overview, fr.home.sections.daily, fr.home.coming.title]) {
+    for (const name of [fr.home.sections.overview, fr.home.sections.daily, fr.home.calendar.title]) {
       await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
     }
   });
