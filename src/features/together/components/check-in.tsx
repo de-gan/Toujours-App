@@ -9,6 +9,11 @@
  * `CheckInCard` also renders the entries of the history page, and
  * `CheckInDialog` (in its quick form: mood and a few words) the mood card
  * on Home.
+ *
+ * Moods start afresh each day: once the day has turned, a card says you
+ * haven't checked in today and shows the last mood, smaller, with its date.
+ * The check-ins themselves are kept (history); only what the cards show
+ * resets.
  */
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
@@ -24,6 +29,7 @@ import { useI18n } from "@/i18n/client";
 import { formatDate, formatRelativeDays, interpolate } from "@/i18n/format";
 import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { useNow } from "@/lib/use-now";
 import { useTimeZone } from "@/lib/use-time-zone";
 import { recordCheckIn } from "../actions";
 import { useTogetherTable } from "../client/use-together-live";
@@ -54,6 +60,51 @@ export function checkInTime(at: string, locale: Locale, zone: string): string {
   return `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${time}`;
 }
 
+/** The calendar day (YYYY-MM-DD) of a moment in `zone`. */
+const dayIn = (at: string | number, zone: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+    new Date(at),
+  );
+
+/**
+ * Whether a check-in is today's: on the viewer's calendar day, in the same
+ * zone as the times shown beside it ("Today, 21:40"). The server renders with
+ * `checkedAt` (when it read the page); the clock is re-read every minute, so
+ * an open card resets at midnight.
+ */
+export function useCheckedInToday(entry: CheckIn | null, zone: string, checkedAt: number): boolean {
+  const now = useNow(60_000, checkedAt);
+  return entry !== null && dayIn(entry.createdAt, zone) === dayIn(now, zone);
+}
+
+/** The last mood, once it is no longer today's: small, with when it was. */
+export function LastMood({
+  entry,
+  zone,
+  ink,
+  className,
+}: {
+  entry: CheckIn;
+  zone: string;
+  ink: Person["ink"];
+  className?: string;
+}) {
+  const { t, locale } = useI18n();
+  return (
+    <span className={cn("flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-ink-soft", className)}>
+      <span>{t.together.checkIn.last}</span>
+      <span className="inline-flex items-center gap-1 text-ink">
+        <MoodIcon mood={entry.mood} className={cn("size-3.5 shrink-0", inkText[ink])} />
+        {t.together.moods.labels[entry.mood]}
+      </span>
+      <span aria-hidden>·</span>
+      <time dateTime={entry.createdAt} className="numerals-tabular" suppressHydrationWarning>
+        {checkInTime(entry.createdAt, locale, zone)}
+      </time>
+    </span>
+  );
+}
+
 const needValue = (entry: CheckIn, kind: NeedKind) =>
   kind === "want" ? entry.want : kind === "need" ? entry.need : entry.wouldLike;
 
@@ -63,12 +114,15 @@ export function CheckInPanel({
   spaceId,
   people,
   timeZone: fallbackZone,
+  checkedAt,
 }: {
   mine: CheckIn | null;
   partner: CheckIn | null;
   spaceId: string;
   people: People;
   timeZone: string | null;
+  /** When the server read the page (ms): the first frame of the day check. */
+  checkedAt: number;
 }) {
   const { t, locale } = useI18n();
   const tc = t.together.checkIn;
@@ -77,27 +131,31 @@ export function CheckInPanel({
   const [latest, setSaved] = useLatestCheckIn(mine);
   useTogetherTable("checkins", spaceId, "mood_checkins", [latest?.id, partner?.id].filter((id): id is string => !!id));
   const partnerName = people.partner?.name ?? t.together.someone;
+  const mineToday = useCheckedInToday(latest, zone, checkedAt);
+  const partnerToday = useCheckedInToday(partner, zone, checkedAt);
 
   return (
     <div className="flex flex-col gap-8">
       <div className="grid gap-4 md:grid-cols-2">
         <CheckInCard
-          entry={latest}
+          entry={mineToday ? latest : null}
+          last={mineToday ? null : latest}
           person={people.me}
           heading={t.together.you}
-          empty={tc.notYet}
+          empty={latest ? tc.notToday : tc.notYet}
           zone={zone}
           action={
             <Button size="sm" onClick={() => setOpen(true)}>
-              {latest ? tc.again : tc.button}
+              {mineToday ? tc.again : tc.button}
             </Button>
           }
         />
         <CheckInCard
-          entry={partner}
+          entry={partnerToday ? partner : null}
+          last={partnerToday ? null : partner}
           person={people.partner}
           heading={partnerName}
-          empty={interpolate(tc.notYetPartner, { name: partnerName })}
+          empty={interpolate(partner ? tc.notTodayPartner : tc.notYetPartner, { name: partnerName })}
           zone={zone}
           tilt
         />
@@ -119,6 +177,7 @@ export function CheckInPanel({
 /** One check-in on a postcard: the mood large, then the few words and the wishes. */
 export function CheckInCard({
   entry,
+  last = null,
   person,
   heading,
   empty,
@@ -128,6 +187,8 @@ export function CheckInCard({
   className,
 }: {
   entry: CheckIn | null;
+  /** With no entry today: the last one, shown small under `empty`. */
+  last?: CheckIn | null;
   person: Person | null;
   heading: string;
   empty?: string;
@@ -183,7 +244,10 @@ export function CheckInCard({
           ) : null}
         </>
       ) : (
-        <p className="text-ink-soft italic">{empty}</p>
+        <div className="flex flex-col gap-2">
+          <p className="text-ink-soft italic">{empty}</p>
+          {last ? <LastMood entry={last} zone={zone} ink={ink} /> : null}
+        </div>
       )}
       {action ? <div className="mt-auto pt-2">{action}</div> : null}
     </motion.article>

@@ -127,7 +127,12 @@ async function AffirmationPart() {
 
 async function MoodPart() {
   const { member } = await session();
-  const [{ mine, partner }, everyone, timeZone] = await Promise.all([checkIns(), people(), zone()]);
+  const [{ mine, partner }, everyone, timeZone, checkedAt] = await Promise.all([
+    checkIns(),
+    people(),
+    zone(),
+    readAt(),
+  ]);
   return (
     <MoodCard
       key={member.id}
@@ -136,6 +141,7 @@ async function MoodPart() {
       people={everyone}
       spaceId={member.spaceId}
       timeZone={timeZone}
+      checkedAt={checkedAt}
     />
   );
 }
