@@ -6,21 +6,25 @@ import { DailyAffirmation } from "@/features/affirmation/components/daily-affirm
 import { loadAffirmationDay } from "@/features/affirmation/server/queries";
 import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
-import { Countdowns } from "@/features/countdowns/components/countdowns";
+import { CountdownListWidget, FeaturedCountdownWidget } from "@/features/countdowns/components/countdowns";
 import { loadCountdowns } from "@/features/countdowns/server/queries";
 import { ConnectionCard } from "@/features/home/components/connection-card";
 import { DistanceCard } from "@/features/home/components/distance-card";
 import { Greeting } from "@/features/home/components/greeting";
 import { MoodCard } from "@/features/home/components/mood-card";
 import { SharedCalendar } from "@/features/home/components/shared-calendar";
+import { UpcomingWidget } from "@/features/home/components/upcoming-widget";
 import { WishesCard } from "@/features/home/components/wishes-card";
+import { loadHomeLayout } from "@/features/home/server/layout";
 import { loadCalendar, loadSpaceBasics } from "@/features/home/server/queries";
+import { HomeDashboard } from "@/features/home/widgets/home-dashboard";
+import type { WidgetId } from "@/features/home/widgets/registry";
+import { WidgetBoundary } from "@/features/home/widgets/widget-boundary";
 import { viewerTimeZone } from "@/features/letters/server/queries";
 import type { People } from "@/features/together/components/people";
 import { getDistance, latestCheckIns, loadConnection } from "@/features/together/server/queries";
 import { getI18n } from "@/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -28,12 +32,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /*
- * Home: the dashboard of your space. A greeting; the featured countdown
- * beside today's affirmation, the other countdowns below; how you both are
- * and the distance between you; today's Daily Connection and what would
- * help; and your shared calendar with what's coming up. Each card streams in on its own, read as the
- * member under RLS through the same queries Together and the countdowns use.
- * Reads shared by several cards run once per request (React cache).
+ * Home: the dashboard of your space. A greeting, then your own arrangement
+ * of widgets (home_layouts, yours alone): countdowns, today's affirmation,
+ * how you both are, the distance, today's Daily Connection, what would
+ * help, the calendar and what's coming up. Only the widgets on your layout
+ * (and not hidden) are read; each streams in on its own, read as the member
+ * under RLS through the same queries Together and the countdowns use.
+ * Reads shared by several widgets run once per request (React cache).
  */
 const session = cache(async () => {
   const { locale, t } = await getI18n();
@@ -68,7 +73,11 @@ const space = cache(async () => {
 });
 
 /** When this request read the page: the first frame of the clocks, so the markup hydrates. */
-const readAt = cache(async () => Date.now());
+const readAt = cache(async () => {
+  // After the session (cookies): the clock is read per request, never while prerendering.
+  await session();
+  return Date.now();
+});
 
 const checkIns = cache(async () => {
   const { member, supabase } = await session();
@@ -88,18 +97,16 @@ async function GreetingPart() {
   );
 }
 
-async function CountdownsPart({ aside }: { aside: ReactNode }) {
+const countdowns = cache(async () => {
   const { member, supabase } = await session();
-  const [{ countdowns, checkedAt }, timeZone] = await Promise.all([loadCountdowns(supabase, member), zone()]);
-  return (
-    <Countdowns
-      countdowns={countdowns}
-      checkedAt={checkedAt}
-      spaceId={member.spaceId}
-      timeZone={timeZone}
-      aside={aside}
-    />
-  );
+  return loadCountdowns(supabase, member);
+});
+
+async function CountdownsPart({ list }: { list?: boolean }) {
+  const { member } = await session();
+  const [{ countdowns: all, checkedAt }, timeZone] = await Promise.all([countdowns(), zone()]);
+  const Widget = list ? CountdownListWidget : FeaturedCountdownWidget;
+  return <Widget countdowns={all} checkedAt={checkedAt} spaceId={member.spaceId} timeZone={timeZone} />;
 }
 
 async function AffirmationPart() {
@@ -150,114 +157,102 @@ async function WishesPart() {
   return <WishesCard mine={mine} partner={partner} people={everyone} />;
 }
 
-async function CalendarPart() {
+const calendar = cache(async () => {
   const { member, supabase } = await session();
-  const [everyone, names, timeZone, basics] = await Promise.all([spacePeople(), people(), zone(), space()]);
-  const data = await loadCalendar(supabase, member, everyone, basics);
+  const [everyone, basics] = await Promise.all([spacePeople(), space()]);
+  return loadCalendar(supabase, member, everyone, basics);
+});
+
+async function CalendarPart() {
+  const { member } = await session();
+  const [data, names, timeZone] = await Promise.all([calendar(), people(), zone()]);
   return <SharedCalendar data={data} timeZone={timeZone} spaceId={member.spaceId} people={names} />;
 }
 
-function CardSkeleton({ className }: { className?: string }) {
+async function UpcomingPart() {
+  const { member } = await session();
+  const [data, names, timeZone] = await Promise.all([calendar(), people(), zone()]);
+  return <UpcomingWidget data={data} timeZone={timeZone} spaceId={member.spaceId} people={names} />;
+}
+
+/** What each widget shows. */
+const WIDGET_PARTS: Record<WidgetId, () => ReactNode> = {
+  countdown: () => <CountdownsPart />,
+  countdowns: () => <CountdownsPart list />,
+  affirmation: () => <AffirmationPart />,
+  moods: () => <MoodPart />,
+  distance: () => <DistancePart />,
+  connection: () => <ConnectionPart />,
+  wishes: () => <WishesPart />,
+  calendar: () => <CalendarPart />,
+  upcoming: () => <UpcomingPart />,
+};
+
+function WidgetSkeleton() {
   return (
-    <div aria-hidden className={cn("flex flex-col gap-5 rounded-media bg-ivory/60 p-6 sm:p-8", className)}>
-      <Skeleton className="h-5 w-40" />
+    <div aria-hidden className="flex h-full min-h-40 flex-col gap-5 rounded-media bg-ivory/60 p-[clamp(1rem,6cqi,2rem)]">
+      <Skeleton className="h-5 w-2/5" />
       <SkeletonText lines={3} />
     </div>
   );
 }
 
-function CalendarSkeleton() {
+function WidgetFailed({ text }: { text: string }) {
   return (
-    <div aria-hidden className="grid gap-8 lg:grid-cols-12 lg:gap-10">
-      <Skeleton className="h-[22rem] w-full sm:h-[36rem] lg:col-span-8" />
-      <div className="flex flex-col gap-4 lg:col-span-4">
-        <Skeleton className="h-6 w-48" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-16 w-full" />
+    <p className="flex h-full min-h-32 items-center rounded-media border border-dashed border-stone p-[clamp(1rem,6cqi,2rem)] text-small text-ink-soft italic">
+      {text}
+    </p>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-6">
+      <Skeleton className="h-10 w-32 self-end" />
+      <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8">
+        <Skeleton className="col-span-2 row-span-2 min-h-80" />
+        <Skeleton className="col-span-2 min-h-40" />
+        <Skeleton className="col-span-2 min-h-40" />
       </div>
     </div>
   );
 }
 
-/** A band of the dashboard: a quiet heading, then its cards. */
-function Band({ id, title, children, className }: { id: string; title: string; children: ReactNode; className?: string }) {
+/** Your layout, and each widget on it (not the hidden ones), rendered here and arranged by HomeDashboard. */
+async function Dashboard() {
+  const { member, supabase, t } = await session();
+  const [saved, everyone] = await Promise.all([loadHomeLayout(supabase, member), people()]);
+  const slots: Partial<Record<WidgetId, ReactNode>> = {};
+  for (const item of saved.layout) {
+    if (item.hidden) continue;
+    slots[item.widget] = (
+      <WidgetBoundary fallback={<WidgetFailed text={t.home.widgets.failed} />}>
+        <Suspense fallback={<WidgetSkeleton />}>{WIDGET_PARTS[item.widget]()}</Suspense>
+      </WidgetBoundary>
+    );
+  }
   return (
-    <section aria-labelledby={id} className={cn("flex flex-col gap-6", className)}>
-      <h2 id={id} className="type-label text-ink-soft">
-        {title}
-      </h2>
-      {children}
-    </section>
+    <HomeDashboard
+      key={member.id}
+      userId={member.id}
+      partnerName={everyone.partner?.name ?? null}
+      initial={saved.layout}
+      updatedAt={saved.updatedAt}
+      slots={slots}
+    />
   );
 }
 
-async function HomeContent() {
-  const { t } = await session();
-  const th = t.home;
+function HomeContent() {
   return (
     <>
       <Suspense fallback={<Skeleton className="h-[clamp(8rem,6rem+8vw,14rem)] w-2/3" />}>
         <GreetingPart />
       </Suspense>
-
-      <div className="mt-intro flex flex-col gap-section">
-        <section aria-label={t.countdowns.title}>
-          <Suspense
-            fallback={
-              <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-                <CardSkeleton className="min-h-80 lg:col-span-7" />
-                <CardSkeleton className="min-h-80 lg:col-span-5" />
-              </div>
-            }
-          >
-            <CountdownsPart
-              aside={
-                <Suspense fallback={<CardSkeleton className="min-h-64" />}>
-                  <AffirmationPart />
-                </Suspense>
-              }
-            />
-          </Suspense>
-        </section>
-
-        <Band id="home-overview" title={th.sections.overview}>
-          <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-            <div className="lg:col-span-7">
-              <Suspense fallback={<CardSkeleton className="h-full min-h-56" />}>
-                <MoodPart />
-              </Suspense>
-            </div>
-            <div className="lg:col-span-5">
-              <Suspense fallback={<CardSkeleton className="h-full min-h-56" />}>
-                <DistancePart />
-              </Suspense>
-            </div>
-          </div>
-        </Band>
-
-        <Band id="home-daily" title={th.sections.daily}>
-          <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-            <div className="lg:col-span-7">
-              <Suspense fallback={<CardSkeleton className="h-full min-h-64" />}>
-                <ConnectionPart />
-              </Suspense>
-            </div>
-            <div className="lg:col-span-5">
-              <Suspense fallback={<CardSkeleton className="h-full min-h-64" />}>
-                <WishesPart />
-              </Suspense>
-            </div>
-          </div>
-        </Band>
-
-        <section aria-labelledby="home-calendar" className="flex flex-col gap-6 sm:gap-8">
-          <h2 id="home-calendar" className="type-heading text-ink">
-            {th.calendar.title}
-          </h2>
-          <Suspense fallback={<CalendarSkeleton />}>
-            <CalendarPart />
-          </Suspense>
-        </section>
+      <div className="mt-intro">
+        <Suspense fallback={<DashboardSkeleton />}>
+          <Dashboard />
+        </Suspense>
       </div>
     </>
   );

@@ -7,6 +7,8 @@
  * partner's half is theirs to change, so it only shows. The arrow leads to
  * Check In on Together, with the history and what would help.
  *
+ * In a small widget only your half shows (container query).
+ *
  * Kept current while open: a check-in by either of you re-reads Home
  * (Realtime on mood_checkins, which the database filters by RLS). Each of
  * you can only record your own (RLS on insert), so neither overwrites the
@@ -53,11 +55,11 @@ export function MoodCard({
       <Link
         href={togetherPath(locale, "check-in")}
         aria-label={tm.open}
-        className="absolute top-3 right-3 grid size-11 place-items-center rounded-full text-ink-soft transition-[color,translate] duration-300 hover:translate-x-0.5 hover:-translate-y-0.5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink sm:top-5 sm:right-5"
+        className="absolute top-[calc(var(--card-pad)-0.75rem)] right-[calc(var(--card-pad)-0.75rem)] grid size-11 place-items-center rounded-full text-ink-soft transition-[color,translate] duration-300 hover:translate-x-0.5 hover:-translate-y-0.5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
       >
         <ArrowUpRight aria-hidden strokeWidth={1.5} className="size-5" />
       </Link>
-      <div className="grid gap-6 sm:grid-cols-2 sm:gap-8">
+      <div className="grid gap-6 @md:grid-cols-2 @md:gap-8">
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -77,7 +79,9 @@ export function MoodCard({
           </Side>
         </button>
         {people.partner ? (
+          // A small widget has room for yours only.
           <Side
+            className="@max-xs:hidden"
             person={people.partner}
             entry={partner}
             empty={interpolate(tm.partnerNotYet, { name: people.partner.name })}
@@ -101,22 +105,24 @@ function Side({
   entry,
   empty,
   timeZone,
+  className,
   children,
 }: {
   person: Person;
   entry: CheckIn | null;
   empty: string;
   timeZone: string | null;
+  className?: string;
   children?: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const zone = useTimeZone(timeZone);
   return (
-    <span className="flex min-w-0 flex-col gap-2 border-l border-line pl-4">
+    <span className={cn("flex min-w-0 flex-col gap-2 border-l border-line pl-4", className)}>
       <span className={cn("type-label", inkText[person.ink])}>{person.name}</span>
       {entry ? (
         <>
-          <span className="flex items-center gap-2.5 font-serif text-[1.75rem] leading-tight text-ink">
+          <span className="flex items-center gap-2.5 font-serif text-[clamp(1.375rem,8cqi,1.75rem)] leading-tight text-ink">
             <MoodIcon mood={entry.mood} className={cn("size-6 shrink-0", inkText[person.ink])} />
             {t.together.moods.labels[entry.mood]}
           </span>

@@ -30,12 +30,12 @@ export function WishesCard({ mine, partner, people }: { mine: CheckIn | null; pa
     <LinkCard href={togetherPath(locale, "check-in")} label={tw.open} labelledBy="home-wishes" className="h-full">
       <div className="flex flex-col gap-2">
         <CardTitle id="home-wishes">{tw.title}</CardTitle>
-        <p className="text-small text-ink-soft">{tw.intro}</p>
+        <p className="text-small text-ink-soft @max-xs:hidden">{tw.intro}</p>
       </div>
       {!mine && !partner ? (
         <p className="text-ink-soft italic">{tw.nobody}</p>
       ) : (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-5 @xl:grid @xl:grid-cols-2 @xl:gap-8">
           {sides.map(({ person, entry }) => (
             <Wishes key={person.id} person={person} entry={entry} />
           ))}
@@ -58,9 +58,9 @@ function Wishes({ person, entry }: { person: Person; entry: CheckIn | null }) {
       {entry && wishes.length ? (
         <dl className="flex flex-col gap-1.5">
           {wishes.map((kind) => (
-            <div key={kind} className="flex min-w-0 items-baseline gap-3">
-              <dt className="w-24 shrink-0 text-caption text-ink-soft">{t.together.checkIn.needs[kind].short}</dt>
-              <dd className="min-w-0 truncate font-serif text-ink">{wishOf(entry, kind)}</dd>
+            <div key={kind} className="flex min-w-0 items-baseline gap-3 @max-xs:flex-col @max-xs:gap-0">
+              <dt className="w-24 shrink-0 text-caption text-ink-soft @max-xs:w-auto">{t.together.checkIn.needs[kind].short}</dt>
+              <dd className="max-w-full min-w-0 truncate font-serif text-ink">{wishOf(entry, kind)}</dd>
             </div>
           ))}
         </dl>

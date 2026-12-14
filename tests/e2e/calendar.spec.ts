@@ -199,9 +199,10 @@ test.describe("both partners", () => {
       await expect(dayPanel(a).getByRole("heading", { level: 4, name: trip })).toBeVisible({ timeout: 15_000 });
       const titles = await dayPanel(a).getByRole("heading", { level: 4 }).allTextContents();
       expect(titles.indexOf(trip)).toBeLessThan(titles.indexOf(dinner));
-      const more = calendar(a).getByRole("button", { name: tc.showMore });
+      const upcomingWidget = a.locator("section[aria-labelledby=home-upcoming]");
+      const more = upcomingWidget.getByRole("button", { name: tc.showMore });
       if (await more.count()) await more.click();
-      const upcoming = calendar(a).locator("section[aria-labelledby=calendar-upcoming] li");
+      const upcoming = upcomingWidget.locator("li");
       const order = await upcoming.allTextContents();
       const at = (title: string) => order.findIndex((text) => text.includes(title));
       if (at(trip) >= 0 && at(dinner) >= 0) expect(at(trip)).toBeLessThan(at(dinner));

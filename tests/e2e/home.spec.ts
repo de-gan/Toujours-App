@@ -22,6 +22,18 @@ import {
   zonedToInstant,
 } from "../../src/features/home/time";
 import type { CalendarData, EventView } from "../../src/features/home/types";
+import {
+  DEFAULT_LAYOUT,
+  addWidget,
+  availableWidgets,
+  layoutSchema,
+  moveWidget,
+  normalizeLayout,
+  removeWidget,
+  resizeWidget,
+  setHidden,
+} from "../../src/features/home/widgets/layout";
+import { WIDGETS, WIDGET_IDS } from "../../src/features/home/widgets/registry";
 import en from "../../src/i18n/dictionaries/en";
 import fr from "../../src/i18n/dictionaries/fr";
 import { credentials, signedOut } from "./credentials";
@@ -319,6 +331,70 @@ test.describe("labels", () => {
   });
 });
 
+test.describe("widget layout", () => {
+  test("every widget offers its default size, and the default layout is valid, complete and saveable", () => {
+    for (const id of WIDGET_IDS) expect(WIDGETS[id].sizes).toContain(WIDGETS[id].defaultSize);
+    expect(layoutSchema.safeParse(DEFAULT_LAYOUT).success).toBe(true);
+    expect(normalizeLayout(DEFAULT_LAYOUT)).toEqual(DEFAULT_LAYOUT);
+    expect(DEFAULT_LAYOUT.map((item) => item.widget).sort()).toEqual([...WIDGET_IDS].sort());
+    expect(availableWidgets(DEFAULT_LAYOUT)).toEqual([]);
+  });
+
+  test("a stored layout is read safely: unknown widgets, repeats and sizes a widget lacks never reach the page", () => {
+    const read = normalizeLayout([
+      { id: "a", widget: "moods", size: "large", hidden: false },
+      { id: "b", widget: "from-a-newer-version", size: "small", hidden: false },
+      { id: "c", widget: "moods", size: "small", hidden: false },
+      { id: "a", widget: "distance", size: "small", hidden: false },
+      { id: "d", widget: "calendar", size: "small", hidden: "yes" },
+      { id: "bad id!", widget: "wishes", size: "small", hidden: false },
+      "nonsense",
+      null,
+    ]);
+    expect(read).toEqual([
+      { id: "a", widget: "moods", size: "large", hidden: false },
+      // The calendar comes only large; "yes" isn't true.
+      { id: "d", widget: "calendar", size: "large", hidden: false },
+    ]);
+    expect(normalizeLayout({ not: "a list" })).toEqual([]);
+  });
+
+  test("editing: add, remove, resize, hide and move change only what they say", () => {
+    let layout = removeWidget(DEFAULT_LAYOUT, "default-distance");
+    expect(layout.some((item) => item.widget === "distance")).toBe(false);
+    expect(availableWidgets(layout)).toEqual(["distance"]);
+    layout = addWidget(layout, "distance", "large");
+    const added = layout.at(-1)!;
+    expect(added.widget).toBe("distance");
+    // Distance doesn't come large: its default instead.
+    expect(added.size).toBe("medium");
+    expect(added.id).toMatch(/^distance-[a-z0-9]+$/);
+    expect(addWidget(layout, "distance", "small")).toBe(layout);
+
+    layout = resizeWidget(layout, "default-moods", "large");
+    expect(layout.find((item) => item.id === "default-moods")?.size).toBe("large");
+    expect(resizeWidget(layout, "default-calendar", "small").find((item) => item.widget === "calendar")?.size).toBe("large");
+
+    layout = setHidden(layout, "default-wishes", true);
+    expect(layout.find((item) => item.widget === "wishes")?.hidden).toBe(true);
+
+    const moved = moveWidget(layout, layout.length - 1, 0);
+    expect(moved[0].widget).toBe("distance");
+    expect(moved.slice(1).map((item) => item.id)).toEqual(layout.slice(0, -1).map((item) => item.id));
+    expect(layoutSchema.safeParse(moved).success).toBe(true);
+  });
+
+  test("what may be saved: the shape the database checks too", () => {
+    const ok = { id: "x", widget: "moods", size: "small", hidden: false };
+    expect(layoutSchema.safeParse([ok]).success).toBe(true);
+    expect(layoutSchema.safeParse([{ ...ok, size: "huge" }]).success).toBe(false);
+    expect(layoutSchema.safeParse([ok, ok]).success).toBe(false);
+    expect(layoutSchema.safeParse([{ ...ok, extra: 1 }]).success).toBe(false);
+    expect(layoutSchema.safeParse([{ ...ok, config: { note: "x".repeat(3000) } }]).success).toBe(false);
+    expect(layoutSchema.safeParse(Array.from({ length: 41 }, (_, i) => ({ ...ok, id: `w${i}` }))).success).toBe(false);
+  });
+});
+
 test.describe("signed out", () => {
   test.use({ storageState: signedOut });
 
@@ -335,21 +411,25 @@ test.describe("signed in", () => {
   test("the dashboard: a greeting, the countdowns, both of you, today, and what's coming", async ({ page }) => {
     await page.goto("/en");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Good (morning|afternoon|evening), .+|Still up, .+\?)$/);
-    const countdowns = page.getByRole("region", { name: en.countdowns.title });
+    // The default widgets, each its own section.
+    const featured = page.locator("li[data-widget=countdown]");
     await expect(
-      countdowns
+      featured
         .locator("[data-countdown]")
-        .first()
-        .or(countdowns.getByRole("button", { name: en.countdowns.empty.action }))
+        .or(featured.getByRole("button", { name: en.countdowns.empty.action }))
         .first(),
     ).toBeVisible();
-    for (const name of [en.home.sections.overview, en.home.sections.daily, en.home.calendar.title]) {
-      await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    for (const name of [
+      en.countdowns.title,
+      en.home.calendar.title,
+      en.home.calendar.upcoming,
+      en.home.moods.title,
+      en.home.distance.title,
+      en.home.connection.title,
+      en.home.wishes.title,
+    ]) {
+      await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
     }
-    for (const name of [en.home.moods.title, en.home.distance.title, en.home.connection.title, en.home.wishes.title]) {
-      await expect(page.getByRole("heading", { level: 3, name })).toBeVisible();
-    }
-    await expect(page.getByRole("heading", { level: 3, name: en.home.calendar.upcoming })).toBeVisible();
   });
 
   test("each card leads where it says", async ({ page }) => {
@@ -369,8 +449,8 @@ test.describe("signed in", () => {
   test("in French", async ({ page }) => {
     await page.goto("/fr");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Bonjour|Bon après-midi|Bonsoir|Encore debout)/);
-    for (const name of [fr.home.sections.overview, fr.home.sections.daily, fr.home.calendar.title]) {
-      await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    for (const name of [fr.home.calendar.title, fr.home.moods.title, fr.home.widgets.edit]) {
+      await expect(page.getByRole("heading", { level: 2, name }).or(page.getByRole("button", { name })).first()).toBeVisible();
     }
   });
 
@@ -434,3 +514,58 @@ test.describe("mood card", () => {
   });
 });
 
+
+test.describe("editing Home", () => {
+  test.skip(!credentials, "needs E2E_EMAIL and E2E_PASSWORD in .env.local");
+
+  // Looks only: nothing is saved (the layout that changes is tested in integration.spec, as the partner).
+  test("Edit Home shows the controls, the options and the library; Done leaves a clean Home", async ({ page }) => {
+    const tw = en.home.widgets;
+    await page.goto("/en");
+    const moves = page.getByRole("button", { name: /^Move / });
+    await expect(page.getByRole("button", { name: tw.edit })).toBeVisible();
+    await expect(moves).toHaveCount(0);
+    await expect(page.locator("li[data-widget]").first()).toBeVisible();
+    const widgets = await page.locator("li[data-widget]").count();
+
+    await page.getByRole("button", { name: tw.edit }).click();
+    const bar = page.getByRole("region", { name: tw.editing });
+    await expect(bar).toBeVisible();
+    await expect(moves).toHaveCount(widgets);
+    await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(widgets);
+    // Inside a widget nothing can be pressed while editing.
+    await expect(page.locator("li[data-widget] [inert]")).toHaveCount(widgets);
+    // Nothing reaches past the screen's edge, on a phone either.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    // A widget's options: its sizes, hide and remove; closing changes nothing.
+    await page.getByRole("button", { name: tw.options.replace("{name}", tw.items.moods.name) }).click();
+    const options = page.getByRole("dialog", { name: tw.items.moods.name });
+    await expect(options.getByRole("radio")).toHaveCount(3);
+    await expect(options.getByRole("button", { name: tw.hide })).toBeVisible();
+    await expect(options.getByRole("button", { name: tw.remove })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    // The library: what isn't on Home, or that everything is.
+    await bar.getByRole("button", { name: tw.add }).click();
+    const library = page.getByRole("dialog", { name: tw.library.title });
+    await expect(
+      library.getByText(tw.library.allAdded).or(library.getByRole("button", { name: /^Add / }).first()),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    // Preview hides the controls; back to editing brings them back.
+    await bar.getByRole("button", { name: tw.preview }).click();
+    await expect(moves).toHaveCount(0);
+    await bar.getByRole("button", { name: tw.backToEditing }).click();
+    await expect(moves).toHaveCount(widgets);
+
+    await bar.getByRole("button", { name: tw.done }).click();
+    await expect(bar).toBeHidden();
+    await expect(moves).toHaveCount(0);
+    await expect(page.locator("li[data-widget] [inert]")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: tw.edit })).toBeVisible();
+  });
+});

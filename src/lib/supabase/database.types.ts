@@ -922,6 +922,25 @@ export type Database = {
           },
         ]
       }
+      home_layouts: {
+        Row: {
+          updated_at: string
+          user_id: string
+          widgets: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          updated_at?: string
+          user_id: string
+          widgets?: NonNullable<Json>
+        }
+        Update: {
+          updated_at?: string
+          user_id?: string
+          widgets?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       home_update_translations: {
         Row: {
           body: string | null
@@ -1951,6 +1970,7 @@ export type Database = {
           partner_timezone: string
         }[]
       }
+      home_layout_valid: { Args: { p: Json }; Returns: boolean }
       is_media_revealed: { Args: { p_media_id: string }; Returns: boolean }
       is_space_member: { Args: { p_space_id: string }; Returns: boolean }
       is_space_member_for_user: {
@@ -1991,6 +2011,7 @@ export type Database = {
         Args: { p_card: string; p_saved: boolean }
         Returns: Json
       }
+      save_home_layout: { Args: { p_widgets: Json }; Returns: string }
       save_letter: {
         Args: {
           p_body: string

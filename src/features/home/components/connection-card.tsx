@@ -58,7 +58,7 @@ export function ConnectionCard({ day, people, spaceId }: { day: ConnectionDay | 
       </CardTitle>
       {day ? (
         <>
-          <p id="home-connection-prompt" lang={locale} className="line-clamp-4 font-serif text-[clamp(1.375rem,1.2rem+0.7vw,1.75rem)] leading-snug text-balance text-ink">
+          <p id="home-connection-prompt" lang={locale} className="line-clamp-4 font-serif text-[clamp(1.125rem,6cqi,1.75rem)] leading-snug text-balance text-ink">
             {day.activity.prompt[locale]}
           </p>
           <div className="mt-auto flex flex-col gap-4">

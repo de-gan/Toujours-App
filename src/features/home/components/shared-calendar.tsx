@@ -1,30 +1,32 @@
 "use client";
 
 /**
- * The shared calendar on Home: the month beside the chosen day, and what's
- * coming up. Both of you add, change and delete events (the database
- * enforces who may); countdowns are events too and open their own form.
- * Your anniversary, sealed letters, your letters on their way and presents
- * that unlock have their day here as well, as far as you may know of them.
+ * The shared calendar on Home: the month, and the chosen day beside it (or
+ * below it, in a narrower widget: container queries). Both of you add,
+ * change and delete events (the database enforces who may); countdowns are
+ * events too and open their own form. Your anniversary, sealed letters,
+ * your letters on their way and presents that unlock have their day here as
+ * well, as far as you may know of them. What's coming up is its own widget
+ * (UpcomingWidget); choosing a date there opens its day here.
  *
  * The whole calendar is read once (loadCalendar), so months change at once;
  * it is re-read when either of you changes an event (Realtime on events).
  */
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { CountdownDialog } from "@/features/countdowns/components/countdown-dialog";
 import type { CountdownView } from "@/features/countdowns/types";
 import type { People } from "@/features/together/components/people";
 import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { useNow } from "@/lib/use-now";
 import { useTimeZone } from "@/lib/use-time-zone";
-import { byDay, monthGrid, monthOf, occurrencesBetween, todayIn, upcoming, type Occurrence } from "../calendar";
-import { UPCOMING_MAX } from "../constants";
+import { useI18n } from "@/i18n/client";
+import { listenForCalendarFocus } from "../calendar-focus";
+import { byDay, monthGrid, monthOf, occurrencesBetween, todayIn, type Occurrence } from "../calendar";
 import type { CalendarData, EventView } from "../types";
 import { cardSurface } from "./dashboard-card";
 import { CalendarDay } from "./calendar-day";
 import { CalendarMonth } from "./calendar-month";
-import { CalendarUpcoming } from "./calendar-upcoming";
 import { EventDialog } from "./event-dialog";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +47,7 @@ export function SharedCalendar({
   spaceId: string;
   people: People;
 }) {
-  const router = useRouter();
+  const { t } = useI18n();
   const zone = useTimeZone(timeZone);
   const now = useNow(60_000, data.checkedAt);
   const today = todayIn(now, zone);
@@ -56,9 +58,9 @@ export function SharedCalendar({
   const month = chosenMonth ?? monthOf(today);
   const selected = chosen ?? today;
   const [focused, setFocused] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<DialogState>({ key: 0, kind: "event", event: null, date: "" });
-  const [open, setOpen] = useState(false);
+  const { addOn, edit, dialogs } = useCalendarDialogs(zone);
   const dayRef = useRef<HTMLElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
 
   const ids = useMemo(() => data.events.map((event) => event.id), [data.events]);
   useLiveRefresh("calendar", spaceId, TABLES, ids);
@@ -75,20 +77,6 @@ export function SharedCalendar({
         : (byDay(occurrencesBetween(data, selected, selected, zone), selected, selected).get(selected) ?? []),
     [data, selected, from, to, shown, zone],
   );
-  const next = useMemo(() => upcoming(data, now, zone, UPCOMING_MAX), [data, now, zone]);
-
-  const addOn = (date: string) => {
-    setDialog((current) => ({ key: current.key + 1, kind: "event", event: null, date }));
-    setOpen(true);
-  };
-  const edit = (event: EventView) => {
-    setDialog((current) =>
-      event.countdown
-        ? { key: current.key + 1, kind: "countdown", countdown: event.countdown }
-        : { key: current.key + 1, kind: "event", event, date: "" },
-    );
-    setOpen(true);
-  };
 
   const select = (day: string) => {
     setSelected(day);
@@ -103,61 +91,93 @@ export function SharedCalendar({
     if (monthOf(selected) !== target) setSelected(target === monthOf(today) ? today : `${target}-01`);
     setFocused(null);
   };
-  const openUpcoming = (o: Occurrence) => {
+  // A date chosen in Upcoming: its month and day, the item marked, the calendar in view.
+  const reveal = useEffectEvent((o: Occurrence) => {
     setMonth(monthOf(o.firstDay));
     setSelected(o.firstDay);
     setFocused(o.key);
-    // On a phone the day sits below the month: bring it into view.
-    requestAnimationFrame(() => dayRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
-  };
+    requestAnimationFrame(() => {
+      sectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+      dayRef.current?.focus({ preventScroll: true });
+    });
+  });
+  useEffect(() => listenForCalendarFocus((o) => reveal(o)), []);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
-      <div className={cn(cardSurface, "gap-0 p-3 sm:p-6 lg:col-span-8")}>
-        <CalendarMonth
-          month={month}
-          days={days}
-          byDay={shown}
-          today={today}
-          selected={selected}
-          people={people}
-          onMonth={changeMonth}
-          onSelect={select}
-          onPick={pick}
-        />
+    <section ref={sectionRef} aria-labelledby="home-calendar" className="flex h-full scroll-mt-24 flex-col gap-4">
+      <h2 id="home-calendar" className="type-label text-ink-soft">
+        {t.home.calendar.title}
+      </h2>
+      <div className="grid gap-6 @4xl:grid-cols-12 @4xl:gap-10">
+        <div className={cn(cardSurface, "gap-0 p-3 sm:p-6 @4xl:col-span-8")}>
+          <CalendarMonth
+            month={month}
+            days={days}
+            byDay={shown}
+            today={today}
+            selected={selected}
+            people={people}
+            onMonth={changeMonth}
+            onSelect={select}
+            onPick={pick}
+          />
+        </div>
+        <div className="@4xl:col-span-4">
+          <CalendarDay
+            ref={dayRef}
+            day={selected}
+            items={selectedItems}
+            focused={focused}
+            people={people}
+            onAdd={() => addOn(selected)}
+            onEdit={edit}
+          />
+        </div>
       </div>
-      <div className="flex flex-col gap-8 lg:col-span-4">
-        <CalendarDay
-          ref={dayRef}
-          day={selected}
-          items={selectedItems}
-          focused={focused}
-          people={people}
-          onAdd={() => addOn(selected)}
-          onEdit={edit}
-        />
-        <CalendarUpcoming items={next} now={now} people={people} onOpen={openUpcoming} />
-      </div>
-
-      {dialog.kind === "event" ? (
-        <EventDialog
-          key={dialog.key}
-          open={open}
-          onOpenChange={setOpen}
-          event={dialog.event}
-          date={dialog.date}
-          defaultZone={zone}
-        />
-      ) : (
-        <CountdownDialog
-          key={dialog.key}
-          open={open}
-          onOpenChange={setOpen}
-          countdown={dialog.countdown}
-          defaultZone={zone}
-          onSaved={() => router.refresh()}
-        />
-      )}
-    </div>
+      {dialogs}
+    </section>
   );
+}
+
+/** Adding and changing dates: the event form, or a countdown's own. */
+export function useCalendarDialogs(zone: string) {
+  const router = useRouter();
+  const [dialog, setDialog] = useState<DialogState>({ key: 0, kind: "event", event: null, date: "" });
+  const [open, setOpen] = useState(false);
+
+  const addOn = (date: string) => {
+    setDialog((current) => ({ key: current.key + 1, kind: "event", event: null, date }));
+    setOpen(true);
+  };
+  const edit = (event: EventView) => {
+    setDialog((current) =>
+      event.countdown
+        ? { key: current.key + 1, kind: "countdown", countdown: event.countdown }
+        : { key: current.key + 1, kind: "event", event, date: "" },
+    );
+    setOpen(true);
+  };
+
+  const dialogs =
+    dialog.kind === "event" ? (
+      <EventDialog
+        key={dialog.key}
+        open={open}
+        onOpenChange={setOpen}
+        event={dialog.event}
+        date={dialog.date}
+        defaultZone={zone}
+      />
+    ) : (
+      <CountdownDialog
+        key={dialog.key}
+        open={open}
+        onOpenChange={setOpen}
+        countdown={dialog.countdown}
+        defaultZone={zone}
+        onSaved={() => router.refresh()}
+      />
+    );
+
+  return { addOn, edit, dialogs };
 }

@@ -2,14 +2,16 @@
 
 /**
  * Upcoming: the next few things on the calendar, soonest first, nothing
- * that is over. Each opens its day on the calendar, with its details.
+ * that is over. Each opens (onOpen): its day on the calendar, or the date
+ * itself (UpcomingWidget decides); one that can't be opened is only shown.
  */
 import { Repeat } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { People } from "@/features/together/components/people";
 import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
+import { cn } from "@/lib/utils";
 import type { Occurrence } from "../calendar";
 import { UPCOMING_SHOWN } from "../constants";
 import { useCalendarText } from "./calendar-text";
@@ -19,11 +21,13 @@ export function CalendarUpcoming({
   now,
   people,
   onOpen,
+  canOpen = () => true,
 }: {
   items: Occurrence[];
   now: number;
   people: People;
   onOpen: (occurrence: Occurrence) => void;
+  canOpen?: (occurrence: Occurrence) => boolean;
 }) {
   const { t } = useI18n();
   const tc = t.home.calendar;
@@ -32,10 +36,7 @@ export function CalendarUpcoming({
   const shown = all ? items : items.slice(0, UPCOMING_SHOWN);
 
   return (
-    <section aria-labelledby="calendar-upcoming" className="flex flex-col gap-3">
-      <h3 id="calendar-upcoming" className="type-label text-ink-soft">
-        {tc.upcoming}
-      </h3>
+    <div className="flex flex-col gap-3">
       {items.length === 0 ? (
         <p className="text-small text-ink-soft italic">{tc.upcomingEmpty}</p>
       ) : (
@@ -45,11 +46,9 @@ export function CalendarUpcoming({
             const yearly = o.item.kind === "anniversary" || (o.item.kind === "event" && o.item.event.repeatsYearly);
             return (
               <li key={o.key}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(o)}
-                  aria-label={interpolate(tc.show, { title })}
-                  className="grid w-full cursor-pointer grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3.5 px-1 py-3 text-left transition-colors duration-200 hover:bg-ivory/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+                <Row
+                  open={canOpen(o) ? () => onOpen(o) : null}
+                  label={interpolate(tc.show, { title })}
                 >
                   <span aria-hidden className="flex flex-col items-start">
                     <span className="type-numeral text-[1.75rem] leading-none text-ink">
@@ -69,7 +68,7 @@ export function CalendarUpcoming({
                       {yearly ? <Repeat aria-label={tc.yearly} strokeWidth={1.5} className="size-3" /> : null}
                     </span>
                   </span>
-                </button>
+                </Row>
               </li>
             );
           })}
@@ -80,6 +79,26 @@ export function CalendarUpcoming({
           {all ? tc.showLess : tc.showMore}
         </Button>
       ) : null}
-    </section>
+    </div>
+  );
+}
+
+const rowClass = "grid w-full grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3.5 px-1 py-3 text-left";
+
+/** A date: a button when it can be opened, otherwise just shown. */
+function Row({ open, label, children }: { open: (() => void) | null; label: string; children: ReactNode }) {
+  if (!open) return <div className={rowClass}>{children}</div>;
+  return (
+    <button
+      type="button"
+      onClick={open}
+      aria-label={label}
+      className={cn(
+        rowClass,
+        "cursor-pointer transition-colors duration-200 hover:bg-ivory/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
+      )}
+    >
+      {children}
+    </button>
   );
 }

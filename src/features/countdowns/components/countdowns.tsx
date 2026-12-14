@@ -1,17 +1,20 @@
 "use client";
 
 /**
- * Home's countdowns: the featured one large (the pinned one, else the next
- * reunion, else the soonest), with `aside` beside it (today's affirmation),
- * then the others as cards: a row you swipe on a phone, a grid that opens
- * up on wider screens. Tapping any card opens it to change or delete.
+ * Home's countdowns, as two widgets:
+ * - FeaturedCountdownWidget: the featured one (the pinned one, else the next
+ *   reunion, else the soonest), large, or the way to add the first;
+ * - CountdownListWidget: the others, as cards in a grid that opens up as
+ *   the widget widens (container queries).
+ * Tapping any card opens it to change or delete.
  *
- * Shown from the server's data, which is re-read whenever either of you
- * creates, changes or deletes one (useLiveRefresh on events), so both
+ * Each is shown from the server's data, which is re-read whenever either of
+ * you creates, changes or deletes one (useLiveRefresh on events), so both
  * screens stay the same without a reload.
  */
+import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
@@ -27,35 +30,27 @@ import { CountdownDialog } from "./countdown-dialog";
 import { FeaturedCountdown } from "./featured-countdown";
 
 const TABLES = ["events"] as const;
-/** Cards shown before "Show more" on wider screens (a phone swipes through all). */
+/** Cards shown before "Show more". */
 const SHOWN = 3;
 
-export function Countdowns({
-  countdowns,
-  checkedAt,
-  spaceId,
-  timeZone,
-  aside,
-}: {
+type Props = {
   countdowns: CountdownView[];
   /** When they were read (ms): the first frame, so the markup hydrates. */
   checkedAt: number;
   spaceId: string;
   /** The viewer's saved zone, until the browser's is known. */
   timeZone: string | null;
-  /** Shown beside the featured countdown. */
-  aside?: ReactNode;
-}) {
-  const { t, locale } = useI18n();
-  const tc = t.countdowns;
+};
+
+/** What both widgets share: the clock, live updates, and the dialog to add or change one. */
+function useCountdowns({ countdowns, checkedAt, spaceId, timeZone }: Props, channel: string) {
   const router = useRouter();
   const viewerZone = useTimeZone(timeZone);
   const now = useNow(1000, checkedAt);
   const [dialog, setDialog] = useState<{ key: number; countdown: CountdownView | null }>({ key: 0, countdown: null });
   const [open, setOpen] = useState(false);
-  const [all, setAll] = useState(false);
   useLiveRefresh(
-    "countdowns",
+    channel,
     spaceId,
     TABLES,
     countdowns.map((countdown) => countdown.id),
@@ -66,46 +61,74 @@ export function Countdowns({
     setOpen(true);
   };
 
-  const featured = featuredCountdown(countdowns, now);
-  const others = countdowns.filter((countdown) => countdown !== featured);
+  const dialogElement = (
+    <CountdownDialog
+      key={dialog.key}
+      open={open}
+      onOpenChange={setOpen}
+      countdown={dialog.countdown}
+      defaultZone={viewerZone}
+      defaultCategory={countdowns.some((countdown) => countdown.category === "reunion") ? "custom" : "reunion"}
+      onSaved={() => router.refresh()}
+    />
+  );
+
+  return { now, viewerZone, edit, dialog: dialogElement, featured: featuredCountdown(countdowns, now) };
+}
+
+export function FeaturedCountdownWidget(props: Props) {
+  const { t } = useI18n();
+  const tc = t.countdowns;
+  const { now, viewerZone, edit, dialog, featured } = useCountdowns(props, "countdown-featured");
+
+  return (
+    <>
+      {featured ? (
+        <FeaturedCountdown
+          countdown={featured}
+          now={now}
+          viewerZone={viewerZone}
+          onEdit={() => edit(featured)}
+          onAdd={() => edit(null)}
+        />
+      ) : (
+        <div className="flex h-full min-h-56 flex-col justify-center rounded-media border border-dashed border-stone bg-ivory/50 p-[clamp(1rem,6cqi,2rem)]">
+          <EmptyState
+            title={tc.empty.title}
+            body={tc.empty.body}
+            action={<Button onClick={() => edit(null)}>{tc.empty.action}</Button>}
+          />
+        </div>
+      )}
+      {dialog}
+    </>
+  );
+}
+
+export function CountdownListWidget(props: Props) {
+  const { t, locale } = useI18n();
+  const tc = t.countdowns;
+  const { now, viewerZone, edit, dialog, featured } = useCountdowns(props, "countdown-list");
+  const [all, setAll] = useState(false);
+  const others = props.countdowns.filter((countdown) => countdown !== featured);
   const hidden = others.length - SHOWN;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-        <div className="lg:col-span-7">
-          {featured ? (
-            <FeaturedCountdown
-              countdown={featured}
-              now={now}
-              viewerZone={viewerZone}
-              onEdit={() => edit(featured)}
-              onAdd={() => edit(null)}
-            />
-          ) : (
-            <div className="flex h-full min-h-72 flex-col justify-center rounded-media border border-dashed border-stone bg-ivory/50 p-6 sm:p-8">
-              <EmptyState
-                title={tc.empty.title}
-                body={tc.empty.body}
-                action={<Button onClick={() => edit(null)}>{tc.empty.action}</Button>}
-              />
-            </div>
-          )}
-        </div>
-        {aside ? <div className="lg:col-span-5">{aside}</div> : null}
+    <section aria-labelledby="home-countdowns" className="flex h-full flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 id="home-countdowns" className="type-label text-ink-soft">
+          {tc.title}
+        </h2>
+        <Button variant="quiet" size="sm" onClick={() => edit(null)}>
+          <Plus aria-hidden />
+          {tc.add}
+        </Button>
       </div>
-
       {others.length ? (
-        <div className="flex flex-col gap-4">
-          <ul
-            aria-label={tc.title}
-            className="-mx-gutter flex snap-x snap-mandatory gap-4 overflow-x-auto px-gutter pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3"
-          >
+        <>
+          <ul aria-labelledby="home-countdowns" className="grid gap-4 @lg:grid-cols-2 @4xl:grid-cols-3">
             {others.map((countdown, index) => (
-              <li
-                key={countdown.id}
-                className={cn("w-[78%] shrink-0 snap-start sm:w-auto", !all && index >= SHOWN && "sm:hidden")}
-              >
+              <li key={countdown.id} className={cn(!all && index >= SHOWN && "hidden")}>
                 <CountdownCard
                   countdown={countdown}
                   now={now}
@@ -117,22 +140,17 @@ export function Countdowns({
             ))}
           </ul>
           {hidden > 0 ? (
-            <Button variant="quiet" size="sm" className="hidden self-start sm:inline-flex" onClick={() => setAll(!all)}>
+            <Button variant="quiet" size="sm" className="self-start" onClick={() => setAll(!all)}>
               {all ? t.home.countdownsFewer : plural(t.home.countdownsMore, hidden, locale)}
             </Button>
           ) : null}
-        </div>
-      ) : null}
-
-      <CountdownDialog
-        key={dialog.key}
-        open={open}
-        onOpenChange={setOpen}
-        countdown={dialog.countdown}
-        defaultZone={viewerZone}
-        defaultCategory={countdowns.some((countdown) => countdown.category === "reunion") ? "custom" : "reunion"}
-        onSaved={() => router.refresh()}
-      />
-    </div>
+        </>
+      ) : (
+        <p className="flex flex-1 items-center rounded-media border border-dashed border-stone p-[clamp(1rem,6cqi,2rem)] text-small text-ink-soft italic">
+          {tc.othersEmpty}
+        </p>
+      )}
+      {dialog}
+    </section>
   );
 }

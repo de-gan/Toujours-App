@@ -14,12 +14,21 @@ import { letterPath } from "@/features/letters/paths";
 import { surprisesPath } from "@/features/surprises/paths";
 import type { People } from "@/features/together/components/people";
 import { useI18n } from "@/i18n/client";
+import type { Locale } from "@/i18n/config";
 import { interpolate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import type { Occurrence } from "../calendar";
 import { settingsPath } from "../paths";
 import type { EventView } from "../types";
 import { useCalendarText } from "./calendar-text";
+
+/** Where an item that isn't an event is opened: its letter, the presents, or the space's settings. */
+export function occurrenceHref(o: Occurrence, locale: Locale): string | null {
+  if (o.item.kind === "sealedLetter" || o.item.kind === "letterOut") return letterPath(locale, o.item.id);
+  if (o.item.kind === "present") return surprisesPath(locale);
+  if (o.item.kind === "anniversary") return `${settingsPath(locale)}#settings-space`;
+  return null;
+}
 
 export function CalendarDay({
   ref,
@@ -45,7 +54,7 @@ export function CalendarDay({
   const heading = text.formatDay(day, { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <section ref={ref} aria-labelledby="calendar-day" className="flex scroll-mt-24 flex-col gap-4">
+    <section ref={ref} tabIndex={-1} aria-labelledby="calendar-day" className="flex scroll-mt-24 flex-col gap-4 outline-none">
       <div className="flex items-center justify-between gap-4">
         <h3 id="calendar-day" className="font-serif text-subheading text-ink first-letter:uppercase">
           {heading}
@@ -62,14 +71,18 @@ export function CalendarDay({
         <ul className="flex flex-col gap-2.5">
           {items.map((o) => {
             const event = o.item.kind === "event" ? o.item.event : null;
-            const link =
-              o.item.kind === "sealedLetter" || o.item.kind === "letterOut"
-                ? { href: letterPath(locale, o.item.id), label: tc.openLetter }
-                : o.item.kind === "present"
-                  ? { href: surprisesPath(locale), label: tc.openPresents }
-                  : o.item.kind === "anniversary"
-                    ? { href: `${settingsPath(locale)}#settings-space`, label: tc.openSettings }
-                    : null;
+            const href = occurrenceHref(o, locale);
+            const link = href
+              ? {
+                  href,
+                  label:
+                    o.item.kind === "present"
+                      ? tc.openPresents
+                      : o.item.kind === "anniversary"
+                        ? tc.openSettings
+                        : tc.openLetter,
+                }
+              : null;
             const when = text.when(o);
             return (
               <li
