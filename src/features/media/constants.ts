@@ -6,8 +6,10 @@
 
 export const MEDIA_BUCKET = "relationship-media";
 
-/** Kinds an uploaded file can be. ("audio" exists in the schema for surprises only.) */
+/** Kinds an uploaded file can be. */
 export type MemoryMediaKind = "photo" | "video" | "drawing";
+/** What the server accepts as an upload: the above, plus audio (for surprises only). */
+export type UploadKind = MemoryMediaKind | "audio";
 
 const MiB = 1024 * 1024;
 
@@ -26,11 +28,23 @@ export const VIDEO_TYPES = {
   "video/webm": "webm",
 } as const;
 
+/** The bucket's audio types (its allowed_mime_types), with their file extensions. */
+export const AUDIO_TYPES = {
+  "audio/mpeg": "mp3",
+  "audio/mp4": "m4a",
+  "audio/aac": "aac",
+  "audio/ogg": "ogg",
+  "audio/wav": "wav",
+  "audio/webm": "weba",
+} as const;
+
 export type ImageMime = keyof typeof IMAGE_TYPES;
 export type VideoMime = keyof typeof VIDEO_TYPES;
+export type AudioMime = keyof typeof AUDIO_TYPES;
 
 export const MAX_IMAGE_BYTES = 25 * MiB;
 export const MAX_VIDEO_BYTES = 50 * MiB; // the bucket's own limit
+export const MAX_AUDIO_BYTES = 50 * MiB;
 export const MAX_DERIVATIVE_BYTES = 5 * MiB;
 export const MAX_FILES_PER_BATCH = 30;
 
@@ -42,11 +56,17 @@ export function isVideoMime(value: string): value is VideoMime {
   return value in VIDEO_TYPES;
 }
 
-export function extensionFor(mime: ImageMime | VideoMime): string {
-  return isImageMime(mime) ? IMAGE_TYPES[mime] : VIDEO_TYPES[mime];
+export function isAudioMime(value: string): value is AudioMime {
+  return value in AUDIO_TYPES;
+}
+
+export function extensionFor(mime: ImageMime | VideoMime | AudioMime): string {
+  if (isImageMime(mime)) return IMAGE_TYPES[mime];
+  return isVideoMime(mime) ? VIDEO_TYPES[mime] : AUDIO_TYPES[mime];
 }
 
 export function maxBytesFor(mime: string): number {
+  if (isAudioMime(mime)) return MAX_AUDIO_BYTES;
   return isVideoMime(mime) ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
 }
 
@@ -69,7 +89,7 @@ export const DERIVATIVE_SIZES: Record<DerivativeVariant, number> = {
 };
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const ORIGINAL_EXT = "(jpg|png|webp|gif|heic|heif|mp4|mov|webm)";
+const ORIGINAL_EXT = "(jpg|png|webp|gif|heic|heif|mp4|mov|webm|mp3|m4a|aac|ogg|wav|weba)";
 
 /** `{space}/{user}/{uuid}.{ext}`, the only original name the app creates. */
 export const ORIGINAL_PATH = new RegExp(`^(${UUID})/(${UUID})/${UUID}\\.${ORIGINAL_EXT}$`);

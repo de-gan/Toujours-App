@@ -7,6 +7,9 @@
  * never tracked), here, on Together or in Settings; the partner's city and
  * the distance arrive only while you both share (get_together_distance).
  * Nothing is shown that either of you hasn't set.
+ *
+ * In a small widget: the number and the time between you only (container
+ * query); the cities and changing yours are in the medium size and Together.
  */
 import { MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -64,11 +67,11 @@ export function DistanceCard({ distance, people, unit }: { distance: DistanceVie
       {km !== null && mine && theirs ? (
         <>
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="type-numeral text-[clamp(2.75rem,2.2rem+2vw,3.75rem)] leading-none text-ink">{main}</span>
+            <span className="type-numeral text-[clamp(2.25rem,14cqi,3.75rem)] leading-none text-ink">{main}</span>
             <span className="text-caption text-ink-soft">{other}</span>
           </p>
           {/* The arc between you, a dot at each end in each person's ink: decorative. */}
-          <svg aria-hidden viewBox="0 0 300 64" preserveAspectRatio="none" className="h-14 w-full overflow-visible">
+          <svg aria-hidden viewBox="0 0 300 64" preserveAspectRatio="none" className="h-14 w-full overflow-visible @max-xs:hidden">
             <path
               d="M 8 56 Q 150 -28 292 56"
               fill="none"
@@ -81,7 +84,7 @@ export function DistanceCard({ distance, people, unit }: { distance: DistanceVie
             <circle cx="8" cy="56" r="5" fill={inkVar[people.me.ink]} />
             <circle cx="292" cy="56" r="5" fill={inkVar[partner.ink]} />
           </svg>
-          <div className="-mt-3 grid grid-cols-2 gap-4">
+          <div className="-mt-3 grid grid-cols-2 gap-4 @max-xs:hidden">
             <End person={people.me} label={mine.label} zone={mine.timezone} now={now} />
             <End person={partner} label={theirs.label ?? ""} zone={theirs.timezone} now={now} align="end" />
           </div>
@@ -97,7 +100,7 @@ export function DistanceCard({ distance, people, unit }: { distance: DistanceVie
       <Button
         variant={mine ? "quiet" : "secondary"}
         size="sm"
-        className={cn("mt-auto self-start", mine && "-ml-1")}
+        className={cn("mt-auto self-start", mine && "-ml-1 @max-xs:hidden")}
         onClick={() => setOpen(true)}
       >
         <MapPin aria-hidden strokeWidth={1.5} />

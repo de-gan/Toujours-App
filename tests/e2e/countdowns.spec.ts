@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { countdownSchema } from "../../src/features/countdowns/schemas";
-import { byCountdownOrder, countdownPhase, daysUntil } from "../../src/features/countdowns/time";
+import { byCountdownOrder, countdownPhase, daysToGo, daysUntil } from "../../src/features/countdowns/time";
+import { countdown as clock } from "../../src/features/home/time";
 import en from "../../src/i18n/dictionaries/en";
 import fr from "../../src/i18n/dictionaries/fr";
 import { credentials, partnerCredentials, signedOut } from "./credentials";
@@ -29,6 +30,17 @@ test.describe("days", () => {
     // Paris moves to summer time on 28 March 2027.
     const now = Date.parse("2027-03-27T10:00:00Z");
     expect(daysUntil("2027-03-29T00:00:00+02:00", "Europe/Paris", now)).toBe(2);
+  });
+
+  test("days to go are the featured clock's days, not calendar days", () => {
+    // 13 Dec, 14:16 in Guadeloupe; an all-day countdown on Sunday 18 April starts at midnight there.
+    const now = Date.parse("2026-12-13T18:16:00Z");
+    const reunion = "2027-04-18T00:00:00-04:00";
+    expect(daysUntil(reunion, "America/Guadeloupe", now)).toBe(126);
+    expect(daysToGo(reunion, now)).toBe(125);
+    expect(daysToGo(reunion, now)).toBe(clock(Date.parse(reunion), now).days);
+    // Two calendar days away but under two days left: one day to go (then "tomorrow").
+    expect(daysToGo("2027-01-01T08:00:00Z", Date.parse("2026-12-30T20:00:00Z"))).toBe(1);
   });
 
   test("upcoming, today, ongoing and past", () => {
@@ -173,8 +185,12 @@ test.describe("both partners", () => {
       await dialog.getByRole("button", { name: en.countdowns.form.save }).click();
       await expect(dialog).toBeHidden();
       await expect(a.getByRole("heading", { level: 2, name: `until ${second}` })).toBeVisible({ timeout: 15_000 });
-      // Both appear once in Coming up too, and a row opens its countdown.
-      await expect(a.getByRole("button", { name: `${en.home.coming.change}: ${title}` })).toBeVisible();
+      // Both are on the calendar too: Upcoming lists them (years ahead, so possibly under "Show more").
+      const more = a.getByRole("button", { name: en.home.calendar.showMore });
+      if (await more.count()) await more.click();
+      await expect(
+        a.getByRole("button", { name: en.home.calendar.show.replace("{title}", title), exact: true }),
+      ).toBeVisible();
 
       // B changes A's countdown; A sees the change.
       await b.getByRole("button", { name: `Change “${title}”` }).click();

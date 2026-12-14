@@ -43,7 +43,7 @@ async function CheckInHistoryContent() {
         {t.together.checkIn.back}
       </Link>
       <PageHeader title={t.together.checkIn.historyTitle} standfirst={t.together.checkIn.historyIntro} className="mt-6" />
-      <div className="mt-12 lg:mt-16">
+      <div className="mt-intro">
         <CheckInHistory
           key={member.id}
           initial={entries}

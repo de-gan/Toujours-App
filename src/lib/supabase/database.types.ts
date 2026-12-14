@@ -100,43 +100,6 @@ export type Database = {
           },
         ]
       }
-      affirmation_weeks: {
-        Row: {
-          affirmation_id: string
-          chosen_at: string
-          space_id: string
-          week_start: string
-        }
-        ComputedFields: never
-        Insert: {
-          affirmation_id: string
-          chosen_at?: string
-          space_id: string
-          week_start: string
-        }
-        Update: {
-          affirmation_id?: string
-          chosen_at?: string
-          space_id?: string
-          week_start?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "affirmation_weeks_affirmation_id_fkey"
-            columns: ["affirmation_id"]
-            isOneToOne: false
-            referencedRelation: "affirmations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "affirmation_weeks_space_id_fkey"
-            columns: ["space_id"]
-            isOneToOne: false
-            referencedRelation: "couple_spaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       affirmations: {
         Row: {
           created_at: string
@@ -754,6 +717,7 @@ export type Database = {
           icon: string | null
           id: string
           is_main: boolean
+          location: string | null
           publish_at: string
           repeats_yearly: boolean
           show_countdown: boolean
@@ -776,6 +740,7 @@ export type Database = {
           icon?: string | null
           id?: string
           is_main?: boolean
+          location?: string | null
           publish_at?: string
           repeats_yearly?: boolean
           show_countdown?: boolean
@@ -797,6 +762,7 @@ export type Database = {
           icon?: string | null
           id?: string
           is_main?: boolean
+          location?: string | null
           publish_at?: string
           repeats_yearly?: boolean
           show_countdown?: boolean
@@ -955,6 +921,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      home_layouts: {
+        Row: {
+          updated_at: string
+          user_id: string
+          widgets: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          updated_at?: string
+          user_id: string
+          widgets?: NonNullable<Json>
+        }
+        Update: {
+          updated_at?: string
+          user_id?: string
+          widgets?: NonNullable<Json>
+        }
+        Relationships: []
       }
       home_update_translations: {
         Row: {
@@ -1608,6 +1593,33 @@ export type Database = {
           },
         ]
       }
+      surprise_item_secrets: {
+        Row: {
+          item_id: string
+          secret: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          item_id: string
+          secret: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          item_id?: string
+          secret?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "surprise_item_secrets_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: true
+            referencedRelation: "surprise_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       surprise_item_translations: {
         Row: {
           content: string | null
@@ -1643,6 +1655,7 @@ export type Database = {
       }
       surprise_items: {
         Row: {
+          config: Json | null
           content: string | null
           created_at: string
           id: string
@@ -1655,6 +1668,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          config?: Json | null
           content?: string | null
           created_at?: string
           id?: string
@@ -1666,6 +1680,7 @@ export type Database = {
           surprise_id: string
         }
         Update: {
+          config?: Json | null
           content?: string | null
           created_at?: string
           id?: string
@@ -1764,6 +1779,7 @@ export type Database = {
           label: string | null
           parent_id: string | null
           position: number
+          present_type: string | null
           publish_at: string
           reveal_at: string | null
           space_id: string
@@ -1784,6 +1800,7 @@ export type Database = {
           label?: string | null
           parent_id?: string | null
           position?: number
+          present_type?: string | null
           publish_at?: string
           reveal_at?: string | null
           space_id: string
@@ -1803,6 +1820,7 @@ export type Database = {
           label?: string | null
           parent_id?: string | null
           position?: number
+          present_type?: string | null
           publish_at?: string
           reveal_at?: string | null
           space_id?: string
@@ -1898,6 +1916,10 @@ export type Database = {
         Returns: undefined
       }
       can_view_media: { Args: { p_media_id: string }; Returns: boolean }
+      check_present_answer: {
+        Args: { p_answer: string; p_item: string; p_step: number }
+        Returns: Json
+      }
       connection_activity_json: { Args: { p_id: string }; Returns: Json }
       connection_answered: {
         Args: { p_day: string; p_space: string }
@@ -1948,6 +1970,7 @@ export type Database = {
           partner_timezone: string
         }[]
       }
+      home_layout_valid: { Args: { p: Json }; Returns: boolean }
       is_media_revealed: { Args: { p_media_id: string }; Returns: boolean }
       is_space_member: { Args: { p_space_id: string }; Returns: boolean }
       is_space_member_for_user: {
@@ -1955,6 +1978,7 @@ export type Database = {
         Returns: boolean
       }
       is_space_owner: { Args: { p_space_id: string }; Returns: boolean }
+      is_surprise_item_owner: { Args: { p_item: string }; Returns: boolean }
       jar_state: { Args: Record<PropertyKey, never>; Returns: Json }
       list_sealed_letters: {
         Args: Record<PropertyKey, never>
@@ -1987,6 +2011,7 @@ export type Database = {
         Args: { p_card: string; p_saved: boolean }
         Returns: Json
       }
+      save_home_layout: { Args: { p_widgets: Json }; Returns: string }
       save_letter: {
         Args: {
           p_body: string
@@ -2014,14 +2039,6 @@ export type Database = {
       }
       space_today: { Args: { p_space: string }; Returns: string }
       surprise_is_open: { Args: { p_surprise_id: string }; Returns: boolean }
-      weekly_affirmation: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          affirmation_id: string
-          next_change_at: string
-          week_start: string
-        }[]
-      }
     }
     Enums: {
       [_ in never]: never

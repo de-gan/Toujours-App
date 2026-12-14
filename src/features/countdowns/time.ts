@@ -5,7 +5,7 @@
  * place (its time zone), so "in 3 days" and "today" read the same for both
  * of you, wherever each of you is.
  */
-import { instantToZoned } from "@/features/home/time";
+import { countdown as remaining, instantToZoned } from "@/features/home/time";
 
 const DAY_MS = 86_400_000;
 
@@ -16,6 +16,16 @@ export function daysUntil(startAt: string, zone: string, now: number): number {
   const target = instantToZoned(startAt, zone).date;
   const today = instantToZoned(new Date(now).toISOString(), zone).date;
   return Math.round(dayNumber(target) - dayNumber(today));
+}
+
+/**
+ * Whole days left until it starts: the big number on the featured
+ * countdown's clock. "N days to go" uses this everywhere, so the clock and
+ * every line about the same moment agree (only "today" and "tomorrow"
+ * name calendar days).
+ */
+export function daysToGo(startAt: string, now: number): number {
+  return remaining(Date.parse(startAt), now).days;
 }
 
 export type CountdownPhase = "upcoming" | "today" | "ongoing" | "past";

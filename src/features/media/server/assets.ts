@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * Registering and removing uploaded media, shared by every feature that
- * stores photos or videos (memories, surprises). Runs as the member: the
+ * stores photos, videos or audio (memories, surprises). Runs as the member: the
  * Storage and media_assets policies decide what they may read, write or
  * delete; the checks here add what policies can't (size, type, signature).
  */
@@ -16,14 +16,14 @@ import {
   derivativePath,
   maxBytesFor,
   type DerivativeVariant,
-  type MemoryMediaKind,
+  type UploadKind,
 } from "../constants";
 import { assetPaths, mediaInUseElsewhere, mimeMatchesKind, verifySignature, type Supabase } from "./media";
 
 export type UploadedObject = {
   /** The original's path, as the browser uploaded it. */
   path: string;
-  kind: MemoryMediaKind;
+  kind: UploadKind;
   /** Which small copies the browser uploaded next to it, by extension. */
   derivatives: Partial<Record<DerivativeVariant, "webp" | "jpg" | null>>;
   /** Presentation hints measured in the browser (display only). */
@@ -54,7 +54,10 @@ export async function registerUploadedAsset(
 
   const storage = supabase.storage.from(MEDIA_BUCKET);
   const derivativePaths = (Object.entries(derivatives) as [DerivativeVariant, "webp" | "jpg" | null | undefined][])
-    .filter(([variant, ext]) => ext && (kind === "video" ? variant !== "display" : variant !== "poster"))
+    .filter(
+      ([variant, ext]) =>
+        ext && kind !== "audio" && (kind === "video" ? variant !== "display" : variant !== "poster"),
+    )
     .map(([variant, ext]) => [variant, derivativePath(path, variant, ext!)] as const);
   const discard = async () => {
     await storage.remove([path, ...derivativePaths.map(([, p]) => p)]);

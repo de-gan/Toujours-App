@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 const frame =
   "-mx-gutter -mt-8 -mb-8 h-[calc(100dvh-4rem-env(safe-area-inset-top)-var(--spacing-nav)-env(safe-area-inset-bottom))] " +
-  "lg:mx-0 lg:-mt-14 lg:-mb-section lg:h-[calc(100dvh-var(--spacing-masthead)-3rem)] lg:rounded-sheet";
+  "lg:mx-0 lg:-mt-6 lg:-mb-section lg:h-[calc(100dvh-var(--spacing-masthead)-3rem)] lg:rounded-sheet";
 
 async function BoardContent() {
   const { locale, t } = await getI18n();

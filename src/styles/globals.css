@@ -207,9 +207,16 @@
   --container-content: 46rem; /* single-column pages */
   --container-wide: 82rem; /* editorial grid, galleries */
 
-  /* Spacing additions (Tailwind's 4px scale otherwise) */
+  /* Spacing additions (Tailwind's 4px scale otherwise).
+     The vertical rhythm, largest to smallest:
+       section     between a page's sections        56px phone → ~76px desktop
+       intro       page header → its first content  40px phone → ~50px desktop
+       subsection  a section nested in another      40px phone → 48px desktop
+     Phones keep their own minimums: room to scroll and tap, not desktop's. */
   --spacing-gutter: clamp(1.25rem, 4.5vw, 3.5rem);
-  --spacing-section: clamp(4rem, 3rem + 5vw, 8rem);
+  --spacing-section: clamp(3.5rem, 2.75rem + 2.2vw, 5rem);
+  --spacing-intro: clamp(2.5rem, 2rem + 1.25vw, 3.5rem);
+  --spacing-subsection: clamp(2.5rem, 2rem + 1vw, 3rem);
   --spacing-nav: 4.25rem;
   --spacing-masthead: 5rem;
 

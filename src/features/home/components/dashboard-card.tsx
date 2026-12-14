@@ -8,21 +8,25 @@ import { cn } from "@/lib/utils";
  * the pointer. A card that leads somewhere is one link stretched over it
  * (its name says where), with a small arrow as the cue; nothing inside it is
  * interactive, so the whole card is one target.
+ *
+ * Cards sit in widgets of three sizes, so spacing follows the widget's width
+ * (container units: 1rem in a small widget on a phone, 2rem in a wide one),
+ * not the screen's. `--card-pad` is shared with the corner arrows.
  */
 export const cardSurface =
-  "relative flex flex-col gap-5 rounded-media bg-ivory p-6 sm:p-8 shadow-[0_1px_2px_rgb(60_40_30/0.06),0_16px_34px_-26px_rgb(60_40_30/0.45)]";
+  "relative flex flex-col gap-5 rounded-media bg-ivory [--card-pad:clamp(1rem,6cqi,2rem)] p-(--card-pad) shadow-[0_1px_2px_rgb(60_40_30/0.06),0_16px_34px_-26px_rgb(60_40_30/0.45)]";
 
 const lift =
   "transition-[box-shadow,translate] duration-300 ease-out-soft hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgb(60_40_30/0.08),0_22px_44px_-24px_rgb(60_40_30/0.5)] motion-reduce:hover:translate-y-0";
 
-/** The small label a card opens with, and its heading. */
+/** The small label a card opens with, and its heading (each widget is a section of the page). */
 export function CardTitle({ id, eyebrow, children }: { id: string; eyebrow?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5 pr-8">
       {eyebrow ? <p className="type-label text-ink-soft">{eyebrow}</p> : null}
-      <h3 id={id} className="font-serif text-subheading text-ink">
+      <h2 id={id} className="font-serif text-subheading text-ink">
         {children}
-      </h3>
+      </h2>
     </div>
   );
 }
@@ -48,7 +52,7 @@ export function LinkCard({
       <ArrowUpRight
         aria-hidden
         strokeWidth={1.5}
-        className="absolute top-6 right-6 size-5 text-ink-soft transition-[color,translate] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink sm:top-8 sm:right-8"
+        className="absolute top-(--card-pad) right-(--card-pad) size-5 text-ink-soft transition-[color,translate] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
       />
       <Link
         href={href}

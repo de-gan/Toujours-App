@@ -44,7 +44,7 @@ async function ConnectionHistoryContent() {
         standfirst={t.together.connection.historyIntro}
         className="mt-6"
       />
-      <div className="mt-12 lg:mt-16">
+      <div className="mt-intro">
         <ConnectionHistory key={member.id} initial={days} people={people} />
       </div>
     </>

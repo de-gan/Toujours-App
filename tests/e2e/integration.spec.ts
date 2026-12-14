@@ -1,13 +1,16 @@
 import { deflateSync } from "node:zlib";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { DEFAULT_LAYOUT } from "../../src/features/home/widgets/layout";
 import en from "../../src/i18n/dictionaries/en";
 import { credentials, partnerCredentials, signedOut } from "./credentials";
+import { anotherMood, deleteCheckIn, myMood, shareMood } from "./mood";
 
 /**
  * Across pages, with both accounts in their own browsers (desktop only, one
  * run at a time on the shared space). Each feature has its own spec; this
- * one checks what they share: Together feeding Home, Home's countdowns and
- * dates agreeing with each other on both screens, and a real photo upload
+ * one checks what they share: Together feeding Home, Home's countdowns on
+ * the shared calendar on both screens, and a real photo upload
  * reaching the partner. Every test removes what it creates. Daily
  * Connection answers can't be withdrawn, so they aren't written here.
  */
@@ -71,12 +74,205 @@ const settle = (page: Page, text: string) =>
 
 const dialogGone = (page: Page) => expect(page.getByRole("dialog")).toBeHidden({ timeout: 15_000 });
 
+
+/* Home layouts. They are changed as B, whose Home no other spec reads the
+   distance widget on; every widget stays on the page or comes straight back,
+   and the test ends on the default layout. */
+const tw = en.home.widgets;
+const distanceName = tw.items.distance.name;
+const DEFAULT_ORDER = DEFAULT_LAYOUT.map((item) => item.widget);
+const order = (page: Page) => page.locator("li[data-widget]").evaluateAll((items) => items.map((item) => item.getAttribute("data-widget")));
+const widget = (page: Page, id: string) => page.locator(`li[data-widget=${id}]`);
+const saved = (page: Page) => expect(page.getByRole("region", { name: tw.editing }).getByText(tw.saved)).toBeVisible({ timeout: 15_000 });
+
+/** Drags with the pointer, the way a person would, in small steps. */
+async function drag(page: Page, from: Locator, to: Locator) {
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 4 });
+  await page.mouse.move(b.x + b.width / 4, b.y + b.height / 4, { steps: 30 });
+  await page.waitForTimeout(300);
+  await page.mouse.up();
+}
+
+/** Back to the default layout, from Edit Home (also when nothing was changed). */
+async function restoreDefault(page: Page) {
+  await page.goto("/en");
+  await page.getByRole("button", { name: tw.edit }).click();
+  await page.getByRole("region", { name: tw.editing }).getByRole("button", { name: tw.restore }).click();
+  await page.getByRole("dialog").getByRole("button", { name: tw.restoreDialog.confirm }).click();
+  await dialogGone(page);
+  await page.getByRole("button", { name: tw.done }).click();
+  await expect.poll(() => order(page)).toEqual(DEFAULT_ORDER);
+}
+
 test.describe("across pages, both partners", () => {
   test.describe.configure({ mode: "serial" });
   test.skip(!credentials || !partnerCredentials, "needs both test accounts in .env.local");
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "one run at a time on the shared space");
     test.setTimeout(180_000);
+  });
+
+  test("each of you arranges your own Home: saved at once, on your other devices too, never on your partner's", async ({
+    browser,
+  }) => {
+    const b = await signIn(browser, partnerCredentials!);
+    // Tall enough to see every widget, so a drag needs no scrolling.
+    await b.setViewportSize({ width: 1280, height: 2600 });
+    // The same person on another device: B's session in a second browser.
+    const other = await (await browser.newContext({ storageState: await b.context().storageState(), viewport: { width: 1280, height: 900 } })).newPage();
+    const a = await signIn(browser, credentials!);
+    try {
+      await restoreDefault(b);
+      await open(other, "/en", en.home.moods.title);
+      await expect.poll(() => order(other)).toEqual(DEFAULT_ORDER);
+      await expect(widget(b, "distance").getByRole("heading", { name: distanceName })).toBeVisible();
+      const distanceBefore = (await widget(b, "distance").innerText()).trim();
+
+      await b.getByRole("button", { name: tw.edit }).click();
+      await expect(b.getByRole("button", { name: /^Move / })).toHaveCount(DEFAULT_ORDER.length);
+
+      // With the keyboard: pick up, one to the left, drop.
+      await b.getByRole("button", { name: tw.move.replace("{name}", distanceName), exact: true }).focus();
+      await b.keyboard.press("Space");
+      await b.keyboard.press("ArrowLeft");
+      await b.keyboard.press("Space");
+      await expect.poll(async () => {
+        const now = await order(b);
+        return now.indexOf("distance") < now.indexOf("wishes");
+      }).toBe(true);
+      await saved(b);
+
+      // With the pointer: onto the first widget.
+      await drag(b, b.getByRole("button", { name: tw.move.replace("{name}", distanceName), exact: true }), widget(b, "countdown"));
+      await expect.poll(async () => (await order(b))[0]).toBe("distance");
+
+      // A size from its options.
+      await b.getByRole("button", { name: tw.options.replace("{name}", distanceName) }).click();
+      // The size buttons are labels over visually hidden radios: pressed as a person would.
+      await b.getByRole("dialog").locator("label").filter({ hasText: tw.sizes.medium }).click();
+      await expect(b.getByRole("dialog").getByRole("radio", { name: tw.sizes.medium })).toBeChecked();
+      await expect(widget(b, "distance")).toHaveAttribute("data-size", "medium");
+      await b.keyboard.press("Escape");
+      await dialogGone(b);
+      await saved(b);
+
+      // B's other device follows without a reload; A's Home is A's own.
+      await expect.poll(async () => (await order(other))[0], { timeout: 15_000 }).toBe("distance");
+      await expect(widget(other, "distance")).toHaveAttribute("data-size", "medium");
+      await open(a, "/en", en.home.moods.title);
+      expect((await order(a))[0]).not.toBe("distance");
+      await expect(widget(a, "distance")).toHaveAttribute("data-size", "small");
+
+      // Hidden: still in place while editing, gone elsewhere; shown again, it is read again.
+      await b.getByRole("button", { name: tw.options.replace("{name}", distanceName) }).click();
+      await b.getByRole("dialog").getByRole("button", { name: tw.hide }).click();
+      await dialogGone(b);
+      await expect(widget(b, "distance")).toHaveAttribute("data-hidden", "true");
+      await saved(b);
+      await expect(widget(other, "distance")).toHaveCount(0, { timeout: 15_000 });
+      await b.getByRole("button", { name: tw.showLabel.replace("{name}", distanceName) }).click();
+      await saved(b);
+      await expect(widget(other, "distance").getByRole("heading", { name: distanceName })).toBeVisible({ timeout: 15_000 });
+
+      // Removed, then added back from the library, small: what it shows is untouched.
+      await b.getByRole("button", { name: tw.removeLabel.replace("{name}", distanceName) }).click();
+      await expect(widget(b, "distance")).toHaveCount(0);
+      await b.getByRole("region", { name: tw.editing }).getByRole("button", { name: tw.add }).click();
+      const library = b.getByRole("dialog", { name: tw.library.title });
+      await library.locator("label").filter({ hasText: tw.sizes.small }).click();
+      await library.getByRole("button", { name: tw.library.addLabel.replace("{name}", distanceName) }).click();
+      await dialogGone(b);
+      await expect(widget(b, "distance")).toHaveAttribute("data-size", "small");
+      await expect.poll(async () => (await order(b)).at(-1)).toBe("distance");
+      await saved(b);
+      await expect(widget(b, "distance").getByRole("heading", { name: distanceName })).toBeVisible({ timeout: 15_000 });
+
+      await b.getByRole("button", { name: tw.done }).click();
+      await expect(b.getByRole("button", { name: /^Move / })).toHaveCount(0);
+      await b.reload();
+      await expect.poll(async () => (await order(b)).at(-1)).toBe("distance");
+      await expect(widget(b, "distance")).toHaveAttribute("data-size", "small");
+      await expect.poll(async () => (await widget(b, "distance").innerText()).trim(), { timeout: 15_000 }).toBe(distanceBefore);
+
+      // Restore default: B's Home and B's other device, nothing else.
+      await restoreDefault(b);
+      await expect.poll(() => order(other), { timeout: 15_000 }).toEqual(DEFAULT_ORDER);
+    } finally {
+      await restoreDefault(b).catch(() => undefined);
+      await a.context().close();
+      await other.context().close();
+      await b.context().close();
+    }
+  });
+
+  test("a layout is its owner's alone: the partner can't read, change, take or delete it", async () => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+    const options = { auth: { persistSession: false, autoRefreshToken: false } };
+    const a = createClient(url, key, options);
+    const b = createClient(url, key, options);
+    expect((await a.auth.signInWithPassword(credentials!)).error).toBeNull();
+    expect((await b.auth.signInWithPassword(partnerCredentials!)).error).toBeNull();
+    const aId = (await a.auth.getUser()).data.user!.id;
+    // A's layout, saved as the default it already shows: A's Home looks the same.
+    expect((await a.rpc("save_home_layout", { p_widgets: DEFAULT_LAYOUT })).error).toBeNull();
+    try {
+      expect((await b.from("home_layouts").select("user_id").eq("user_id", aId)).data).toEqual([]);
+      const changed = await b.from("home_layouts").update({ widgets: [] }).eq("user_id", aId).select("user_id");
+      expect(changed.data ?? []).toEqual([]);
+      const removed = await b.from("home_layouts").delete().eq("user_id", aId).select("user_id");
+      expect(removed.data ?? []).toEqual([]);
+      expect((await b.from("home_layouts").insert({ user_id: aId, widgets: [] })).error).not.toBeNull();
+      // Untouched, as A reads it.
+      const own = await a.from("home_layouts").select("widgets").eq("user_id", aId).single();
+      expect(own.data?.widgets).toEqual(DEFAULT_LAYOUT);
+      // The database checks the shape too.
+      const bad = await a.rpc("save_home_layout", { p_widgets: [{ id: "x", widget: "moods", size: "huge", hidden: false }] });
+      expect(bad.error).not.toBeNull();
+    } finally {
+      // Back to no row (the default). Never signOut(): its default scope would end the test account's other sessions.
+      await a.from("home_layouts").delete().eq("user_id", aId);
+    }
+  });
+
+  test("on Home, each of you changes only your own mood, and the other sees it live", async ({ browser }) => {
+    const a = await signIn(browser, credentials!);
+    const b = await signIn(browser, partnerCredentials!);
+    const noteA = `A on Home ${Date.now()}`;
+    const noteB = `B on Home ${Date.now()}`;
+    try {
+      for (const page of [a, b]) {
+        await page.goto("/en");
+        await expect(myMood(page)).toBeVisible();
+      }
+      // Give B's Realtime channel time to join before A changes anything.
+      await b.waitForTimeout(3_000);
+      // Asserted by each note, which only this test writes: other specs may
+      // check in as the same accounts while this runs.
+      const moodA = await anotherMood(a);
+      await shareMood(a, moodA, noteA);
+      await expect(myMood(a).getByText(noteA)).toBeVisible();
+      const bCard = b.getByRole("region", { name: en.home.moods.title });
+      // B sees A's new mood on A's half, without reloading; B's own half doesn't take it.
+      await expect(bCard.getByText(noteA)).toBeVisible({ timeout: 15_000 });
+      await expect(myMood(b).getByText(noteA)).toHaveCount(0);
+
+      await shareMood(b, await anotherMood(b), noteB);
+      await expect(myMood(b).getByText(noteB)).toBeVisible();
+      // A sees B's on B's half; A's own half still shows A's.
+      const aCard = a.getByRole("region", { name: en.home.moods.title });
+      await expect(aCard.getByText(noteB)).toBeVisible({ timeout: 15_000 });
+      await expect(myMood(a).getByText(noteB)).toHaveCount(0);
+    } finally {
+      await deleteCheckIn(a, noteA);
+      await deleteCheckIn(b, noteB);
+      await a.context().close();
+      await b.context().close();
+    }
   });
 
   test("a check-in on Together reaches the partner's Home live; the day's activity is the same everywhere", async ({
@@ -126,7 +322,7 @@ test.describe("across pages, both partners", () => {
     }
   });
 
-  test("a countdown and a date for the same occasion show once; a change from Home reaches the partner and stays", async ({
+  test("a countdown set on Home is on the calendar; a change made there reaches the partner and stays", async ({
     browser,
   }) => {
     const a = await signIn(browser, credentials!);
@@ -134,13 +330,18 @@ test.describe("across pages, both partners", () => {
     const stamp = Date.now();
     const title = `Integration birthday ${stamp}`;
     const renamed = `${title}, renamed`;
-    const date = `Integration date ${stamp}`;
-    const coming = (page: Page) => page.locator("section[aria-labelledby=home-coming]");
+    const calendar = (page: Page) => page.locator("section[aria-labelledby=home-calendar]");
+    const inUpcoming = (page: Page, name: string) =>
+      // Upcoming is its own widget; choosing a date there opens its day on the calendar.
+      page
+        .locator("section[aria-labelledby=home-upcoming]")
+        .getByRole("button", { name: en.home.calendar.show.replace("{title}", name), exact: true });
     try {
-      await open(a, "/en", en.home.coming.title);
-      await open(b, "/en", en.home.coming.title);
+      await open(a, "/en", en.home.calendar.title);
+      await open(b, "/en", en.home.calendar.title);
 
-      // A adds a birthday countdown on Home; it is yearly by default.
+      // A adds a birthday countdown on Home, soon enough to be in Upcoming; it is yearly by default.
+      const soon = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
       await a
         .getByRole("button", { name: en.countdowns.add })
         .or(a.getByRole("button", { name: en.countdowns.empty.action }))
@@ -150,37 +351,31 @@ test.describe("across pages, both partners", () => {
       await dialog.getByLabel(en.countdowns.form.title).fill(title);
       await dialog.getByLabel(en.countdowns.form.category).selectOption("birthday");
       await expect(dialog.getByLabel(en.countdowns.form.yearly)).toBeChecked();
-      await dialog.getByLabel(en.countdowns.form.date, { exact: true }).fill("2031-05-09");
+      await dialog.getByLabel(en.countdowns.form.date, { exact: true }).fill(soon);
       await dialog.getByRole("button", { name: en.countdowns.form.save }).click();
       await dialogGone(a);
 
-      // A also adds a date for the same birthday: Coming up keeps one entry, the countdown.
-      await coming(a).getByRole("button", { name: en.home.coming.add }).click();
-      dialog = a.getByRole("dialog");
-      await dialog.getByLabel(en.home.form.type).selectOption("birthday");
-      await dialog.getByLabel(en.home.form.title, { exact: true }).fill(date);
-      await dialog.getByLabel(en.home.form.date, { exact: true }).fill("2031-05-09");
-      await dialog.getByRole("button", { name: en.home.form.save }).click();
-      await dialogGone(a);
-      await expect(coming(b).getByRole("button", { name: `${en.home.coming.change}: ${title}`, exact: true })).toBeVisible({
-        timeout: 15_000,
-      });
-      await expect(coming(b).getByText(date)).toHaveCount(0);
+      // B sees it on the calendar; opening it shows its day, marked as a countdown.
+      await expect(inUpcoming(b, title)).toBeVisible({ timeout: 15_000 });
+      await inUpcoming(b, title).click();
+      const day = calendar(b).locator("section[aria-labelledby=calendar-day]");
+      await expect(day.getByRole("heading", { level: 4, name: title })).toBeVisible();
+      await expect(day.getByText(`${en.home.types.birthday} · ${en.home.calendar.countdown}`)).toBeVisible();
 
-      // A renames it from its row in Coming up; B's countdown card and row follow, and keep it after a reload.
-      await coming(a).getByRole("button", { name: `${en.home.coming.change}: ${title}`, exact: true }).click();
-      dialog = a.getByRole("dialog");
+      // B renames it from the calendar (its countdown form); A's card and calendar follow, and keep it after a reload.
+      await day.getByRole("button", { name: en.home.calendar.editLabel.replace("{title}", title) }).click();
+      dialog = b.getByRole("dialog");
       await dialog.getByLabel(en.countdowns.form.title).fill(renamed);
       await dialog.getByRole("button", { name: en.countdowns.form.save }).click();
-      await dialogGone(a);
-      await expect(b.getByRole("button", { name: `Change “${renamed}”` })).toBeVisible({ timeout: 15_000 });
-      await b.reload();
-      await expect(coming(b).getByRole("button", { name: `${en.home.coming.change}: ${renamed}` })).toBeVisible();
-      await expect(coming(b).getByRole("button", { name: `${en.home.coming.change}: ${title}`, exact: true })).toHaveCount(0);
+      await dialogGone(b);
+      await expect(a.getByRole("button", { name: `Change “${renamed}”` })).toBeVisible({ timeout: 15_000 });
+      await a.reload();
+      await expect(inUpcoming(a, renamed)).toBeVisible();
+      await expect(inUpcoming(a, title)).toHaveCount(0);
     } finally {
-      // Take out the countdown (from its card) and the date (from Coming up, once the countdown is gone).
+      // Take out the countdown, from its card.
       await a.goto("/en");
-      await settle(a, en.home.coming.add);
+      await settle(a, en.home.calendar.upcoming);
       for (const name of [renamed, title]) {
         const change = a.getByRole("button", { name: `Change “${name}”`, exact: true });
         await settle(a, name);
@@ -189,16 +384,6 @@ test.describe("across pages, both partners", () => {
         const dialog = a.getByRole("dialog");
         await dialog.getByRole("button", { name: en.countdowns.form.remove }).click();
         await dialog.getByRole("button", { name: en.countdowns.form.confirmRemove }).click();
-        await dialogGone(a);
-      }
-      await a.reload();
-      await settle(a, date);
-      const row = coming(a).getByRole("button", { name: `${en.home.coming.change}: ${date}` });
-      if (await row.count()) {
-        await row.click();
-        const dialog = a.getByRole("dialog");
-        await dialog.getByRole("button", { name: en.home.form.remove }).click();
-        await dialog.getByRole("button", { name: en.home.form.confirmRemove }).click();
         await dialogGone(a);
       }
       await a.context().close();

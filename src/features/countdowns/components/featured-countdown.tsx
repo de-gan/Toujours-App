@@ -8,6 +8,10 @@
  * The whole card opens it for changing (a pointer anywhere on it); the
  * "Change" button is the way in for keyboards and screen readers, and
  * "New countdown" sits beside it.
+ *
+ * Sized by its widget (container units and queries): a small one keeps the
+ * days, the title and "Change"; the hours, minutes and seconds, the note
+ * and "New countdown" need a medium or large one.
  */
 import { Pencil, Plus, Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -59,7 +63,7 @@ export function FeaturedCountdown({
       data-phase={phase}
       onClick={onEdit}
       className={cn(
-        "group relative flex h-full cursor-pointer flex-col gap-6 overflow-hidden rounded-media p-6 sm:p-10",
+        "group relative flex h-full cursor-pointer flex-col gap-[clamp(1rem,5cqi,1.5rem)] overflow-hidden rounded-media p-[clamp(1rem,6cqi,2rem)]",
         "bg-[color-mix(in_oklab,var(--accent)_9%,var(--color-ivory))]",
         "shadow-[0_1px_2px_rgb(60_40_30/0.06),0_18px_40px_-26px_rgb(60_40_30/0.5)] transition-shadow duration-300 hover:shadow-[0_1px_2px_rgb(60_40_30/0.08),0_26px_52px_-26px_rgb(60_40_30/0.55)]",
       )}
@@ -67,7 +71,7 @@ export function FeaturedCountdown({
       {/* A large faint drawing of the occasion, in the corner: decorative. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute -right-6 -bottom-8 text-[var(--accent)] opacity-[0.08] [&_svg]:size-56 sm:[&_svg]:size-72"
+        className="pointer-events-none absolute -right-6 -bottom-8 text-[var(--accent)] opacity-[0.08] [&_svg]:size-[clamp(8rem,45cqi,18rem)]"
       >
         <CountdownIcon icon={icon} />
       </span>
@@ -87,14 +91,14 @@ export function FeaturedCountdown({
       {phase === "upcoming" ? (
         <div role="timer" aria-live="off" aria-label={spoken} className="flex flex-wrap items-end gap-x-7 gap-y-3">
           <p aria-hidden className="flex items-end gap-3">
-            <span className="type-numeral text-[clamp(5.5rem,3.5rem+8vw,10rem)] leading-none text-ink">
+            <span className="type-numeral text-[clamp(3.5rem,26cqi,10rem)] leading-none text-ink">
               {left.days}
             </span>
             <span className="pb-[0.2em] font-serif text-subheading text-ink-soft italic">
               {unit(tc.units.days, left.days)}
             </span>
           </p>
-          <p aria-hidden className="flex items-end gap-4 pb-1 numerals-tabular">
+          <p aria-hidden className="flex items-end gap-4 pb-1 numerals-tabular @max-xs:hidden">
             {(
               [
                 [left.hours, tc.units.hours],
@@ -103,7 +107,7 @@ export function FeaturedCountdown({
               ] as const
             ).map(([value, forms], index) => (
               <span key={index} className="flex flex-col items-start gap-1">
-                <span className="type-numeral text-[clamp(1.75rem,1.4rem+1.2vw,2.5rem)] leading-none text-ink">
+                <span className="type-numeral text-[clamp(1.5rem,6cqi,2.5rem)] leading-none text-ink">
                   {pad(value)}
                 </span>
                 <span className="type-label text-ink-soft">{unit(forms, value)}</span>
@@ -112,7 +116,7 @@ export function FeaturedCountdown({
           </p>
         </div>
       ) : (
-        <p className="type-numeral text-[clamp(3.5rem,2.5rem+4vw,6rem)] leading-none text-ink italic">
+        <p className="type-numeral text-[clamp(2.25rem,14cqi,6rem)] leading-none text-ink italic">
           {relativeDay(countdown, phase, now, t, locale)}
         </p>
       )}
@@ -123,7 +127,7 @@ export function FeaturedCountdown({
         </h2>
         <p className="text-small text-ink-soft">{when}</p>
         {countdown.description ? (
-          <p className="line-clamp-3 max-w-measure text-small text-ink-soft">{countdown.description}</p>
+          <p className="line-clamp-3 max-w-measure text-small text-ink-soft @max-xs:hidden">{countdown.description}</p>
         ) : null}
       </div>
 
@@ -143,6 +147,7 @@ export function FeaturedCountdown({
         <Button
           variant="quiet"
           size="sm"
+          className="@max-xs:hidden"
           onClick={(event) => {
             event.stopPropagation();
             onAdd();

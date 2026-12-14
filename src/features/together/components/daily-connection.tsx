@@ -115,7 +115,7 @@ export function ConnectionCard({
       className={cn(
         "relative flex flex-col gap-8 rounded-media bg-ivory [transform-origin:top]",
         featured
-          ? "px-6 py-10 shadow-[0_1px_2px_rgb(60_40_30/0.08),0_24px_60px_-30px_rgb(60_40_30/0.45)] sm:px-12 sm:py-14"
+          ? "px-6 py-10 shadow-[0_1px_2px_rgb(60_40_30/0.08),0_24px_60px_-30px_rgb(60_40_30/0.45)] sm:px-10 sm:py-10"
           : "px-5 py-7 shadow-[inset_0_0_0_1px_var(--color-line)] sm:px-8",
       )}
     >

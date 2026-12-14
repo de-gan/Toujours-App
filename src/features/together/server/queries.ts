@@ -18,9 +18,9 @@ import type { BucketItem, CardsState, CheckIn, ConnectionDay, DistanceView } fro
 
 export type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
-const CHECK_IN_FIELDS = "id, user_id, mood, note, want, need, would_like, created_at";
+export const CHECK_IN_FIELDS = "id, user_id, mood, note, want, need, would_like, created_at";
 
-type CheckInRow = {
+export type CheckInRow = {
   id: string;
   user_id: string;
   mood: string;
@@ -31,7 +31,7 @@ type CheckInRow = {
   created_at: string;
 };
 
-const toCheckIn = (row: CheckInRow, member: Member): CheckIn | null =>
+export const toCheckIn = (row: CheckInRow, member: Member): CheckIn | null =>
   isMood(row.mood)
     ? {
         id: row.id,

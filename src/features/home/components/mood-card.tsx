@@ -2,23 +2,32 @@
 
 /**
  * How you both are: each person's latest check-in (mood, its note, when),
- * side by side in their own ink. Leads to Check In on Together. Nothing is
- * assumed: someone who hasn't checked in is shown as such.
+ * side by side in their own ink. Your half is a button: it opens the quick
+ * check-in (a mood and a few words) and shows the new mood at once. Your
+ * partner's half is theirs to change, so it only shows. The arrow leads to
+ * Check In on Together, with the history and what would help.
+ *
+ * In a small widget only your half shows (container query).
  *
  * Kept current while open: a check-in by either of you re-reads Home
- * (Realtime on mood_checkins, which the database filters by RLS).
+ * (Realtime on mood_checkins, which the database filters by RLS). Each of
+ * you can only record your own (RLS on insert), so neither overwrites the
+ * other.
  */
+import { ArrowUpRight, Pencil, Plus } from "lucide-react";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
 import { useTimeZone } from "@/lib/use-time-zone";
 import { cn } from "@/lib/utils";
 import { useTogetherTable } from "@/features/together/client/use-together-live";
-import { checkInTime } from "@/features/together/components/check-in";
+import { CheckInDialog, checkInTime, useLatestCheckIn } from "@/features/together/components/check-in";
 import { MoodIcon } from "@/features/together/components/mood-icon";
 import { inkText, type People, type Person } from "@/features/together/components/people";
 import type { CheckIn } from "@/features/together/types";
 import { togetherPath } from "../paths";
-import { CardTitle, LinkCard } from "./dashboard-card";
+import { CardTitle, cardSurface } from "./dashboard-card";
 
 export function MoodCard({
   mine,
@@ -35,15 +44,44 @@ export function MoodCard({
 }) {
   const { t, locale } = useI18n();
   const tm = t.home.moods;
-  useTogetherTable("checkins", spaceId, "mood_checkins", [mine?.id, partner?.id].filter((id): id is string => !!id));
+  const [latest, setSaved] = useLatestCheckIn(mine);
+  const [open, setOpen] = useState(false);
+  useTogetherTable("checkins", spaceId, "mood_checkins", [latest?.id, partner?.id].filter((id): id is string => !!id));
+  const moodName = latest ? t.together.moods.labels[latest.mood] : null;
 
   return (
-    <LinkCard href={togetherPath(locale, "check-in")} label={tm.open} labelledBy="home-moods" className="h-full">
+    <section aria-labelledby="home-moods" className={cn(cardSurface, "group h-full")}>
       <CardTitle id="home-moods">{tm.title}</CardTitle>
-      <div className="grid gap-6 sm:grid-cols-2 sm:gap-8">
-        <Side person={people.me} entry={mine} empty={tm.notYet} timeZone={timeZone} />
+      <Link
+        href={togetherPath(locale, "check-in")}
+        aria-label={tm.open}
+        className="absolute top-[calc(var(--card-pad)-0.75rem)] right-[calc(var(--card-pad)-0.75rem)] grid size-11 place-items-center rounded-full text-ink-soft transition-[color,translate] duration-300 hover:translate-x-0.5 hover:-translate-y-0.5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
+      >
+        <ArrowUpRight aria-hidden strokeWidth={1.5} className="size-5" />
+      </Link>
+      <div className="grid gap-6 @md:grid-cols-2 @md:gap-8">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={moodName ? interpolate(tm.changeLabel, { mood: moodName }) : tm.chooseLabel}
+          className="group/mine relative -my-2 -mr-2 cursor-pointer rounded-r-media py-2 pr-2 text-left transition-colors duration-200 hover:bg-paper/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        >
+          <Side person={people.me} entry={latest} empty={tm.notYet} timeZone={timeZone}>
+            <span className="mt-1 inline-flex items-center gap-1.5 text-small font-semibold text-brand">
+              {latest ? (
+                <Pencil aria-hidden strokeWidth={1.75} className="size-3.5" />
+              ) : (
+                <Plus aria-hidden strokeWidth={1.75} className="size-4" />
+              )}
+              <span className="underline-offset-4 group-hover/mine:underline">{latest ? tm.change : tm.choose}</span>
+            </span>
+          </Side>
+        </button>
         {people.partner ? (
+          // A small widget has room for yours only.
           <Side
+            className="@max-xs:hidden"
             person={people.partner}
             entry={partner}
             empty={interpolate(tm.partnerNotYet, { name: people.partner.name })}
@@ -51,8 +89,14 @@ export function MoodCard({
           />
         ) : null}
       </div>
-      <p className="mt-auto text-small font-semibold text-brand">{mine ? tm.again : tm.checkIn}</p>
-    </LinkCard>
+      <CheckInDialog
+        open={open}
+        onOpenChange={setOpen}
+        partnerName={people.partner?.name ?? t.together.someone}
+        onSaved={setSaved}
+        quick
+      />
+    </section>
   );
 }
 
@@ -61,33 +105,36 @@ function Side({
   entry,
   empty,
   timeZone,
+  className,
+  children,
 }: {
   person: Person;
   entry: CheckIn | null;
   empty: string;
   timeZone: string | null;
+  className?: string;
+  children?: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const zone = useTimeZone(timeZone);
   return (
-    <div className="flex min-w-0 flex-col gap-2 border-l border-line pl-4">
-      <p className={cn("type-label", inkText[person.ink])}>{person.name}</p>
+    <span className={cn("flex min-w-0 flex-col gap-2 border-l border-line pl-4", className)}>
+      <span className={cn("type-label", inkText[person.ink])}>{person.name}</span>
       {entry ? (
         <>
-          <p className="flex items-center gap-2.5 font-serif text-[1.75rem] leading-tight text-ink">
+          <span className="flex items-center gap-2.5 font-serif text-[clamp(1.375rem,8cqi,1.75rem)] leading-tight text-ink">
             <MoodIcon mood={entry.mood} className={cn("size-6 shrink-0", inkText[person.ink])} />
             {t.together.moods.labels[entry.mood]}
-          </p>
-          {entry.note ? <p className="line-clamp-2 text-small break-words text-ink-soft">{entry.note}</p> : null}
-          <p className="text-caption text-ink-soft" suppressHydrationWarning>
+          </span>
+          {entry.note ? <span className="line-clamp-2 text-small break-words text-ink-soft">{entry.note}</span> : null}
+          <time dateTime={entry.createdAt} className="text-caption text-ink-soft" suppressHydrationWarning>
             {checkInTime(entry.createdAt, locale, zone)}
-          </p>
+          </time>
         </>
       ) : (
-        <>
-          <p className="text-ink-soft italic">{empty}</p>
-        </>
+        <span className="text-ink-soft italic">{empty}</span>
       )}
-    </div>
+      {children}
+    </span>
   );
 }

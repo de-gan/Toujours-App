@@ -175,7 +175,7 @@ function Presents({ composition, props }: { composition: Composition; props: Sce
 
   return presents.slice(0, composition.slots.length).map((present, index) => {
     const slot = composition.slots[index];
-    const locked = present.contents === null;
+    const locked = !present.openable;
     const wasOpened = !locked && (opened.has(present.id) || present.openedAt !== null);
     const name = presentName(present, tx.aPresent);
     const date = present.revealAt ? formatDate(present.revealAt, locale, "short", timeZone) : null;

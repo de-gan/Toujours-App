@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { locales } from "@/i18n/config";
-import { INTRO_MAX, LABEL_MAX, LETTER_MAX, NOTE_MAX, TITLE_MAX } from "./constants";
+import { INTRO_MAX, LABEL_MAX, TITLE_MAX } from "./constants";
 
 /** Error codes are translated by the UI (t.surprises.errors). */
 
@@ -44,34 +44,39 @@ export const presentSchema = z
   });
 export type PresentInput = z.input<typeof presentSchema>;
 
-export const textItemSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("note"), text: z.string().trim().min(1, "textRequired").max(NOTE_MAX) }),
-  z.object({ kind: z.literal("letter"), text: z.string().trim().min(1, "textRequired").max(LETTER_MAX) }),
-]);
-export type TextItemInput = z.input<typeof textItemSchema>;
-
 export const moveSchema = z.object({ id: idSchema, direction: z.enum(["up", "down"]) });
 
-export const presentUploadSchema = z.object({
-  presentId: idSchema,
-  path: z.string().max(200),
-  kind: z.enum(["photo", "video"]),
-  derivatives: z
-    .object({
-      thumb: z.enum(["webp", "jpg"]).nullable(),
-      display: z.enum(["webp", "jpg"]).nullable(),
-      poster: z.enum(["webp", "jpg"]).nullable(),
-    })
-    .partial(),
-  metadata: z
-    .object({
-      width: z.number().int().positive().max(40000),
-      height: z.number().int().positive().max(40000),
-      duration: z
-        .number()
-        .nonnegative()
-        .max(60 * 60 * 6),
-    })
-    .partial(),
-});
-export type PresentUploadInput = z.input<typeof presentUploadSchema>;
+/** What happens to a present's photo, film or recording when its content is saved. */
+export const mediaChangeSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("keep") }),
+  z.object({ action: z.literal("remove") }),
+  z.object({
+    action: z.literal("upload"),
+    path: z.string().max(200),
+    kind: z.enum(["photo", "video", "audio"]),
+    derivatives: z
+      .object({
+        thumb: z.enum(["webp", "jpg"]).nullable(),
+        display: z.enum(["webp", "jpg"]).nullable(),
+        poster: z.enum(["webp", "jpg"]).nullable(),
+      })
+      .partial(),
+    metadata: z
+      .object({
+        width: z.number().int().positive().max(40000),
+        height: z.number().int().positive().max(40000),
+        duration: z
+          .number()
+          .nonnegative()
+          .max(60 * 60 * 6),
+      })
+      .partial(),
+  }),
+]);
+export type MediaChange = z.input<typeof mediaChangeSchema>;
+
+export const answerSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("quiz"), itemId: idSchema, question: z.number().int().min(0).max(99), option: z.number().int().min(0).max(9) }),
+  z.object({ type: z.literal("mystery"), itemId: idSchema, answer: z.string().trim().min(1).max(200) }),
+]);
+export type AnswerInput = z.input<typeof answerSchema>;

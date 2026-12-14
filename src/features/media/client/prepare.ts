@@ -13,10 +13,12 @@ import {
   DERIVATIVE_SIZES,
   IMAGE_TYPES,
   VIDEO_TYPES,
+  isAudioMime,
   isImageMime,
   isVideoMime,
   maxBytesFor,
   type DerivativeExt,
+  type AudioMime,
   type DerivativeVariant,
   type ImageMime,
   type VideoMime,
@@ -175,4 +177,83 @@ export function fileDate(file: File): string {
   const date = new Date(file.lastModified || Date.now());
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/* ------------------------------------------------------------------ audio */
+
+/** Some browsers name audio differently from the bucket's list; map them onto it. */
+const AUDIO_ALIASES: Record<string, AudioMime> = {
+  "audio/mp3": "audio/mpeg",
+  "audio/x-m4a": "audio/mp4",
+  "audio/m4a": "audio/mp4",
+  "audio/x-aac": "audio/aac",
+  "audio/x-wav": "audio/wav",
+  "audio/wave": "audio/wav",
+  "audio/vnd.wave": "audio/wav",
+};
+const AUDIO_EXTENSIONS: Record<string, AudioMime> = {
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  wav: "audio/wav",
+  weba: "audio/webm",
+};
+
+export function detectAudioMime(file: File): AudioMime | null {
+  const type = file.type.toLowerCase();
+  if (isAudioMime(type)) return type;
+  if (AUDIO_ALIASES[type]) return AUDIO_ALIASES[type];
+  return AUDIO_EXTENSIONS[file.name.split(".").pop()?.toLowerCase() ?? ""] ?? null;
+}
+
+export type PreparedAudio = {
+  file: File;
+  mime: AudioMime;
+  /** Seconds, when the browser could read it. */
+  duration?: number;
+  /** A small waveform (0–1 per bar), drawn by the player; empty if the browser couldn't decode it. */
+  peaks: number[];
+  previewUrl: string;
+};
+
+/** Loudest sample in each of `bars` slices of the first channel, scaled so the loudest bar is 1. */
+export function waveformPeaks(samples: Float32Array, bars: number): number[] {
+  if (samples.length === 0 || bars <= 0) return [];
+  const size = Math.max(1, Math.floor(samples.length / bars));
+  const peaks: number[] = [];
+  for (let bar = 0; bar < bars; bar++) {
+    let max = 0;
+    const end = Math.min(samples.length, (bar + 1) * size);
+    for (let i = bar * size; i < end; i += 16) max = Math.max(max, Math.abs(samples[i]));
+    peaks.push(max);
+  }
+  const loudest = Math.max(...peaks) || 1;
+  return peaks.map((peak) => Math.round((peak / loudest) * 100) / 100);
+}
+
+export const WAVEFORM_BARS = 64;
+
+/** Checks an audio file, reads its length and draws its waveform. */
+export async function prepareAudio(
+  file: File,
+): Promise<{ ok: true; value: PreparedAudio } | { ok: false; error: PrepareError }> {
+  const mime = detectAudioMime(file);
+  if (!mime) return { ok: false, error: "unsupportedType" };
+  if (file.size === 0) return { ok: false, error: "unreadable" };
+  if (file.size > maxBytesFor(mime)) return { ok: false, error: "fileTooLarge" };
+
+  let duration: number | undefined;
+  let peaks: number[] = [];
+  try {
+    const context = new AudioContext();
+    const buffer = await context.decodeAudioData(await file.arrayBuffer());
+    duration = Math.round(buffer.duration * 10) / 10;
+    peaks = waveformPeaks(buffer.getChannelData(0), WAVEFORM_BARS);
+    void context.close();
+  } catch {
+    // Not decodable here: it may still play elsewhere; the player draws a quiet line instead.
+  }
+  return { ok: true, value: { file, mime, duration, peaks, previewUrl: URL.createObjectURL(file) } };
 }

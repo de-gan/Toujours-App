@@ -23,9 +23,21 @@ export function Container({
   return <div className={cn(widths[size], className)} {...props} />;
 }
 
-/** A page section, separated from the previous one by the section rhythm. */
+/**
+ * A page section, separated from the previous one by the section rhythm;
+ * closer when it follows the page header (intro), or when it sits inside
+ * another section (subsection).
+ */
 export function Section({ className, ...props }: ComponentProps<"section">) {
-  return <section className={cn("mt-section first:mt-0", className)} {...props} />;
+  return (
+    <section
+      className={cn(
+        "mt-section first:mt-0 [section_&]:mt-subsection [section_&]:first:mt-0 [[data-page-header]+&]:mt-intro",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 /** The 12/6/4-column editorial grid. Children place themselves with col-span/col-start. */

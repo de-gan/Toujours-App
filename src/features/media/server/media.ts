@@ -6,7 +6,15 @@ import "server-only";
  */
 import { parseMediaMetadata } from "@/components/media/types";
 import type { createSupabaseServerClient } from "@/lib/supabase/server";
-import { MEDIA_BUCKET, SIGNED_URL_TTL_SECONDS, isImageMime, isVideoMime, type MemoryMediaKind } from "../constants";
+import {
+  MEDIA_BUCKET,
+  SIGNED_URL_TTL_SECONDS,
+  isAudioMime,
+  isImageMime,
+  isVideoMime,
+  type MemoryMediaKind,
+  type UploadKind,
+} from "../constants";
 import { sameFamily, sniffMime } from "../sniff";
 import type { MediaUrls } from "../types";
 
@@ -82,7 +90,8 @@ export async function verifySignature(supabase: Supabase, path: string, declared
   }
 }
 
-export function mimeMatchesKind(mime: string, kind: MemoryMediaKind): boolean {
+export function mimeMatchesKind(mime: string, kind: UploadKind): boolean {
+  if (kind === "audio") return isAudioMime(mime);
   return kind === "video" ? isVideoMime(mime) : isImageMime(mime);
 }
 

@@ -13,18 +13,22 @@ import "server-only";
  */
 import type { Member } from "@/features/auth/session";
 import { signAssets, type AssetRow, type Supabase } from "@/features/media/server/media";
-import { contentKind, isOccasion, type Occasion } from "../constants";
+import { isOccasion, type Occasion } from "../constants";
+import { CONFIG_SCHEMA, isPresentType, mysterySecret, quizSecret, type PresentType } from "../experiences/schemas";
+import type { ExperienceContent, MediaView, PresentContentsView } from "../experiences/types";
 import { experienceOpen, nextChange, presentPhase } from "../state";
 import { hasTheme } from "../themes/catalog";
-import type { ExperienceView, PresentDraft, PresentItemView, PresentView, Status } from "../types";
+import type { EditorContent, ExperienceView, PresentDraft, PresentView, Status } from "../types";
+
+type MediaRow = AssetRow;
 
 type ItemRow = {
   id: string;
   item_type: string;
-  content: string | null;
+  config: unknown;
   position: number;
   created_at: string;
-  media: (AssetRow & { mime_type?: string }) | null;
+  media: MediaRow | null;
 };
 
 type PresentRow = {
@@ -37,12 +41,13 @@ type PresentRow = {
   publish_at: string;
   reveal_at: string | null;
   created_at: string;
-  surprise_items: ItemRow[];
+  present_type: string | null;
 };
 
-const PRESENT_COLUMNS =
-  "id, title, label, wrapping, position, status, publish_at, reveal_at, created_at, " +
-  "surprise_items(id, item_type, content, position, created_at, media:media_assets!surprise_items_media_asset_id_fkey(id, storage_path, media_type, metadata))";
+/** What the tree needs: no title, no type, nothing inside. */
+const PRESENT_COLUMNS = "id, title, label, wrapping, position, status, publish_at, reveal_at, created_at, present_type";
+const ITEM_COLUMNS =
+  "id, item_type, config, position, created_at, media:media_assets!surprise_items_media_asset_id_fkey(id, storage_path, media_type, metadata)";
 
 const asStatus = (value: string): Status => (value === "published" || value === "scheduled" ? "published" : "draft");
 
@@ -86,32 +91,31 @@ function byPosition<T extends { position: number; created_at: string }>(a: T, b:
   return a.position - b.position || a.created_at.localeCompare(b.created_at);
 }
 
-/** Items in order, with media signed for this viewer. */
-async function itemViews(supabase: Supabase, rows: readonly ItemRow[]): Promise<Map<string, PresentItemView>> {
-  const media = rows.flatMap((row) => (row.media ? [row.media] : []));
-  const { urls } = await signAssets(supabase, media);
-  const out = new Map<string, PresentItemView>();
-  for (const row of rows) {
-    const kind = contentKind(row.item_type);
-    if (!kind) continue;
-    if ((kind === "photo" || kind === "video") && !row.media) continue;
-    const meta = (row.media?.metadata ?? {}) as { width?: unknown; height?: unknown; duration?: unknown };
-    const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
-    out.set(row.id, {
-      id: row.id,
-      kind,
-      text: kind === "note" || kind === "letter" ? (row.content ?? "") : null,
-      media: row.media
-        ? {
-            urls: urls.get(row.media.id) ?? {},
-            width: num(meta.width),
-            height: num(meta.height),
-            duration: num(meta.duration),
-          }
-        : null,
-    });
-  }
-  return out;
+/** A present's content read back: its stored config, checked against its type. Null if it doesn't fit. */
+function toContent(type: PresentType | null, config: unknown): ExperienceContent | null {
+  if (!type) return null;
+  const parsed = CONFIG_SCHEMA[type].safeParse(config ?? {});
+  return parsed.success ? ({ type, config: parsed.data } as ExperienceContent) : null;
+}
+
+async function mediaView(supabase: Supabase, media: MediaRow | null): Promise<MediaView | null> {
+  if (!media) return null;
+  const { urls } = await signAssets(supabase, [media]);
+  const meta = (media.metadata ?? {}) as { width?: unknown; height?: unknown; duration?: unknown };
+  const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+  const kind = media.media_type === "video" || media.media_type === "audio" ? media.media_type : "photo";
+  return { kind, urls: urls.get(media.id) ?? {}, width: num(meta.width), height: num(meta.height), duration: num(meta.duration) };
+}
+
+/** A present's one item (the first, should older ones linger). */
+async function mainItem(supabase: Supabase, presentId: string): Promise<ItemRow | null> {
+  const { data, error } = await supabase
+    .from("surprise_items")
+    .select(ITEM_COLUMNS)
+    .eq("surprise_id", presentId)
+    .overrideTypes<ItemRow[], { merge: false }>();
+  if (error) throw error;
+  return (data ?? []).slice().sort(byPosition)[0] ?? null;
 }
 
 async function partnerOpenings(supabase: Supabase, member: Member, ids: string[]): Promise<Map<string, string>> {
@@ -142,83 +146,67 @@ export async function loadStage(supabase: Supabase, member: Member): Promise<Sta
   if (!experience) return null;
   const owner = member.role === "owner";
 
+  // The tree needs no title or type: those come when a present is opened.
   const { data, error } = await supabase
     .from("surprises")
-    .select(PRESENT_COLUMNS)
-    .eq("parent_id", experience.id)
-    .overrideTypes<PresentRow[], { merge: false }>();
+    .select("id, label, wrapping, position, status, publish_at, reveal_at, created_at")
+    .eq("parent_id", experience.id);
   if (error) throw error;
   const rows = (data ?? []).slice().sort(byPosition);
 
-  // What may be shown as open, and what only as wrapping.
-  const open: PresentRow[] = [];
-  const wrapped: { id: string; label: string | null; wrapping: string | null; position: number; revealAt: string }[] =
-    [];
-  let upcoming: (string | null)[] = [];
+  type Place = Omit<PresentView, "openedAt">;
+  const places: Place[] = [];
+  const upcoming: (string | null)[] = [];
 
   if (owner) {
+    // A preview of what the partner sees now: no drafts, nothing not yet under the tree.
     for (const row of rows) {
       const phase = presentPhase(
         { status: asStatus(row.status), publishAt: row.publish_at, revealAt: row.reveal_at },
         now,
       );
-      if (phase === "open") open.push(row);
-      if (phase === "locked")
-        wrapped.push({
+      if (phase === "open" || phase === "locked") {
+        places.push({
           id: row.id,
           label: row.label,
           wrapping: row.wrapping,
           position: row.position,
-          revealAt: row.reveal_at!,
+          revealAt: row.reveal_at,
+          openable: phase === "open",
         });
+      }
       if (phase === "waiting" || phase === "locked")
         upcoming.push(phase === "waiting" ? row.publish_at : row.reveal_at);
     }
   } else {
-    open.push(...rows);
+    // RLS returns only open presents; locked ones come as wrapping from list_wrapped_presents().
+    for (const row of rows) {
+      places.push({ id: row.id, label: row.label, wrapping: row.wrapping, position: row.position, revealAt: row.reveal_at, openable: true });
+    }
     const { data: sealed, error: sealedError } = await supabase.rpc("list_wrapped_presents");
     if (sealedError) throw sealedError;
     for (const row of sealed ?? []) {
       if (row.parent_id !== experience.id) continue;
-      wrapped.push({
+      places.push({
         id: row.id,
         label: row.label,
         wrapping: row.wrapping,
         position: row.position,
         revealAt: row.reveal_at,
+        openable: false,
       });
+      upcoming.push(row.reveal_at);
     }
-    upcoming = wrapped.map((present) => present.revealAt);
   }
 
-  const items = await itemViews(
-    supabase,
-    open.flatMap((row) => row.surprise_items),
-  );
   const openings = await partnerOpenings(
     supabase,
     member,
-    open.map((row) => row.id),
+    places.filter((place) => place.openable).map((place) => place.id),
   );
-
-  const presents: PresentView[] = [
-    ...open.map((row) => ({
-      id: row.id,
-      label: row.label,
-      wrapping: row.wrapping,
-      position: row.position,
-      revealAt: row.reveal_at,
-      contents: {
-        title: row.title,
-        items: row.surprise_items
-          .slice()
-          .sort(byPosition)
-          .flatMap((item) => (items.has(item.id) ? [items.get(item.id)!] : [])),
-      },
-      openedAt: openings.get(row.id) ?? null,
-    })),
-    ...wrapped.map((present) => ({ ...present, contents: null, openedAt: null })),
-  ].sort((a, b) => a.position - b.position);
+  const presents: PresentView[] = places
+    .map((place) => ({ ...place, openedAt: openings.get(place.id) ?? null }))
+    .sort((a, b) => a.position - b.position);
 
   return {
     experience,
@@ -230,9 +218,56 @@ export async function loadStage(supabase: Supabase, member: Member): Promise<Sta
   };
 }
 
+/**
+ * An opened present's contents, read as the viewer under RLS: nothing comes
+ * back for a present that isn't open to them. Its photo, film or recording
+ * is signed now, only for this present; a mystery's photo waits for the
+ * right answer (it comes with it).
+ */
+export async function loadPresentContents(
+  supabase: Supabase,
+  member: Member,
+  presentId: string,
+): Promise<PresentContentsView | null> {
+  const { data, error } = await supabase
+    .from("surprises")
+    .select("id, title, present_type")
+    .eq("id", presentId)
+    .eq("space_id", member.spaceId)
+    .not("parent_id", "is", null)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const type = isPresentType(data.present_type) ? data.present_type : null;
+  const item = type ? await mainItem(supabase, data.id) : null;
+  const content = item ? toContent(type, item.config) : null;
+  return {
+    presentId: data.id,
+    itemId: item?.id ?? null,
+    title: data.title,
+    content,
+    media: content && content.type !== "mystery" ? await mediaView(supabase, item?.media ?? null) : null,
+  };
+}
+
+/** A present item's photo, signed for this viewer (RLS decides). */
+export async function loadItemMedia(supabase: Supabase, itemId: string): Promise<MediaView | null> {
+  const { data } = await supabase
+    .from("surprise_items")
+    .select("media:media_assets!surprise_items_media_asset_id_fkey(id, storage_path, media_type, metadata)")
+    .eq("id", itemId)
+    .maybeSingle()
+    .overrideTypes<{ media: MediaRow | null } | null, { merge: false }>();
+  return mediaView(supabase, data?.media ?? null);
+}
+
 export type Workshop = { experience: ExperienceView | null; presents: PresentDraft[]; checkedAt: number };
 
-function toDraft(row: PresentRow, items: Map<string, PresentItemView>, openedAt: string | null): PresentDraft {
+function toDraft(
+  row: PresentRow,
+  openedAt: string | null,
+  inside: { content: EditorContent | null; media: MediaView | null } = { content: null, media: null },
+): PresentDraft {
   return {
     id: row.id,
     title: row.title,
@@ -242,11 +277,9 @@ function toDraft(row: PresentRow, items: Map<string, PresentItemView>, openedAt:
     status: asStatus(row.status),
     publishAt: row.publish_at,
     revealAt: row.reveal_at,
-    items: row.surprise_items
-      .slice()
-      .sort(byPosition)
-      .flatMap((item) => (items.has(item.id) ? [items.get(item.id)!] : [])),
     openedAt,
+    type: isPresentType(row.present_type) ? row.present_type : null,
+    ...inside,
   };
 }
 
@@ -262,20 +295,15 @@ export async function loadWorkshop(supabase: Supabase, member: Member): Promise<
     .overrideTypes<PresentRow[], { merge: false }>();
   if (error) throw error;
   const rows = (data ?? []).slice().sort(byPosition);
-  // The list needs no media; thumbnails are signed for the editor only.
-  const items = await itemViews(
-    supabase,
-    rows.flatMap((row) => row.surprise_items.map((item) => ({ ...item, media: item.media }))),
-  );
   const openings = await partnerOpenings(
     supabase,
     member,
     rows.map((row) => row.id),
   );
-  return { experience, presents: rows.map((row) => toDraft(row, items, openings.get(row.id) ?? null)), checkedAt: now };
+  return { experience, presents: rows.map((row) => toDraft(row, openings.get(row.id) ?? null)), checkedAt: now };
 }
 
-/** One present for the owner's editor. Null when it isn't theirs to edit. */
+/** One present for the owner's editor, with its answers. Null when it isn't theirs to edit. */
 export async function loadPresentDraft(
   supabase: Supabase,
   member: Member,
@@ -291,10 +319,23 @@ export async function loadPresentDraft(
     .overrideTypes<(PresentRow & { parent_id: string; surprise_type: string }) | null, { merge: false }>();
   if (error) throw error;
   if (!data || !isOccasion(data.surprise_type)) return null;
-  const items = await itemViews(supabase, data.surprise_items);
-  const openings = await partnerOpenings(supabase, member, [data.id]);
+
+  const type = isPresentType(data.present_type) ? data.present_type : null;
+  const item = type ? await mainItem(supabase, data.id) : null;
+  const base = item ? toContent(type, item.config) : null;
+  let content: EditorContent | null = base;
+  if (base && item && (base.type === "quiz" || base.type === "mystery")) {
+    // Owner only (RLS): the answers, for editing.
+    const { data: row } = await supabase.from("surprise_item_secrets").select("secret").eq("item_id", item.id).maybeSingle();
+    const parsed = (base.type === "quiz" ? quizSecret : mysterySecret).safeParse(row?.secret);
+    content = { ...base, secret: parsed.success ? parsed.data : undefined };
+  }
+  const [media, openings] = await Promise.all([
+    mediaView(supabase, item?.media ?? null),
+    partnerOpenings(supabase, member, [data.id]),
+  ]);
   return {
-    present: toDraft(data, items, openings.get(data.id) ?? null),
+    present: toDraft(data, openings.get(data.id) ?? null, { content, media }),
     occasion: data.surprise_type,
     experienceId: data.parent_id,
     checkedAt: Date.now(),

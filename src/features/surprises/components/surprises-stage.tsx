@@ -6,8 +6,9 @@
  * records the first opening; tapping a locked one says when it opens. The
  * page refreshes itself when a present appears or unlocks while it is open.
  *
- * Nothing here decides what may be opened: locked presents arrive without
- * contents (server + RLS), so there is nothing to reveal early.
+ * Nothing here decides what may be opened: no present arrives with its
+ * contents; they are fetched when it is opened, and the server (RLS)
+ * answers only for open ones, so there is nothing to reveal early.
  */
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,6 +18,7 @@ import { useTimeZone } from "@/lib/use-time-zone";
 import { markPresentOpened } from "../actions";
 import { untilText } from "../format";
 import { getTheme } from "../themes/registry";
+import type { ContentsSource } from "../experiences/source";
 import type { ExperienceView, PresentView } from "../types";
 import { PresentReveal } from "./present-reveal";
 
@@ -28,12 +30,15 @@ export function SurprisesStage({
   preview,
   nextChangeAt,
   timeZone: fallbackZone,
+  source,
 }: {
   experience: ExperienceView;
   presents: PresentView[];
   preview: boolean;
   nextChangeAt: number | null;
   timeZone: string | null;
+  /** Where opened contents come from; the server unless given (design page). */
+  source?: ContentsSource;
 }) {
   const { t, locale } = useI18n();
   const router = useRouter();
@@ -86,7 +91,7 @@ export function SurprisesStage({
 
   if (!theme) return null;
   const { Scene } = theme;
-  const anyOpen = presents.some((present) => present.contents !== null);
+  const anyOpen = presents.some((present) => present.openable);
 
   return (
     <>
@@ -110,6 +115,7 @@ export function SurprisesStage({
           theme={theme}
           present={active}
           skipOpening={skipOpening}
+          source={source}
           onClose={() => {
             setActive(null);
             if (!preview) router.refresh();

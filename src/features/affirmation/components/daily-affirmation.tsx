@@ -80,18 +80,18 @@ export function DailyAffirmation({
       : null;
 
   return (
-    <div className="flex flex-col items-start gap-5">
+    <div className="flex h-full flex-col items-start gap-[clamp(0.75rem,4cqi,1.25rem)]">
       <h2 id="home-affirmation" className="type-label text-ink-soft">
         {isDaily ? ta.title : ta.revealed}
       </h2>
-      <div className="w-full max-w-xl [perspective:1400px]">
+      <div className="w-full flex-1 [perspective:1400px]">
         <button
           type="button"
           onClick={turn}
           aria-label={ta.another}
           aria-describedby="home-affirmation-text"
           aria-busy={pending}
-          className="group block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+          className="group block h-full w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -100,12 +100,18 @@ export function DailyAffirmation({
               animate={reduce ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { rotateY: 90, opacity: 0.4 }}
               transition={{ duration: reduce ? duration.base : 0.32, ease: ease.outSoft }}
-              className="flex min-h-48 flex-col justify-center gap-6 rounded-media bg-ivory px-8 py-10 shadow-[0_1px_2px_rgb(60_40_30/0.08),0_18px_40px_-22px_rgb(60_40_30/0.35)] transition-shadow duration-300 [backface-visibility:hidden] group-hover:shadow-[0_1px_2px_rgb(60_40_30/0.1),0_22px_48px_-20px_rgb(60_40_30/0.4)] sm:px-12"
+              className="flex h-full min-h-[clamp(7rem,40cqi,12rem)] flex-col justify-center gap-[clamp(0.75rem,5cqi,1.5rem)] rounded-media bg-ivory p-[clamp(1rem,8cqi,2.5rem)] shadow-[0_1px_2px_rgb(60_40_30/0.08),0_18px_40px_-22px_rgb(60_40_30/0.35)] transition-shadow duration-300 [backface-visibility:hidden] group-hover:shadow-[0_1px_2px_rgb(60_40_30/0.1),0_22px_48px_-20px_rgb(60_40_30/0.4)]"
             >
-              <blockquote id="home-affirmation-text" lang={shown.lang} className="type-quote text-balance text-ink">
+              <blockquote
+                id="home-affirmation-text"
+                lang={shown.lang}
+                className="type-quote text-balance text-ink"
+                // Sized by the widget it sits in, from a small square to a wide card.
+                style={{ fontSize: "clamp(1.125rem, 6.5cqi, 2.25rem)" }}
+              >
                 {shown.text}
               </blockquote>
-              <span aria-hidden className="text-caption text-ink-soft">
+              <span aria-hidden className="text-caption text-ink-soft @max-xs:hidden">
                 {ta.hint}
               </span>
             </motion.div>
@@ -113,7 +119,7 @@ export function DailyAffirmation({
         </button>
       </div>
       <div className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-1">
-        <p className="text-caption text-ink-soft" aria-live="polite">
+        <p className="text-caption text-ink-soft @max-xs:sr-only" aria-live="polite">
           {turnedBy ?? ta.note}
         </p>
         {isDaily ? null : (

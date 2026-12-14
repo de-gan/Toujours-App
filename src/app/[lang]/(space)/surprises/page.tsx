@@ -43,7 +43,7 @@ async function SurprisesPageContent() {
       <>
         <PageHeader title={t.nav.surprises} standfirst={t.pages.surprisesIntro} />
         <EmptyState
-          className="mt-section"
+          className="mt-intro"
           title={owner ? t.surprises.empty.ownerTitle : t.surprises.empty.title}
           body={owner ? interpolate(t.surprises.empty.ownerBody, { name: partnerName }) : t.surprises.empty.body}
           action={owner ? <StartPreparing occasion="christmas" /> : undefined}
@@ -75,7 +75,7 @@ async function SurprisesPageContent() {
       ) : null}
       {/* Full-bleed: the scene runs edge to edge under the navigation. */}
       <div
-        className={owner ? "mx-[calc(50%-50vw)] lg:-mb-section" : "mx-[calc(50%-50vw)] -mt-8 lg:-mt-20 lg:-mb-section"}
+        className={owner ? "mx-[calc(50%-50vw)] lg:-mb-section" : "mx-[calc(50%-50vw)] -mt-8 lg:-mt-12 lg:-mb-section"}
       >
         <SurprisesStage
           experience={experience}

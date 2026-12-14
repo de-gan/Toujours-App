@@ -8,9 +8,14 @@
  * - Writes run as the member under RLS, where only the space owner may
  *   create, change or delete surprises and their contents. The owner check
  *   here only turns a silent no-op into a clear answer.
- * - Photos and videos are uploaded by the browser to the owner's own folder
- *   and registered as *hidden* media: neither the row nor the file can be
- *   read by the partner until the present is open (is_media_revealed).
+ * - Photos, films and recordings are uploaded by the browser to the owner's
+ *   own folder and registered as *hidden* media: neither the row nor the
+ *   file can be read by the partner until the present is open
+ *   (is_media_revealed).
+ * - A present holds one experience (experiences/schemas.ts): its public
+ *   config in surprise_items.config, its answers (quiz, mystery) in
+ *   surprise_item_secrets, which only the owner can read. The partner's
+ *   guesses are checked by check_present_answer().
  */
 import { logError } from "@/lib/log";
 import type { Member } from "@/features/auth/session";
@@ -19,20 +24,23 @@ import { getMemberContext } from "@/features/auth/context";
 import type { Supabase } from "@/features/media/server/media";
 import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
-import { ITEM_TYPE, MAX_ITEMS, MAX_PRESENTS, isOccasion, type Occasion } from "./constants";
+import { MAX_PRESENTS, isOccasion, type Occasion } from "./constants";
+import { contentSchema, itemTypeFor, mediaRule, type ContentInput } from "./experiences/schemas";
+import type { MediaView, MysteryCheck, PresentContentsView, QuizCheck } from "./experiences/types";
 import {
+  answerSchema,
   experienceSchema,
   idSchema,
   localeSchema,
+  mediaChangeSchema,
   moveSchema,
   presentSchema,
-  presentUploadSchema,
-  textItemSchema,
+  type AnswerInput,
   type ExperienceInput,
+  type MediaChange,
   type PresentInput,
-  type PresentUploadInput,
-  type TextItemInput,
 } from "./schemas";
+import { loadItemMedia, loadPresentContents as readPresentContents } from "./server/queries";
 import { AVAILABLE_OCCASIONS, isWrappingFor, nextWrapping } from "./themes/catalog";
 import type { ActionResult, SurprisesError } from "./types";
 
@@ -225,106 +233,170 @@ export async function deletePresent(id: string): Promise<ActionResult> {
 
 /* -------------------------------------------------------------- contents */
 
-async function itemCount(ctx: OwnerContext, presentId: string) {
-  const { data } = await ctx.supabase.from("surprise_items").select("position").eq("surprise_id", presentId);
-  const rows = data ?? [];
-  return { count: rows.length, next: Math.max(-1, ...rows.map((row) => row.position)) + 1 };
-}
+type StoredMedia = { id: string; storage_path: string; metadata: unknown; uploaded_by: string; media_type: string };
 
-export async function addTextItem(presentId: string, input: TextItemInput): Promise<ActionResult> {
+/**
+ * Saves what a present holds: its type, its content, its answers and its
+ * photo, film or recording. A new upload is verified and recorded as hidden
+ * media first; a replaced or no longer needed one is removed once nothing
+ * uses it. Anything left from the old list of items is folded away.
+ */
+export async function savePresentContent(input: {
+  presentId: string;
+  content: ContentInput;
+  media: MediaChange;
+}): Promise<ActionResult> {
   const ctx = await ownerContext();
   if (typeof ctx === "string") return fail(ctx);
-  const parsed = textItemSchema.safeParse(input);
-  if (!idSchema.safeParse(presentId).success || !parsed.success) return fail("invalidInput");
-  if (!(await findPresent(ctx, presentId))) return fail("notFound");
-  const { count, next } = await itemCount(ctx, presentId);
-  if (count >= MAX_ITEMS) return fail("tooMany");
-
-  const { error } = await ctx.supabase.from("surprise_items").insert({
-    surprise_id: presentId,
-    item_type: ITEM_TYPE[parsed.data.kind],
-    content: parsed.data.text,
-    position: next,
-    status: "published",
-  });
-  return error ? fail("failed", error) : done;
-}
-
-export async function updateTextItem(id: string, input: TextItemInput): Promise<ActionResult> {
-  const ctx = await ownerContext();
-  if (typeof ctx === "string") return fail(ctx);
-  const parsed = textItemSchema.safeParse(input);
-  if (!idSchema.safeParse(id).success || !parsed.success) return fail("invalidInput");
-
-  const { data, error } = await ctx.supabase
-    .from("surprise_items")
-    .update({ content: parsed.data.text })
-    .eq("id", id)
-    .eq("item_type", ITEM_TYPE[parsed.data.kind])
-    .select("id");
-  if (error) return fail("failed", error);
-  return data && data.length > 0 ? done : fail("notFound");
-}
-
-export async function moveItem(input: { id: string; direction: "up" | "down" }): Promise<ActionResult> {
-  const ctx = await ownerContext();
-  if (typeof ctx === "string") return fail(ctx);
-  const parsed = moveSchema.safeParse(input);
+  const presentId = idSchema.safeParse(input.presentId);
+  const parsed = contentSchema.safeParse(input.content);
+  const change = mediaChangeSchema.safeParse(input.media);
+  if (!presentId.success || !change.success) return fail("invalidInput");
+  // The editor checks each field first; this is the line that holds.
   if (!parsed.success) return fail("invalidInput");
-  const { data: item } = await ctx.supabase
-    .from("surprise_items")
-    .select("surprise_id")
-    .eq("id", parsed.data.id)
-    .maybeSingle();
-  if (!item) return fail("notFound");
-  const { data: siblings } = await ctx.supabase
-    .from("surprise_items")
-    .select("id, position, created_at")
-    .eq("surprise_id", item.surprise_id);
-  return reorder(ctx, "surprise_items", siblings ?? [], parsed.data.id, parsed.data.direction);
-}
+  const content = parsed.data;
+  if (!(await findPresent(ctx, presentId.data))) return fail("notFound");
 
-export async function deleteItem(id: string): Promise<ActionResult> {
-  const ctx = await ownerContext();
-  if (typeof ctx === "string") return fail(ctx);
-  if (!idSchema.safeParse(id).success) return fail("invalidInput");
-  const media = await itemMedia(ctx, { itemId: id });
-  const { data, error } = await ctx.supabase.from("surprise_items").delete().eq("id", id).select("id");
-  if (error) return fail("failed", error);
-  if (!data || data.length === 0) return fail("notFound");
-  for (const asset of media) await removeMediaIfUnused(ctx.supabase, ctx.member, asset);
+  const { data: items, error: itemsError } = await ctx.supabase
+    .from("surprise_items")
+    .select(
+      "id, position, created_at, media:media_assets!surprise_items_media_asset_id_fkey(id, storage_path, metadata, uploaded_by, media_type)",
+    )
+    .eq("surprise_id", presentId.data)
+    .overrideTypes<{ id: string; position: number; created_at: string; media: StoredMedia | null }[], { merge: false }>();
+  if (itemsError) return fail("failed", itemsError);
+  const ordered = (items ?? []).slice().sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at));
+  const main = ordered[0] ?? null;
+
+  // Which media the present keeps.
+  const rule = mediaRule(content);
+  const upload = change.data.action === "upload" ? change.data : null;
+  if (upload && (!rule || upload.kind !== rule.kind)) return fail("invalidInput");
+  let mediaId: string | null = null;
+  let discardUpload: (() => Promise<void>) | null = null;
+  if (upload) {
+    const object = { path: upload.path, kind: upload.kind, derivatives: upload.derivatives, metadata: upload.metadata };
+    const registered = await registerUploadedAsset(ctx.supabase, ctx.member, object, {
+      visibility: "hidden",
+      source: "surprises",
+    });
+    if (!registered.ok) return fail(registered.error);
+    mediaId = registered.asset.id;
+    discardUpload = registered.asset.discard;
+  } else if (change.data.action === "keep" && rule && main?.media?.media_type === rule.kind) {
+    mediaId = main.media.id;
+  }
+  if (rule?.required && !mediaId) return fail("mediaRequired");
+
+  const fields = {
+    item_type: itemTypeFor(content),
+    config: content.config,
+    content: null,
+    media_asset_id: mediaId,
+    position: 0,
+    status: "published",
+  };
+  let itemId = main?.id ?? null;
+  if (itemId) {
+    const { error } = await ctx.supabase.from("surprise_items").update(fields).eq("id", itemId);
+    if (error) {
+      await discardUpload?.();
+      return fail("failed", error);
+    }
+  } else {
+    const { data, error } = await ctx.supabase
+      .from("surprise_items")
+      .insert({ ...fields, surprise_id: presentId.data })
+      .select("id")
+      .single();
+    if (error || !data) {
+      await discardUpload?.();
+      return fail("failed", error);
+    }
+    itemId = data.id;
+  }
+
+  // The answers, kept apart (owner only).
+  const secret = "secret" in content ? content.secret : null;
+  const secretResult = secret
+    ? await ctx.supabase.from("surprise_item_secrets").upsert({ item_id: itemId, secret }, { onConflict: "item_id" })
+    : await ctx.supabase.from("surprise_item_secrets").delete().eq("item_id", itemId);
+  if (secretResult.error) return fail("failed", secretResult.error);
+
+  const { error: typeError } = await ctx.supabase
+    .from("surprises")
+    .update({ present_type: content.type })
+    .eq("id", presentId.data);
+  if (typeError) return fail("failed", typeError);
+
+  // What is no longer used: older items, and a replaced or dropped file.
+  const leftovers = ordered.slice(1);
+  if (leftovers.length > 0) {
+    await ctx.supabase
+      .from("surprise_items")
+      .delete()
+      .in(
+        "id",
+        leftovers.map((item) => item.id),
+      );
+  }
+  const released = [...(main?.media && main.media.id !== mediaId ? [main.media] : []), ...leftovers.flatMap((item) => (item.media ? [item.media] : []))];
+  for (const media of released) await removeMediaIfUnused(ctx.supabase, ctx.member, media);
   return done;
 }
 
-/** Saves an uploaded photo or video into a present, as hidden media. */
-export async function addMediaItem(input: PresentUploadInput): Promise<ActionResult> {
-  const ctx = await ownerContext();
-  if (typeof ctx === "string") return fail(ctx);
-  const parsed = presentUploadSchema.safeParse(input);
-  if (!parsed.success) return fail("invalidInput");
-  const { presentId, ...upload } = parsed.data;
-  if (!(await findPresent(ctx, presentId))) return fail("notFound");
-  const { count, next } = await itemCount(ctx, presentId);
-  if (count >= MAX_ITEMS) return fail("tooMany");
-
-  const registered = await registerUploadedAsset(ctx.supabase, ctx.member, upload, {
-    visibility: "hidden",
-    source: "surprises",
-  });
-  if (!registered.ok) return fail(registered.error);
-
-  const { error } = await ctx.supabase.from("surprise_items").insert({
-    surprise_id: presentId,
-    item_type: ITEM_TYPE[upload.kind],
-    media_asset_id: registered.asset.id,
-    position: next,
-    status: "published",
-  });
-  if (error) {
-    await registered.asset.discard();
+/**
+ * An opened present's contents, for the stage: only what the viewer may
+ * see (RLS), fetched when it is opened, never before.
+ */
+export async function loadPresentContents(presentId: string): Promise<ActionResult<PresentContentsView>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return fail("notSignedIn");
+  if (!idSchema.safeParse(presentId).success) return fail("invalidInput");
+  try {
+    const contents = await readPresentContents(ctx.supabase, ctx.member, presentId);
+    return contents ? { ok: true, data: contents } : fail("notAllowed");
+  } catch (error) {
     return fail("failed", error);
   }
-  return done;
+}
+
+/**
+ * A guess at a quiz question or a mystery, checked by the database against
+ * the owner's answers (check_present_answer): the answers never reach the
+ * browser. A solved mystery brings its reveal and photo.
+ */
+export async function checkPresentAnswer(input: AnswerInput): Promise<ActionResult<QuizCheck | MysteryCheck>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return fail("notSignedIn");
+  const parsed = answerSchema.safeParse(input);
+  if (!parsed.success) return fail("invalidInput");
+  const value = parsed.data;
+  const { data, error } = await ctx.supabase.rpc("check_present_answer", {
+    p_item: value.itemId,
+    p_step: value.type === "quiz" ? value.question : 0,
+    p_answer: value.type === "quiz" ? String(value.option) : value.answer,
+  });
+  if (error) return fail("failed", error);
+  const result = (data ?? null) as Record<string, unknown> | null;
+  if (!result || typeof result.correct !== "boolean") return fail("notAllowed");
+
+  if (value.type === "quiz") {
+    return {
+      ok: true,
+      data: {
+        correct: result.correct,
+        answer: typeof result.answer === "number" ? result.answer : -1,
+        explanation: typeof result.explanation === "string" ? result.explanation : null,
+      },
+    };
+  }
+  let media: MediaView | null = null;
+  if (result.correct) media = await loadItemMedia(ctx.supabase, value.itemId);
+  return {
+    ok: true,
+    data: { correct: result.correct, reveal: typeof result.reveal === "string" ? result.reveal : null, media },
+  };
 }
 
 /* ---------------------------------------------------------------- opening */
