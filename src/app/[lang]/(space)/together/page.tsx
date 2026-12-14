@@ -160,7 +160,7 @@ async function TogetherContent() {
     <>
       <PageHeader title={t.nav.together} standfirst={t.pages.togetherIntro} />
 
-      <div className="mt-12 flex flex-col gap-6 lg:mt-16">
+      <div className="mt-intro flex flex-col gap-6">
         <Suspense fallback={<Skeleton className="h-20 w-full" />}>
           <DistancePart />
         </Suspense>
@@ -183,7 +183,7 @@ async function TogetherContent() {
         </nav>
       </div>
 
-      <div className="mt-14 flex flex-col gap-section lg:mt-20">
+      <div className="mt-section flex flex-col gap-section">
         <Experience id="connection" number="01" title={tt.sections.connection}>
           <Suspense fallback={<CardSkeleton />}>
             <ConnectionPart />

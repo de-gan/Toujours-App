@@ -2,60 +2,34 @@
 
 /**
  * Preparing one present: how it looks under the tree (paper, tag), when it
- * appears and when it can be opened, what it holds, and a preview of the
- * opening exactly as the partner will see it.
- *
- * Photos and videos go from the browser to the owner's own folder, then the
- * server verifies them and records them as hidden media, readable by the
- * partner only once this present is open.
+ * appears and when it can be opened, what it holds (one of nine kinds, see
+ * ContentEditor), and a preview of the opening exactly as the partner will
+ * see it, unsaved changes included.
  */
-import { ArrowDown, ArrowUp, ArrowLeft, Film, ImagePlus, NotebookPen, Sparkles, StickyNote } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Section } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions, DialogContent } from "@/components/ui/dialog";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { fromLocalInput, toLocalInput } from "@/features/letters/format";
-import { prepareFile } from "@/features/media/client/prepare";
-import { removeObjects, uploadObject } from "@/features/media/client/upload";
-import { derivativePath, extensionFor, type DerivativeVariant } from "@/features/media/constants";
 import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
 import { useTimeZone } from "@/lib/use-time-zone";
 import { cn } from "@/lib/utils";
-import {
-  addMediaItem,
-  addTextItem,
-  deleteItem,
-  deletePresent,
-  moveItem,
-  updatePresent,
-  updateTextItem,
-} from "../../actions";
-import {
-  LABEL_MAX,
-  LABEL_SUGGESTIONS,
-  LETTER_MAX,
-  MAX_ITEMS,
-  NOTE_MAX,
-  TITLE_MAX,
-  type ContentKind,
-  type Occasion,
-} from "../../constants";
+import { deletePresent, updatePresent } from "../../actions";
+import { LABEL_MAX, LABEL_SUGGESTIONS, TITLE_MAX, type Occasion } from "../../constants";
+import { localSource } from "../../experiences/local";
 import { managePath } from "../../paths";
 import { THEME_WRAPPINGS } from "../../themes/catalog";
 import { getTheme } from "../../themes/registry";
 import type { ActionResult, PresentDraft, PresentView } from "../../types";
 import { PresentReveal } from "../present-reveal";
 import { Choice } from "@/components/ui/choice";
-
-type TextEdit = { id: string | null; kind: "note" | "letter"; text: string };
-
-const ACCEPT =
-  "image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif,video/mp4,video/quicktime,video/webm";
+import { ContentEditor, useContentDraft } from "./content-editor";
 
 export function PresentEditor({
   present,
@@ -94,13 +68,10 @@ export function PresentEditor({
   const [titleError, setTitleError] = useState(false);
   const [timingError, setTimingError] = useState(false);
 
-  const [editing, setEditing] = useState<TextEdit | null>(null);
-  const [textError, setTextError] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [previewing, setPreviewing] = useState(false);
-  const [uploads, setUploads] = useState<{ name: string; progress: number; failed: boolean }[]>([]);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const uploading = uploads.some((upload) => !upload.failed && upload.progress < 100);
+  const content = useContentDraft(present);
+  const [preview, setPreview] = useState<ReturnType<typeof content.build>>(null);
+  const previewSource = useMemo(() => (preview ? localSource({ [present.id]: preview }) : null), [preview, present.id]);
 
   const run = <T,>(action: () => Promise<ActionResult<T>>, onDone?: () => void) =>
     startTransition(async () => {
@@ -128,71 +99,13 @@ export function PresentEditor({
     );
   };
 
-  const saveText = () => {
-    if (!editing) return;
-    if (!editing.text.trim()) {
-      setTextError(true);
+  const openPreview = () => {
+    const built = content.build(title.trim() || present.title);
+    if (!built) {
+      toast.error(te.fixFields);
       return;
     }
-    const input = { kind: editing.kind, text: editing.text };
-    run(
-      () => (editing.id ? updateTextItem(editing.id, input) : addTextItem(present.id, input)),
-      () => setEditing(null),
-    );
-  };
-
-  const upload = async (files: FileList) => {
-    const list = Array.from(files).slice(0, Math.max(0, MAX_ITEMS - present.items.length));
-    setUploads(list.map((file) => ({ name: file.name, progress: 0, failed: false })));
-    const mark = (index: number, patch: Partial<{ progress: number; failed: boolean }>) =>
-      setUploads((current) => current.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)));
-
-    let saved = 0;
-    for (const [index, file] of list.entries()) {
-      const prepared = await prepareFile(file);
-      if (!prepared.ok) {
-        mark(index, { failed: true });
-        toast.error(`${file.name}: ${t.media.uploadErrors[prepared.error]}`);
-        continue;
-      }
-      const media = prepared.value;
-      const path = `${spaceId}/${userId}/${crypto.randomUUID()}.${extensionFor(media.mime)}`;
-      const sent: string[] = [];
-      try {
-        await uploadObject(path, media.file, media.mime, (fraction) =>
-          mark(index, { progress: Math.round(fraction * 90) }),
-        );
-        sent.push(path);
-        const entries = Object.entries(media.derivatives) as [DerivativeVariant, { blob: Blob; ext: "webp" | "jpg" }][];
-        for (const [variant, derivative] of entries) {
-          const target = derivativePath(path, variant, derivative.ext);
-          await uploadObject(target, derivative.blob, derivative.ext === "webp" ? "image/webp" : "image/jpeg");
-          sent.push(target);
-        }
-      } catch {
-        await removeObjects(sent);
-        mark(index, { failed: true });
-        toast.error(`${file.name}: ${t.media.uploadErrors.network}`);
-        continue;
-      }
-      const result = await addMediaItem({
-        presentId: present.id,
-        path,
-        kind: media.isVideo ? "video" : "photo",
-        derivatives: Object.fromEntries(Object.entries(media.derivatives).map(([variant, d]) => [variant, d.ext])),
-        metadata: { width: media.width, height: media.height, duration: media.duration },
-      }).catch(() => null);
-      if (!result?.ok) {
-        if (result) await removeObjects(sent);
-        mark(index, { failed: true });
-        toast.error(`${file.name}: ${t.surprises.errors[result?.error ?? "failed"]}`);
-        continue;
-      }
-      mark(index, { progress: 100 });
-      saved++;
-    }
-    if (saved > 0) router.refresh();
-    setUploads((current) => current.filter((entry) => entry.failed));
+    setPreview(built);
   };
 
   const previewView: PresentView = {
@@ -201,12 +114,9 @@ export function PresentEditor({
     wrapping,
     position: present.position,
     revealAt: null,
-    contents: { title, items: present.items },
+    openable: true,
     openedAt: null,
   };
-
-  const kindLabel = (kind: ContentKind) => te.kinds[kind];
-  const icon = { note: StickyNote, letter: NotebookPen, photo: ImagePlus, video: Film } as const;
 
   return (
     <>
@@ -217,7 +127,7 @@ export function PresentEditor({
             {te.back}
           </Link>
         </Button>
-        <Button variant="secondary" size="sm" onClick={() => setPreviewing(true)} disabled={!theme}>
+        <Button variant="secondary" size="sm" onClick={openPreview} disabled={!theme}>
           <Sparkles aria-hidden strokeWidth={1.5} />
           {interpolate(te.preview, { name: partnerName })}
         </Button>
@@ -391,134 +301,9 @@ export function PresentEditor({
             <h2 id="present-contents" className="type-heading text-ink">
               {te.contentsTitle}
             </h2>
-            <p className="text-small text-ink-soft">{te.contentsHint}</p>
+            <p className="text-small text-ink-soft">{interpolate(te.contentsHint, { name: partnerName })}</p>
           </div>
-
-          {present.items.length === 0 ? (
-            <p className="text-ink-soft italic">{te.contentsEmpty}</p>
-          ) : (
-            <ol className="flex flex-col">
-              {present.items.map((item, index) => {
-                const Icon = icon[item.kind];
-                const thumb = item.media?.urls.thumb ?? item.media?.urls.poster;
-                return (
-                  <li key={item.id} className="flex items-center gap-4 border-b border-line py-3 last:border-b-0">
-                    {thumb ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
-                      <img src={thumb} alt="" className="size-14 shrink-0 rounded-media object-cover" />
-                    ) : (
-                      <span className="flex size-14 shrink-0 items-center justify-center rounded-media bg-ivory text-ink-soft">
-                        <Icon aria-hidden className="size-5" strokeWidth={1.5} />
-                      </span>
-                    )}
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="type-label text-ink-soft">{kindLabel(item.kind)}</span>
-                      {item.text ? <p className="line-clamp-2 text-small text-ink">{item.text}</p> : null}
-                    </div>
-                    <div className="flex shrink-0 items-center">
-                      {item.kind === "note" || item.kind === "letter" ? (
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          onClick={() => {
-                            setTextError(false);
-                            setEditing({ id: item.id, kind: item.kind as "note" | "letter", text: item.text ?? "" });
-                          }}
-                        >
-                          {te.edit}
-                        </Button>
-                      ) : null}
-                      <Button
-                        size="icon"
-                        variant="quiet"
-                        aria-label={te.moveUp}
-                        disabled={pending || index === 0}
-                        onClick={() => run(() => moveItem({ id: item.id, direction: "up" }))}
-                      >
-                        <ArrowUp strokeWidth={1.5} />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="quiet"
-                        aria-label={te.moveDown}
-                        disabled={pending || index === present.items.length - 1}
-                        onClick={() => run(() => moveItem({ id: item.id, direction: "down" }))}
-                      >
-                        <ArrowDown strokeWidth={1.5} />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="quiet"
-                        disabled={pending}
-                        onClick={() => run(() => deleteItem(item.id))}
-                      >
-                        {te.remove}
-                      </Button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-
-          {uploads.length > 0 ? (
-            <ul className="flex flex-col gap-2" aria-live="polite">
-              {uploads.map((entry, index) => (
-                <li key={index} className="flex items-center justify-between gap-4 text-small">
-                  <span className="truncate text-ink">{entry.name}</span>
-                  <span className={cn("shrink-0", entry.failed ? "text-danger" : "text-ink-soft")}>
-                    {entry.failed ? te.uploadFailed : interpolate(te.uploading, { percent: entry.progress })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          <div className="flex flex-wrap gap-3">
-            <Button
-              variant="secondary"
-              disabled={pending || present.items.length >= MAX_ITEMS}
-              onClick={() => {
-                setTextError(false);
-                setEditing({ id: null, kind: "note", text: "" });
-              }}
-            >
-              <StickyNote aria-hidden strokeWidth={1.5} />
-              {te.addNote}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={pending || present.items.length >= MAX_ITEMS}
-              onClick={() => {
-                setTextError(false);
-                setEditing({ id: null, kind: "letter", text: "" });
-              }}
-            >
-              <NotebookPen aria-hidden strokeWidth={1.5} />
-              {te.addLetter}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={uploading || present.items.length >= MAX_ITEMS}
-              onClick={() => fileInput.current?.click()}
-            >
-              <ImagePlus aria-hidden strokeWidth={1.5} />
-              {te.addMedia}
-            </Button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept={ACCEPT}
-              multiple
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(event) => {
-                if (event.target.files && event.target.files.length > 0) void upload(event.target.files);
-                event.target.value = "";
-              }}
-            />
-          </div>
+          <ContentEditor present={present} state={content} title={title.trim() || present.title} spaceId={spaceId} userId={userId} />
         </div>
       </Section>
 
@@ -530,49 +315,6 @@ export function PresentEditor({
           {te.removePresent}
         </Button>
       </Section>
-
-      {/* Note / letter. */}
-      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent title={editing?.kind === "letter" ? te.letterTitle : te.noteTitle}>
-          {editing ? (
-            <form
-              className="flex flex-col gap-6"
-              onSubmit={(event) => {
-                event.preventDefault();
-                saveText();
-              }}
-            >
-              <Field
-                label={editing.kind === "letter" ? te.letterLabel : te.noteLabel}
-                hint={editing.kind === "letter" ? te.letterHint : undefined}
-                error={textError ? t.surprises.errors.textRequired : undefined}
-              >
-                {(control) => (
-                  <Textarea
-                    {...control}
-                    autoFocus
-                    value={editing.text}
-                    maxLength={editing.kind === "letter" ? LETTER_MAX : NOTE_MAX}
-                    className={editing.kind === "letter" ? "min-h-72 font-serif" : "min-h-32 font-serif"}
-                    onChange={(event) => {
-                      setTextError(false);
-                      setEditing({ ...editing, text: event.target.value });
-                    }}
-                  />
-                )}
-              </Field>
-              <DialogActions>
-                <Button type="button" variant="quiet" onClick={() => setEditing(null)}>
-                  {te.cancel}
-                </Button>
-                <Button type="submit" disabled={pending}>
-                  {te.saveText}
-                </Button>
-              </DialogActions>
-            </form>
-          ) : null}
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={removing} onOpenChange={setRemoving}>
         <DialogContent title={te.removeTitle} description={interpolate(te.removeBody, { title: present.title })}>
@@ -604,9 +346,10 @@ export function PresentEditor({
       {theme ? (
         <PresentReveal
           theme={theme}
-          present={previewing ? previewView : null}
+          present={preview ? previewView : null}
           skipOpening={false}
-          onClose={() => setPreviewing(false)}
+          source={previewSource ?? undefined}
+          onClose={() => setPreview(null)}
         />
       ) : null}
     </>

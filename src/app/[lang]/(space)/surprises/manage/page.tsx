@@ -51,7 +51,7 @@ async function ManagePageContent() {
         />
       ) : (
         <EmptyState
-          className="mt-section"
+          className="mt-intro"
           title={t.surprises.empty.ownerTitle}
           body={interpolate(t.surprises.empty.ownerBody, { name: partnerName })}
           action={<StartPreparing occasion="christmas" />}

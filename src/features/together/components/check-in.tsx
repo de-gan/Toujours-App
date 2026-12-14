@@ -6,7 +6,9 @@
  * and the earlier ones stay in the history. What you want, need or would
  * like is optional and reads as a wish, never a demand.
  *
- * `CheckInCard` also renders the entries of the history page.
+ * `CheckInCard` also renders the entries of the history page, and
+ * `CheckInDialog` (in its quick form: mood and a few words) the mood card
+ * on Home.
  */
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
@@ -29,6 +31,16 @@ import { MOODS, MOOD_NOTE_MAX, NEEDS, NEED_MAX, type Mood, type NeedKind } from 
 import type { CheckIn } from "../types";
 import { MoodIcon } from "./mood-icon";
 import { inkText, type People, type Person } from "./people";
+
+/**
+ * The newer of the check-in the page was rendered with and one just saved
+ * here, so a new mood shows at once, before the page re-reads.
+ */
+export function useLatestCheckIn(fromPage: CheckIn | null) {
+  const [saved, setSaved] = useState<CheckIn | null>(null);
+  const latest = saved && (!fromPage || saved.createdAt >= fromPage.createdAt) ? saved : fromPage;
+  return [latest, setSaved] as const;
+}
 
 /** "Today, 21:40", "Yesterday, 08:15", "12 Dec, 21:40", in the viewer's zone. */
 export function checkInTime(at: string, locale: Locale, zone: string): string {
@@ -62,21 +74,22 @@ export function CheckInPanel({
   const tc = t.together.checkIn;
   const zone = useTimeZone(fallbackZone);
   const [open, setOpen] = useState(false);
-  useTogetherTable("checkins", spaceId, "mood_checkins", [mine?.id, partner?.id].filter((id): id is string => !!id));
+  const [latest, setSaved] = useLatestCheckIn(mine);
+  useTogetherTable("checkins", spaceId, "mood_checkins", [latest?.id, partner?.id].filter((id): id is string => !!id));
   const partnerName = people.partner?.name ?? t.together.someone;
 
   return (
     <div className="flex flex-col gap-8">
       <div className="grid gap-4 md:grid-cols-2">
         <CheckInCard
-          entry={mine}
+          entry={latest}
           person={people.me}
           heading={t.together.you}
           empty={tc.notYet}
           zone={zone}
           action={
             <Button size="sm" onClick={() => setOpen(true)}>
-              {mine ? tc.again : tc.button}
+              {latest ? tc.again : tc.button}
             </Button>
           }
         />
@@ -98,7 +111,7 @@ export function CheckInPanel({
           </Link>
         </Button>
       </div>
-      <CheckInDialog open={open} onOpenChange={setOpen} partnerName={partnerName} />
+      <CheckInDialog open={open} onOpenChange={setOpen} partnerName={partnerName} onSaved={setSaved} />
     </div>
   );
 }
@@ -177,14 +190,23 @@ export function CheckInCard({
   );
 }
 
-function CheckInDialog({
+/**
+ * Recording a check-in. `quick` (Home) asks only for the mood and a few
+ * words; what would help stays on Together. Either way it is a new entry in
+ * the same history, recorded as the signed-in person only.
+ */
+export function CheckInDialog({
   open,
   onOpenChange,
   partnerName,
+  onSaved,
+  quick = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   partnerName: string;
+  onSaved?: (entry: CheckIn) => void;
+  quick?: boolean;
 }) {
   const { t } = useI18n();
   const tc = t.together.checkIn;
@@ -208,11 +230,12 @@ function CheckInDialog({
       return;
     }
     startTransition(async () => {
-      const result = await recordCheckIn({ mood, note, ...wishes });
-      if (!result.ok) {
-        toast.error(t.together.errors[result.error]);
+      const result = await recordCheckIn({ mood, note, ...wishes }).catch(() => null);
+      if (!result?.ok) {
+        toast.error(t.together.errors[result?.error ?? "failed"]);
         return;
       }
+      onSaved?.(result.data);
       toast(tc.saved);
       onOpenChange(false);
       reset();
@@ -222,7 +245,10 @@ function CheckInDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={tc.dialogTitle} description={interpolate(tc.dialogBody, { name: partnerName })}>
+      <DialogContent
+        title={quick ? tc.quickTitle : tc.dialogTitle}
+        description={interpolate(quick ? tc.quickBody : tc.dialogBody, { name: partnerName })}
+      >
         <form
           className="flex flex-col gap-8"
           onSubmit={(event) => {
@@ -278,54 +304,56 @@ function CheckInDialog({
             )}
           </Field>
 
-          <fieldset className="flex flex-col gap-6">
-            <legend className="mb-1 type-label text-ink">{tc.needsLegend}</legend>
-            {NEEDS.map((kind) => (
-              <div key={kind} className="flex flex-col gap-2.5">
-                <Field label={<span className="font-serif text-subheading normal-case tracking-normal">{tc.needs[kind].label}</span>}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      value={wishes[kind]}
-                      maxLength={NEED_MAX}
-                      placeholder={tc.needs[kind].placeholder}
-                      onChange={(event) => setWishes({ ...wishes, [kind]: event.target.value })}
-                    />
-                  )}
-                </Field>
-                <ul
-                  aria-label={interpolate(tc.suggestionsLabel, { label: tc.needs[kind].label })}
-                  className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
-                >
-                  {tc.suggestions[kind].map((suggestion) => (
-                    <li key={suggestion} className="shrink-0">
-                      <button
-                        type="button"
-                        aria-pressed={wishes[kind] === suggestion}
-                        onClick={() => setWishes({ ...wishes, [kind]: suggestion })}
-                        className={cn(
-                          "min-h-9 cursor-pointer rounded-full px-3.5 text-caption whitespace-nowrap transition-colors duration-200",
-                          wishes[kind] === suggestion
-                            ? "bg-wine text-on-wine"
-                            : "bg-ivory text-ink-soft hover:text-ink",
-                        )}
-                      >
-                        {suggestion}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </fieldset>
+          {quick ? null : (
+            <fieldset className="flex flex-col gap-6">
+              <legend className="mb-1 type-label text-ink">{tc.needsLegend}</legend>
+              {NEEDS.map((kind) => (
+                <div key={kind} className="flex flex-col gap-2.5">
+                  <Field label={<span className="font-serif text-subheading normal-case tracking-normal">{tc.needs[kind].label}</span>}>
+                    {(control) => (
+                      <Input
+                        {...control}
+                        value={wishes[kind]}
+                        maxLength={NEED_MAX}
+                        placeholder={tc.needs[kind].placeholder}
+                        onChange={(event) => setWishes({ ...wishes, [kind]: event.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <ul
+                    aria-label={interpolate(tc.suggestionsLabel, { label: tc.needs[kind].label })}
+                    className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+                  >
+                    {tc.suggestions[kind].map((suggestion) => (
+                      <li key={suggestion} className="shrink-0">
+                        <button
+                          type="button"
+                          aria-pressed={wishes[kind] === suggestion}
+                          onClick={() => setWishes({ ...wishes, [kind]: suggestion })}
+                          className={cn(
+                            "min-h-9 cursor-pointer rounded-full px-3.5 text-caption whitespace-nowrap transition-colors duration-200",
+                            wishes[kind] === suggestion
+                              ? "bg-wine text-on-wine"
+                              : "bg-ivory text-ink-soft hover:text-ink",
+                          )}
+                        >
+                          {suggestion}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </fieldset>
+          )}
 
-          <p className="text-caption text-ink-soft italic">{tc.wishes}</p>
+          {quick ? null : <p className="text-caption text-ink-soft italic">{tc.wishes}</p>}
           <DialogActions>
             <Button type="button" variant="quiet" onClick={() => onOpenChange(false)}>
               {t.together.bucket.cancel}
             </Button>
             <Button type="submit" disabled={pending}>
-              {tc.save}
+              {pending ? tc.saving : tc.save}
             </Button>
           </DialogActions>
         </form>

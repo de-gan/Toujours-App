@@ -39,7 +39,7 @@ import {
   type LocationInput,
 } from "./schemas";
 import { searchPlaces as geocode } from "./server/geocode";
-import { listCheckIns } from "./server/queries";
+import { CHECK_IN_FIELDS, listCheckIns, toCheckIn, type CheckInRow } from "./server/queries";
 import type { ActionResult, CardsState, CheckIn, ConnectionDay, Place, TogetherError } from "./types";
 
 /** A failure for the UI; `cause` (a Supabase or thrown error) is logged, never shown. */
@@ -57,23 +57,30 @@ const orNull = <T>(value: T | null) => value as T;
 
 /* -------------------------------------------------------------- check in */
 
-export async function recordCheckIn(input: CheckInInput): Promise<ActionResult<null>> {
+/** Records a check-in as the signed-in member (RLS: only as themselves) and returns it as saved. */
+export async function recordCheckIn(input: CheckInInput): Promise<ActionResult<CheckIn>> {
   const ctx = await getMemberContext();
   if (!ctx) return fail("notSignedIn");
   const parsed = checkInSchema.safeParse(input);
   if (!parsed.success) return fail("invalidInput");
   const { mood, note, want, need, wouldLike } = parsed.data;
-  const { error } = await ctx.supabase.from("mood_checkins").insert({
-    space_id: ctx.member.spaceId,
-    user_id: ctx.member.id,
-    mood,
-    note,
-    want,
-    need,
-    would_like: wouldLike,
-    visibility: "shared",
-  });
-  return error ? fail("failed", error) : done;
+  const { data, error } = await ctx.supabase
+    .from("mood_checkins")
+    .insert({
+      space_id: ctx.member.spaceId,
+      user_id: ctx.member.id,
+      mood,
+      note,
+      want,
+      need,
+      would_like: wouldLike,
+      visibility: "shared",
+    })
+    .select(CHECK_IN_FIELDS)
+    .single<CheckInRow>();
+  if (error) return fail("failed", error);
+  const entry = toCheckIn(data, ctx.member);
+  return entry ? { ok: true, data: entry } : fail("failed");
 }
 
 export async function deleteCheckIn(id: string): Promise<ActionResult<null>> {

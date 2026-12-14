@@ -91,7 +91,7 @@ export function LettersIndex({
 
   return (
     <>
-      <nav aria-label={tl.views.label} className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-6">
+      <nav aria-label={tl.views.label} className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-6 sm:mt-8">
         <ul className="flex gap-6 sm:gap-8">
           {(["received", "sent", "drafts"] as const).map((key) => (
             <li key={key}>

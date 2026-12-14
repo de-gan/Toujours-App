@@ -18,7 +18,7 @@ import { Dialog, DialogActions, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { fromLocalInput, toLocalInput } from "@/features/letters/format";
 import { useI18n } from "@/i18n/client";
-import { formatDate, interpolate, plural } from "@/i18n/format";
+import { formatDate, interpolate } from "@/i18n/format";
 import { useTimeZone } from "@/lib/use-time-zone";
 import { createPresent, deletePresent, movePresent, updateExperience } from "../../actions";
 import { INTRO_MAX, MAX_PRESENTS, TITLE_MAX } from "../../constants";
@@ -217,7 +217,7 @@ export function Workshop({
                     {present.label ? <p className="truncate text-small text-ink-soft italic">{present.label}</p> : null}
                     <p className="flex flex-wrap gap-x-3 text-caption text-ink-soft">
                       <span>{phaseText(present)}</span>
-                      <span>{plural(tw.itemCount, present.items.length, locale)}</span>
+                      <span>{present.type ? t.surprises.types[present.type].name : tw.unfilled}</span>
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center">

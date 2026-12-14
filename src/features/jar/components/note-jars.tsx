@@ -176,7 +176,7 @@ export function NoteJars({
   return (
     <Section aria-labelledby="jars-title">
       <JarsHeading />
-      <div className="relative mt-4 sm:mt-6">
+      <div className="relative mt-4 sm:-mt-4">
         {/* The shelf they stand on. */}
         <div
           aria-hidden

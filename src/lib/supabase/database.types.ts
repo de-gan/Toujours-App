@@ -1574,6 +1574,33 @@ export type Database = {
           },
         ]
       }
+      surprise_item_secrets: {
+        Row: {
+          item_id: string
+          secret: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          item_id: string
+          secret: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          item_id?: string
+          secret?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "surprise_item_secrets_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: true
+            referencedRelation: "surprise_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       surprise_item_translations: {
         Row: {
           content: string | null
@@ -1609,6 +1636,7 @@ export type Database = {
       }
       surprise_items: {
         Row: {
+          config: Json | null
           content: string | null
           created_at: string
           id: string
@@ -1621,6 +1649,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          config?: Json | null
           content?: string | null
           created_at?: string
           id?: string
@@ -1632,6 +1661,7 @@ export type Database = {
           surprise_id: string
         }
         Update: {
+          config?: Json | null
           content?: string | null
           created_at?: string
           id?: string
@@ -1730,6 +1760,7 @@ export type Database = {
           label: string | null
           parent_id: string | null
           position: number
+          present_type: string | null
           publish_at: string
           reveal_at: string | null
           space_id: string
@@ -1750,6 +1781,7 @@ export type Database = {
           label?: string | null
           parent_id?: string | null
           position?: number
+          present_type?: string | null
           publish_at?: string
           reveal_at?: string | null
           space_id: string
@@ -1769,6 +1801,7 @@ export type Database = {
           label?: string | null
           parent_id?: string | null
           position?: number
+          present_type?: string | null
           publish_at?: string
           reveal_at?: string | null
           space_id?: string
@@ -1864,6 +1897,10 @@ export type Database = {
         Returns: undefined
       }
       can_view_media: { Args: { p_media_id: string }; Returns: boolean }
+      check_present_answer: {
+        Args: { p_answer: string; p_item: string; p_step: number }
+        Returns: Json
+      }
       connection_activity_json: { Args: { p_id: string }; Returns: Json }
       connection_answered: {
         Args: { p_day: string; p_space: string }
@@ -1921,6 +1958,7 @@ export type Database = {
         Returns: boolean
       }
       is_space_owner: { Args: { p_space_id: string }; Returns: boolean }
+      is_surprise_item_owner: { Args: { p_item: string }; Returns: boolean }
       jar_state: { Args: Record<PropertyKey, never>; Returns: Json }
       list_sealed_letters: {
         Args: Record<PropertyKey, never>

@@ -35,7 +35,7 @@ export function PageHeader({
   const lastIndent = `calc(${lines.length - 1} * ${INDENT})`;
 
   return (
-    <header className={cn("grid-editorial gap-y-6 lg:gap-y-8", className)}>
+    <header data-page-header className={cn("grid-editorial gap-y-6 lg:gap-y-8", className)}>
       {context ? <div className={cn("col-span-full type-label text-ink-soft numerals-tabular", contextClassName)}>{context}</div> : null}
 
       <h1 className="col-span-full type-masthead text-ink">

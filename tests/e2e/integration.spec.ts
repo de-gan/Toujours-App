@@ -2,6 +2,7 @@ import { deflateSync } from "node:zlib";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import en from "../../src/i18n/dictionaries/en";
 import { credentials, partnerCredentials, signedOut } from "./credentials";
+import { anotherMood, deleteCheckIn, myMood, shareMood } from "./mood";
 
 /**
  * Across pages, with both accounts in their own browsers (desktop only, one
@@ -77,6 +78,42 @@ test.describe("across pages, both partners", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "one run at a time on the shared space");
     test.setTimeout(180_000);
+  });
+
+  test("on Home, each of you changes only your own mood, and the other sees it live", async ({ browser }) => {
+    const a = await signIn(browser, credentials!);
+    const b = await signIn(browser, partnerCredentials!);
+    const noteA = `A on Home ${Date.now()}`;
+    const noteB = `B on Home ${Date.now()}`;
+    try {
+      for (const page of [a, b]) {
+        await page.goto("/en");
+        await expect(myMood(page)).toBeVisible();
+      }
+      // Give B's Realtime channel time to join before A changes anything.
+      await b.waitForTimeout(3_000);
+      // Asserted by each note, which only this test writes: other specs may
+      // check in as the same accounts while this runs.
+      const moodA = await anotherMood(a);
+      await shareMood(a, moodA, noteA);
+      await expect(myMood(a).getByText(noteA)).toBeVisible();
+      const bCard = b.getByRole("region", { name: en.home.moods.title });
+      // B sees A's new mood on A's half, without reloading; B's own half doesn't take it.
+      await expect(bCard.getByText(noteA)).toBeVisible({ timeout: 15_000 });
+      await expect(myMood(b).getByText(noteA)).toHaveCount(0);
+
+      await shareMood(b, await anotherMood(b), noteB);
+      await expect(myMood(b).getByText(noteB)).toBeVisible();
+      // A sees B's on B's half; A's own half still shows A's.
+      const aCard = a.getByRole("region", { name: en.home.moods.title });
+      await expect(aCard.getByText(noteB)).toBeVisible({ timeout: 15_000 });
+      await expect(myMood(a).getByText(noteB)).toHaveCount(0);
+    } finally {
+      await deleteCheckIn(a, noteA);
+      await deleteCheckIn(b, noteB);
+      await a.context().close();
+      await b.context().close();
+    }
   });
 
   test("a check-in on Together reaches the partner's Home live; the day's activity is the same everywhere", async ({

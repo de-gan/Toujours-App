@@ -25,6 +25,7 @@ import type { CalendarData, EventView } from "../../src/features/home/types";
 import en from "../../src/i18n/dictionaries/en";
 import fr from "../../src/i18n/dictionaries/fr";
 import { credentials, signedOut } from "./credentials";
+import { anotherMood, deleteCheckIn, myMood, shareMood } from "./mood";
 
 /**
  * Home, the dashboard. Time-zone and yearly-date arithmetic, the shared
@@ -381,3 +382,55 @@ test.describe("signed in", () => {
     await expect(page.locator("#home-affirmation-text")).toHaveAttribute("lang", "fr");
   });
 });
+
+test.describe("mood card", () => {
+  test.skip(!credentials, "needs E2E_EMAIL and E2E_PASSWORD in .env.local");
+
+  test("on a phone, the quick check-in fits the screen and closes without saving", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "the phone run of the dialog");
+    await page.goto("/en");
+    await myMood(page).click();
+    const dialog = page.getByRole("dialog", { name: en.together.checkIn.quickTitle });
+    await expect(dialog).toBeVisible();
+    const box = await dialog.boundingBox();
+    const width = page.viewportSize()!.width;
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    await expect(dialog.getByRole("radio").first()).toBeVisible();
+    await expect(dialog.getByRole("button", { name: en.together.checkIn.save })).toBeVisible();
+    await dialog.getByRole("button", { name: en.together.bucket.cancel }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+
+  test("your half opens the quick check-in, shows the new mood at once, and keeps it after a reload", async ({ page }, testInfo) => {
+    // Saves as the shared test account: one run, so a parallel run can't be the newer check-in.
+    test.skip(testInfo.project.name !== "desktop", "one run is enough: it writes to the shared space");
+    await page.goto("/en");
+    const card = page.getByRole("region", { name: en.home.moods.title });
+    await expect(myMood(page)).toBeVisible();
+    await expect(myMood(page)).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(myMood(page)).toHaveCSS("cursor", "pointer");
+    const mood = await anotherMood(page);
+    const note = `Home mood ${Date.now()}`;
+    try {
+      // Closing without saving changes nothing.
+      await myMood(page).click();
+      await page.getByRole("dialog").getByRole("button", { name: en.together.bucket.cancel }).click();
+      await expect(page.getByRole("dialog")).toBeHidden();
+
+      await shareMood(page, mood, note);
+      await expect(myMood(page)).toHaveAttribute("aria-label", `Change your mood (now: ${mood})`);
+      await expect(card.getByText(note)).toBeVisible();
+
+      await page.reload();
+      await expect(myMood(page)).toHaveAttribute("aria-label", `Change your mood (now: ${mood})`);
+      await expect(card.getByText(note)).toBeVisible();
+      // Together shows the same check-in.
+      await page.goto("/en/together/check-ins");
+      await expect(page.getByRole("listitem").filter({ hasText: note })).toHaveCount(1);
+    } finally {
+      await deleteCheckIn(page, note);
+    }
+  });
+});
+

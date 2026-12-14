@@ -200,7 +200,7 @@ async function HomeContent() {
         <GreetingPart />
       </Suspense>
 
-      <div className="mt-12 flex flex-col gap-section lg:mt-16">
+      <div className="mt-intro flex flex-col gap-section">
         <section aria-label={t.countdowns.title}>
           <Suspense
             fallback={

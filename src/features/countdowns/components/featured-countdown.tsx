@@ -59,7 +59,7 @@ export function FeaturedCountdown({
       data-phase={phase}
       onClick={onEdit}
       className={cn(
-        "group relative flex h-full cursor-pointer flex-col gap-6 overflow-hidden rounded-media p-6 sm:p-10",
+        "group relative flex h-full cursor-pointer flex-col gap-6 overflow-hidden rounded-media p-6 sm:p-8",
         "bg-[color-mix(in_oklab,var(--accent)_9%,var(--color-ivory))]",
         "shadow-[0_1px_2px_rgb(60_40_30/0.06),0_18px_40px_-26px_rgb(60_40_30/0.5)] transition-shadow duration-300 hover:shadow-[0_1px_2px_rgb(60_40_30/0.08),0_26px_52px_-26px_rgb(60_40_30/0.55)]",
       )}

@@ -100,7 +100,7 @@ export function DailyAffirmation({
               animate={reduce ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { rotateY: 90, opacity: 0.4 }}
               transition={{ duration: reduce ? duration.base : 0.32, ease: ease.outSoft }}
-              className="flex min-h-48 flex-col justify-center gap-6 rounded-media bg-ivory px-8 py-10 shadow-[0_1px_2px_rgb(60_40_30/0.08),0_18px_40px_-22px_rgb(60_40_30/0.35)] transition-shadow duration-300 [backface-visibility:hidden] group-hover:shadow-[0_1px_2px_rgb(60_40_30/0.1),0_22px_48px_-20px_rgb(60_40_30/0.4)] sm:px-12"
+              className="flex min-h-48 flex-col justify-center gap-6 rounded-media bg-ivory px-8 py-10 shadow-[0_1px_2px_rgb(60_40_30/0.08),0_18px_40px_-22px_rgb(60_40_30/0.35)] transition-shadow duration-300 [backface-visibility:hidden] group-hover:shadow-[0_1px_2px_rgb(60_40_30/0.1),0_22px_48px_-20px_rgb(60_40_30/0.4)] sm:px-10"
             >
               <blockquote id="home-affirmation-text" lang={shown.lang} className="type-quote text-balance text-ink">
                 {shown.text}

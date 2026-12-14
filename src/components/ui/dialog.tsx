@@ -105,7 +105,7 @@ export function DialogContent({
                 // Mobile: bottom sheet
                 "inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-sheet px-6 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
                 // Desktop: centred panel
-                "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[min(34rem,calc(100vw-3rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-media sm:p-10",
+                "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[min(34rem,calc(100vw-3rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-media sm:p-8",
                 className,
               )}
             >

@@ -83,7 +83,7 @@ export function Countdowns({
               onAdd={() => edit(null)}
             />
           ) : (
-            <div className="flex h-full min-h-72 flex-col justify-center rounded-media border border-dashed border-stone bg-ivory/50 p-6 sm:p-10">
+            <div className="flex h-full min-h-72 flex-col justify-center rounded-media border border-dashed border-stone bg-ivory/50 p-6 sm:p-8">
               <EmptyState
                 title={tc.empty.title}
                 body={tc.empty.body}
