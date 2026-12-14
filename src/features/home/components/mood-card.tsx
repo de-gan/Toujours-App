@@ -7,6 +7,10 @@
  * partner's half is theirs to change, so it only shows. The arrow leads to
  * Check In on Together, with the history and what would help.
  *
+ * Moods start afresh each day (on the viewer's calendar day): once the day
+ * has turned, a half says no mood yet today and shows the last one, small,
+ * with its date.
+ *
  * In a small widget only your half shows (container query).
  *
  * Kept current while open: a check-in by either of you re-reads Home
@@ -22,7 +26,13 @@ import { interpolate } from "@/i18n/format";
 import { useTimeZone } from "@/lib/use-time-zone";
 import { cn } from "@/lib/utils";
 import { useTogetherTable } from "@/features/together/client/use-together-live";
-import { CheckInDialog, checkInTime, useLatestCheckIn } from "@/features/together/components/check-in";
+import {
+  CheckInDialog,
+  LastMood,
+  checkInTime,
+  useCheckedInToday,
+  useLatestCheckIn,
+} from "@/features/together/components/check-in";
 import { MoodIcon } from "@/features/together/components/mood-icon";
 import { inkText, type People, type Person } from "@/features/together/components/people";
 import type { CheckIn } from "@/features/together/types";
@@ -35,19 +45,25 @@ export function MoodCard({
   people,
   spaceId,
   timeZone,
+  checkedAt,
 }: {
   mine: CheckIn | null;
   partner: CheckIn | null;
   people: People;
   spaceId: string;
   timeZone: string | null;
+  /** When the server read the page (ms): the first frame of the day check. */
+  checkedAt: number;
 }) {
   const { t, locale } = useI18n();
   const tm = t.home.moods;
+  const zone = useTimeZone(timeZone);
   const [latest, setSaved] = useLatestCheckIn(mine);
   const [open, setOpen] = useState(false);
   useTogetherTable("checkins", spaceId, "mood_checkins", [latest?.id, partner?.id].filter((id): id is string => !!id));
-  const moodName = latest ? t.together.moods.labels[latest.mood] : null;
+  const mineToday = useCheckedInToday(latest, zone, checkedAt);
+  const partnerToday = useCheckedInToday(partner, zone, checkedAt);
+  const moodName = mineToday && latest ? t.together.moods.labels[latest.mood] : null;
 
   return (
     <section aria-labelledby="home-moods" className={cn(cardSurface, "group h-full")}>
@@ -67,14 +83,20 @@ export function MoodCard({
           aria-label={moodName ? interpolate(tm.changeLabel, { mood: moodName }) : tm.chooseLabel}
           className="group/mine relative -my-2 -mr-2 cursor-pointer rounded-r-media py-2 pr-2 text-left transition-colors duration-200 hover:bg-paper/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
-          <Side person={people.me} entry={latest} empty={tm.notYet} timeZone={timeZone}>
+          <Side
+            person={people.me}
+            entry={latest}
+            today={mineToday}
+            empty={latest ? tm.notToday : tm.notYet}
+            zone={zone}
+          >
             <span className="mt-1 inline-flex items-center gap-1.5 text-small font-semibold text-brand">
-              {latest ? (
+              {mineToday ? (
                 <Pencil aria-hidden strokeWidth={1.75} className="size-3.5" />
               ) : (
                 <Plus aria-hidden strokeWidth={1.75} className="size-4" />
               )}
-              <span className="underline-offset-4 group-hover/mine:underline">{latest ? tm.change : tm.choose}</span>
+              <span className="underline-offset-4 group-hover/mine:underline">{mineToday ? tm.change : tm.choose}</span>
             </span>
           </Side>
         </button>
@@ -84,8 +106,9 @@ export function MoodCard({
             className="@max-xs:hidden"
             person={people.partner}
             entry={partner}
-            empty={interpolate(tm.partnerNotYet, { name: people.partner.name })}
-            timeZone={timeZone}
+            today={partnerToday}
+            empty={interpolate(partner ? tm.partnerNotToday : tm.partnerNotYet, { name: people.partner.name })}
+            zone={zone}
           />
         ) : null}
       </div>
@@ -100,27 +123,29 @@ export function MoodCard({
   );
 }
 
+/** One person's half: today's mood, or (once the day has turned) the last one, small. */
 function Side({
   person,
   entry,
+  today,
   empty,
-  timeZone,
+  zone,
   className,
   children,
 }: {
   person: Person;
   entry: CheckIn | null;
+  today: boolean;
   empty: string;
-  timeZone: string | null;
+  zone: string;
   className?: string;
   children?: ReactNode;
 }) {
   const { t, locale } = useI18n();
-  const zone = useTimeZone(timeZone);
   return (
     <span className={cn("flex min-w-0 flex-col gap-2 border-l border-line pl-4", className)}>
       <span className={cn("type-label", inkText[person.ink])}>{person.name}</span>
-      {entry ? (
+      {entry && today ? (
         <>
           <span className="flex items-center gap-2.5 font-serif text-[clamp(1.375rem,8cqi,1.75rem)] leading-tight text-ink">
             <MoodIcon mood={entry.mood} className={cn("size-6 shrink-0", inkText[person.ink])} />
@@ -132,7 +157,10 @@ function Side({
           </time>
         </>
       ) : (
-        <span className="text-ink-soft italic">{empty}</span>
+        <>
+          <span className="text-ink-soft italic">{empty}</span>
+          {entry ? <LastMood entry={entry} zone={zone} ink={person.ink} /> : null}
+        </>
       )}
       {children}
     </span>

@@ -4,14 +4,20 @@
  * t.board; values here are stored keys and colours.
  */
 
-/** The board in board units. Elements may hang a little over its edges. */
-export const BOARD_WIDTH = 4800;
-export const BOARD_HEIGHT = 3300;
+/**
+ * The board in board units. Elements may hang a little over its edges.
+ * Halved from 4800 × 3300 (2026-12-14): the surface is one composited layer,
+ * and at that size it made phones lag. Element sizes did not change, so they
+ * now read larger on the board.
+ */
+export const BOARD_WIDTH = 2400;
+export const BOARD_HEIGHT = 1650;
 /** How far past the edges an element's centre may sit. */
-export const BOARD_OVERHANG = 600;
+export const BOARD_OVERHANG = 300;
 /**
  * The top-left corners the database accepts (board_items_position). The board
- * plus overhang fits inside; a very large element near an edge is held here.
+ * plus overhang fits well inside; a very large element near an edge is held
+ * here. Wider than the board needs, which is harmless.
  */
 export const POSITION_LIMITS = { min: -2000, maxX: 5200, maxY: 4200 } as const;
 

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { BoardBackend, SaveResult } from "../../src/features/board/client/backend";
 import { Saver } from "../../src/features/board/client/saver";
+import { BOARD_OVERHANG, BOARD_WIDTH } from "../../src/features/board/constants";
 import {
   arrangedZ,
   center,
@@ -48,8 +49,8 @@ test.describe("geometry", () => {
 
   test("elements stay on the board and inside what the database accepts", () => {
     const off = keepOnBoard({ x: 9000, y: -9000, width: 200, height: 100, rotation: 0 });
-    expect(off.x + off.width / 2).toBe(4800 + 300);
-    expect(off.y + off.height / 2).toBe(-300);
+    expect(off.x + off.width / 2).toBe(BOARD_WIDTH + BOARD_OVERHANG / 2);
+    expect(off.y + off.height / 2).toBe(-BOARD_OVERHANG / 2);
     // Very wide, pushed to the left edge: its corner is held at the limit.
     const wide = keepOnBoard({ x: -9000, y: 100, width: 7000, height: 400, rotation: 0 });
     expect(wide.x).toBe(-2000);

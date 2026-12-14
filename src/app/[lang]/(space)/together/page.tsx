@@ -74,6 +74,13 @@ async function ConnectionPart() {
   return <DailyConnection key={member.id} initial={day} spaceId={member.spaceId} people={everyone} />;
 }
 
+/** When this request read the page: the first frame of the day check, so the markup hydrates. */
+async function readAt() {
+  // After the session (cookies): the clock is read per request, never while prerendering.
+  await session();
+  return Date.now();
+}
+
 async function CheckInPart() {
   const { member, supabase } = await session();
   const [latest, everyone, timeZone] = await Promise.all([
@@ -81,6 +88,7 @@ async function CheckInPart() {
     people(),
     viewerTimeZone(supabase, member),
   ]);
+  const checkedAt = await readAt();
   return (
     <CheckInPanel
       key={member.id}
@@ -89,6 +97,7 @@ async function CheckInPart() {
       spaceId={member.spaceId}
       people={everyone}
       timeZone={timeZone}
+      checkedAt={checkedAt}
     />
   );
 }
