@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Ornament } from "@/components/brand/ornament";
 import { Byline, type PartnerInk } from "@/components/brand/partner-ink";
 import { Seal } from "@/components/brand/seal";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,9 @@ import { cn } from "@/lib/utils";
  *
  * - sealed: wax seal on the flap (unopened, open-when, locked).
  * - plain:  no seal of its own (the reader animates one in its place).
+ *
+ * A pressed sprig rests in its lower corner, faint brass. Inside a link
+ * (`group`) the seal turns a little under the pointer, as if to be lifted.
  */
 export function Envelope({
   from,
@@ -58,9 +62,16 @@ export function Envelope({
           />
         </svg>
       )}
+      <Ornament
+        name="sprig"
+        className={cn(
+          "absolute -z-10 -rotate-12 text-gold opacity-35",
+          size === "lg" ? "right-4 bottom-3 size-36 sm:size-44" : "right-2 bottom-1 size-24 sm:size-28",
+        )}
+      />
       {seal ??
         (sealed ? (
-          <div className="absolute top-[46%] left-1/2 -translate-x-1/2 -translate-y-1/2">
+          <div className="absolute top-[46%] left-1/2 -translate-x-1/2 -translate-y-1/2 transition-[rotate,scale] duration-500 ease-out-soft group-hover:-rotate-12 group-hover:scale-105 motion-reduce:transition-none">
             <Seal size={size === "lg" ? 76 : 48} label={sealLabel} />
           </div>
         ) : null)}

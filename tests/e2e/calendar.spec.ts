@@ -88,6 +88,8 @@ test.describe("one account", () => {
 
   test("fits the screen: seven columns, nothing wider than the page", async ({ page }) => {
     await openHome(page);
+    // Measure once Home has settled (the widgets rise in, the month settles in).
+    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
     const widths = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, view: window.innerWidth }));
     expect(widths.page).toBeLessThanOrEqual(widths.view);
     const first = await month(page).locator("[data-day]").first().boundingBox();

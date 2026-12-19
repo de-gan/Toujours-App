@@ -34,7 +34,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
               padding: "0 1.5rem",
               border: 0,
               borderRadius: "0.5rem",
-              background: "#713d46",
+              background: "#6d2333",
               color: "#f7f4ee",
               font: "inherit",
               cursor: "pointer",

@@ -85,10 +85,11 @@ const checkIns = cache(async () => {
 });
 
 async function GreetingPart() {
-  const [timeZone, basics, { me }, checkedAt] = await Promise.all([zone(), space(), spacePeople(), readAt()]);
+  const [timeZone, basics, { me, partner }, checkedAt] = await Promise.all([zone(), space(), spacePeople(), readAt()]);
   return (
     <Greeting
       name={me.name}
+      partnerName={partner?.name ?? null}
       timeZone={timeZone}
       checkedAt={checkedAt}
       togetherSince={basics.togetherSince}
@@ -213,7 +214,7 @@ function WidgetFailed({ text }: { text: string }) {
 
 function DashboardSkeleton() {
   return (
-    <div aria-hidden className="flex flex-col gap-6">
+    <div aria-hidden className="flex flex-col gap-3 lg:gap-6">
       <Skeleton className="h-10 w-32 self-end" />
       <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8">
         <Skeleton className="col-span-2 row-span-2 min-h-80" />
@@ -252,10 +253,10 @@ async function Dashboard() {
 function HomeContent() {
   return (
     <>
-      <Suspense fallback={<Skeleton className="h-[clamp(8rem,6rem+8vw,14rem)] w-2/3" />}>
+      <Suspense fallback={<Skeleton className="h-24 w-2/3 lg:h-[clamp(6rem,3rem+6vw,10rem)]" />}>
         <GreetingPart />
       </Suspense>
-      <div className="mt-intro">
+      <div className="mt-4 lg:mt-6">
         <Suspense fallback={<DashboardSkeleton />}>
           <Dashboard />
         </Suspense>

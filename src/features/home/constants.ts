@@ -39,15 +39,15 @@ export const CALENDAR_CATEGORIES = [
  * countdowns' accents), when an event has none of its own (events.accent).
  */
 export const TYPE_COLOR: Record<EventType, string> = {
-  reunion: "#713d46", // burgundy
+  reunion: "#6d2333", // burgundy
   anniversary: "#c08a92", // rose
-  birthday: "#b39a70", // gold
-  date_night: "#8e819e", // lilac
-  travel: "#6f8296", // dusk
+  birthday: "#c2a36b", // brass
+  date_night: "#8a6878", // plum
+  travel: "#7d655d", // mocha
   special: "#b78d7b", // clay
   custom: "#879080", // sage
   christmas: "#879080",
-  holiday: "#b39a70",
+  holiday: "#c2a36b",
   milestone: "#b78d7b",
 };
 

@@ -122,7 +122,7 @@ const en = {
       night: "Still up, {name}?",
     },
     daysTogether: { one: "First day together", other: "{count} days together" },
-    subtitle: "Your little world, for two.",
+    daysTogetherWith: { one: "First day together with {name}", other: "{count} days together with {name}" },
     countdownsMore: { one: "Show {count} more", other: "Show {count} more" },
     countdownsFewer: "Show fewer",
     mainBadge: "Shown first",
@@ -1571,6 +1571,9 @@ const en = {
     paletteBody:
       "Mid-tones are for fills, rules and large type. Where text needs them, a darker variant of the same hue is used.",
     type: "Typography",
+    ornaments: "Ornaments",
+    ornamentsBody:
+      "Fine-line drawings, still and decorative: one for each Home widget, a sprig for empty pages. At most they turn a little under the pointer.",
     layout: "Layout",
     layoutBody: "Four columns on phones, six on tablets, twelve from 1024px. Text aligns to one left edge.",
     components: "Components",

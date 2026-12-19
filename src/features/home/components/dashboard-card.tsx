@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { ornamentBackdrop, tintedSurface } from "@/components/brand/character";
+import { Sparkle } from "@/components/brand/ornament";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,9 +14,15 @@ import { cn } from "@/lib/utils";
  * Cards sit in widgets of three sizes, so spacing follows the widget's width
  * (container units: 1rem in a small widget on a phone, 2rem in a wide one),
  * not the screen's. `--card-pad` is shared with the corner arrows.
+ *
+ * Inside a Home widget a card takes on the widget's character (set by
+ * WidgetFrame): its surface is faintly tinted with --tone, and its ornament
+ * (--ornament, a mask) sits in the lower corner behind the content, turning
+ * a little under the pointer. Elsewhere those variables are unset, the
+ * pseudo-element has no content and the surface is plain ivory.
  */
-export const cardSurface =
-  "relative flex flex-col gap-5 rounded-media bg-ivory [--card-pad:clamp(1rem,6cqi,2rem)] p-(--card-pad) shadow-[0_1px_2px_rgb(60_40_30/0.06),0_16px_34px_-26px_rgb(60_40_30/0.45)]";
+
+export const cardSurface = `relative flex flex-col gap-5 rounded-media ${tintedSurface} [--card-pad:clamp(1rem,6cqi,2rem)] p-(--card-pad) shadow-[0_1px_2px_rgb(60_40_30/0.06),0_16px_34px_-26px_rgb(60_40_30/0.45)] ${ornamentBackdrop}`;
 
 const lift =
   "transition-[box-shadow,translate] duration-300 ease-out-soft hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgb(60_40_30/0.08),0_22px_44px_-24px_rgb(60_40_30/0.5)] motion-reduce:hover:translate-y-0";
@@ -23,9 +31,10 @@ const lift =
 export function CardTitle({ id, eyebrow, children }: { id: string; eyebrow?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5 pr-8">
-      {eyebrow ? <p className="type-label text-ink-soft">{eyebrow}</p> : null}
-      <h2 id={id} className="font-serif text-subheading text-ink">
-        {children}
+      {eyebrow ? <p className="type-label text-(--tone-ink,var(--color-ink-soft))">{eyebrow}</p> : null}
+      <h2 id={id} className="flex items-baseline gap-2 font-serif text-subheading text-ink">
+        <Sparkle className="size-[0.55em] -translate-y-[0.05em] self-center text-(--tone-ink,var(--color-brand))" />
+        <span>{children}</span>
       </h2>
     </div>
   );

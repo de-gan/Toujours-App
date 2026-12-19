@@ -43,6 +43,7 @@ async function ConnectionHistoryContent() {
         title={t.together.connection.historyTitle}
         standfirst={t.together.connection.historyIntro}
         className="mt-6"
+        ornament="infinity"
       />
       <div className="mt-intro">
         <ConnectionHistory key={member.id} initial={days} people={people} />

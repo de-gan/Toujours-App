@@ -42,7 +42,13 @@ async function CheckInHistoryContent() {
         <ArrowLeft aria-hidden className="size-4" strokeWidth={1.5} />
         {t.together.checkIn.back}
       </Link>
-      <PageHeader title={t.together.checkIn.historyTitle} standfirst={t.together.checkIn.historyIntro} className="mt-6" />
+      <PageHeader
+        title={t.together.checkIn.historyTitle}
+        standfirst={t.together.checkIn.historyIntro}
+        className="mt-6"
+        ornament="wave"
+        tone="rosewood"
+      />
       <div className="mt-intro">
         <CheckInHistory
           key={member.id}
