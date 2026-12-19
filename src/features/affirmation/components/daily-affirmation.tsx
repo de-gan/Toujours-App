@@ -11,6 +11,7 @@
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { Ornament, Sparkle } from "@/components/brand/ornament";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import { useI18n } from "@/i18n/client";
@@ -81,7 +82,7 @@ export function DailyAffirmation({
 
   return (
     <div className="flex h-full flex-col items-start gap-[clamp(0.75rem,4cqi,1.25rem)]">
-      <h2 id="home-affirmation" className="type-label text-ink-soft">
+      <h2 id="home-affirmation" className="type-label text-gold-text">
         {isDaily ? ta.title : ta.revealed}
       </h2>
       <div className="w-full flex-1 [perspective:1400px]">
@@ -100,18 +101,24 @@ export function DailyAffirmation({
               animate={reduce ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { rotateY: 90, opacity: 0.4 }}
               transition={{ duration: reduce ? duration.base : 0.32, ease: ease.outSoft }}
-              className="flex h-full min-h-[clamp(7rem,40cqi,12rem)] flex-col justify-center gap-[clamp(0.75rem,5cqi,1.5rem)] rounded-media bg-ivory p-[clamp(1rem,8cqi,2.5rem)] shadow-[0_1px_2px_rgb(60_40_30/0.08),0_18px_40px_-22px_rgb(60_40_30/0.35)] transition-shadow duration-300 [backface-visibility:hidden] group-hover:shadow-[0_1px_2px_rgb(60_40_30/0.1),0_22px_48px_-20px_rgb(60_40_30/0.4)]"
+              // Velvet: the one deep surface on Home, with a brass sun in its corner.
+              className="relative isolate flex h-full min-h-[clamp(7rem,40cqi,12rem)] flex-col justify-center gap-[clamp(0.75rem,5cqi,1.5rem)] overflow-hidden rounded-media bg-velvet p-[clamp(1rem,8cqi,2.5rem)] text-on-velvet shadow-[0_1px_2px_rgb(60_40_30/0.1),0_18px_40px_-20px_rgb(76_26_38/0.55)] transition-shadow duration-300 [backface-visibility:hidden] group-hover:shadow-[0_1px_2px_rgb(60_40_30/0.12),0_24px_50px_-20px_rgb(76_26_38/0.6)]"
             >
+              <Ornament
+                name="sun"
+                className="absolute -top-[24cqi] -right-[22cqi] -z-10 size-[clamp(9rem,58cqi,19rem)] text-velvet-accent opacity-20 transition-[rotate,opacity] duration-1000 ease-out-soft group-hover:rotate-[15deg] group-hover:opacity-35 motion-reduce:group-hover:rotate-0"
+              />
               <blockquote
                 id="home-affirmation-text"
                 lang={shown.lang}
-                className="type-quote text-balance text-ink"
+                className="type-quote text-balance text-on-velvet"
                 // Sized by the widget it sits in, from a small square to a wide card.
                 style={{ fontSize: "clamp(1.125rem, 6.5cqi, 2.25rem)" }}
               >
                 {shown.text}
               </blockquote>
-              <span aria-hidden className="text-caption text-ink-soft @max-xs:hidden">
+              <span aria-hidden className="flex items-center gap-2 text-caption text-velvet-accent @max-xs:hidden">
+                <Sparkle className="size-2.5" />
                 {ta.hint}
               </span>
             </motion.div>

@@ -20,6 +20,8 @@ import {
   Timer,
   type LucideIcon,
 } from "lucide-react";
+import type { Tone } from "@/components/brand/character";
+import type { OrnamentName } from "@/components/brand/ornament-art";
 
 export const WIDGET_SIZES = ["small", "medium", "large"] as const;
 export type WidgetSize = (typeof WIDGET_SIZES)[number];
@@ -41,18 +43,22 @@ export type WidgetDefinition = {
   sizes: readonly WidgetSize[];
   defaultSize: WidgetSize;
   icon: LucideIcon;
+  /** Its character (components/brand/character.ts): tints its surface and marks its title. */
+  tone: Tone;
+  /** None where the content fills the card to its corners (the calendar's grid). */
+  ornament?: OrnamentName;
 };
 
 export const WIDGETS: Record<WidgetId, WidgetDefinition> = {
-  countdown: { sizes: ["small", "medium", "large"], defaultSize: "large", icon: Timer },
-  countdowns: { sizes: ["medium", "large"], defaultSize: "medium", icon: Hourglass },
-  affirmation: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: Quote },
-  moods: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: Smile },
-  distance: { sizes: ["small", "medium"], defaultSize: "medium", icon: MapPin },
-  connection: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: HeartHandshake },
-  wishes: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: ListChecks },
-  calendar: { sizes: ["large"], defaultSize: "large", icon: CalendarDays },
-  upcoming: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: CalendarClock },
+  countdown: { sizes: ["small", "medium", "large"], defaultSize: "large", icon: Timer, tone: "brand", ornament: "moon" },
+  countdowns: { sizes: ["medium", "large"], defaultSize: "medium", icon: Hourglass, tone: "gold", ornament: "planet" },
+  affirmation: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: Quote, tone: "gold", ornament: "sun" },
+  moods: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: Smile, tone: "rosewood", ornament: "wave" },
+  distance: { sizes: ["small", "medium"], defaultSize: "medium", icon: MapPin, tone: "mocha", ornament: "mountain" },
+  connection: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: HeartHandshake, tone: "brand", ornament: "infinity" },
+  wishes: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: ListChecks, tone: "sage", ornament: "sprig" },
+  calendar: { sizes: ["large"], defaultSize: "large", icon: CalendarDays, tone: "gold" },
+  upcoming: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: CalendarClock, tone: "plum", ornament: "lotus" },
 };
 
 export const isWidgetId = (value: unknown): value is WidgetId =>

@@ -16,6 +16,7 @@ import { PenLine } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Sparkle } from "@/components/brand/ornament";
 import { Section } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import type { SpacePerson } from "@/features/auth/people";
@@ -275,7 +276,8 @@ function JarsHeading() {
   const { t } = useI18n();
   return (
     <header className="flex max-w-measure flex-col gap-3">
-      <h2 id="jars-title" className="type-heading text-ink">
+      <h2 id="jars-title" className="flex items-center gap-3 type-heading text-ink">
+        <Sparkle className="size-[0.4em] text-gold" />
         {t.jar.title}
       </h2>
       <p className="text-ink-soft">{t.jar.intro}</p>

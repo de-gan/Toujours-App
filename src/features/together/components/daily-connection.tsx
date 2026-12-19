@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/field";
 import { useI18n } from "@/i18n/client";
 import { formatDate, interpolate } from "@/i18n/format";
 import { duration, ease } from "@/lib/motion";
+import { ornamentBackdrop, tintedSurface } from "@/components/brand/character";
 import { cn } from "@/lib/utils";
 import { answerConnection, connectionNow } from "../actions";
 import { useTogetherSignal } from "../client/use-together-live";
@@ -113,7 +114,9 @@ export function ConnectionCard({
       animate={{ opacity: 1, y: 0, rotateX: 0 }}
       transition={{ duration: duration.reveal, ease: ease.outSoft }}
       className={cn(
-        "relative flex flex-col gap-8 rounded-media bg-ivory [transform-origin:top]",
+        "relative flex flex-col gap-8 rounded-media [transform-origin:top]",
+        // Today's, on Together: tinted by its part, with the part's ornament behind it.
+        featured ? cn(tintedSurface, ornamentBackdrop) : "bg-ivory",
         featured
           ? "px-6 py-10 shadow-[0_1px_2px_rgb(60_40_30/0.08),0_24px_60px_-30px_rgb(60_40_30/0.45)] sm:px-10 sm:py-10"
           : "px-5 py-7 shadow-[inset_0_0_0_1px_var(--color-line)] sm:px-8",

@@ -40,6 +40,8 @@ async function ManagePageContent() {
       <PageHeader
         title={t.surprises.workshop.title}
         standfirst={interpolate(t.surprises.workshop.standfirst, { name: partnerName })}
+        ornament="sun"
+        tone="gold"
       />
       {workshop.experience ? (
         <Workshop

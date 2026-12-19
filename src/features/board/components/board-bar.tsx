@@ -6,6 +6,7 @@
  * zooms, undo / redo and the surface take the zoom buttons' place.
  */
 import { Check, CloudOff, LoaderCircle, Maximize, ZoomIn, ZoomOut } from "lucide-react";
+import { Sparkle } from "@/components/brand/ornament";
 import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,10 @@ export function BoardBar() {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 lg:p-4">
       <div className={cn(chip, "min-h-11")}>
-        <h1 className="font-serif text-subheading leading-none text-ink">{tb.title}</h1>
+        <h1 className="flex items-center gap-2 font-serif text-subheading leading-none text-ink">
+          <Sparkle className="size-2.5 text-gold" />
+          {tb.title}
+        </h1>
         {partner ? (
           <span className="flex items-center gap-1.5 border-l border-line pl-2.5 text-caption text-ink-soft" aria-live="polite">
             <span

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Ornament } from "@/components/brand/ornament";
+import { ORNAMENTS, type OrnamentName } from "@/components/brand/ornament-art";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Byline, InkDot } from "@/components/brand/partner-ink";
@@ -42,12 +44,16 @@ export async function generateMetadata(): Promise<Metadata> {
 const palette = [
   { name: "Paper", hex: "#F7F4EE", token: "paper", swatch: "bg-paper shadow-[inset_0_0_0_1px_var(--color-line)]" },
   { name: "Ivory", hex: "#EFE9DF", token: "ivory", swatch: "bg-ivory" },
+  { name: "Linen", hex: "#DDD2C2", token: "linen", swatch: "bg-linen" },
   { name: "Stone", hex: "#D8D0C5", token: "stone · line", swatch: "bg-stone" },
   { name: "Muted Taupe", hex: "#A49A8D", token: "ink-faint", swatch: "bg-ink-faint" },
   { name: "Ink", hex: "#292724", token: "ink", swatch: "bg-ink" },
-  { name: "Burgundy", hex: "#713D46", token: "primary · brand", swatch: "bg-primary" },
-  { name: "Deep Wine", hex: "#492C35", token: "wine · primary-hover", swatch: "bg-wine" },
-  { name: "Soft Gold", hex: "#B39A70", token: "gold / gold-text", swatch: "bg-gold" },
+  { name: "Velvet Burgundy", hex: "#6D2333", token: "primary · brand", swatch: "bg-primary" },
+  { name: "Deep Wine", hex: "#4C1A26", token: "wine · velvet", swatch: "bg-wine" },
+  { name: "Brass", hex: "#C2A36B", token: "gold / gold-text", swatch: "bg-gold" },
+  { name: "Rosewood", hex: "#A8736C", token: "rosewood / -text", swatch: "bg-rosewood" },
+  { name: "Mocha", hex: "#7D655D", token: "mocha / -text", swatch: "bg-mocha" },
+  { name: "Muted Plum", hex: "#8A6878", token: "plum / -text", swatch: "bg-plum" },
   { name: "Sage", hex: "#879080", token: "sage / ink-1", swatch: "bg-sage" },
   { name: "Dusty Clay", hex: "#B78D7B", token: "clay / ink-2", swatch: "bg-clay" },
 ] as const;
@@ -87,6 +93,17 @@ export default async function DesignPage() {
                 <p className="text-caption text-ink-soft numerals-tabular">{c.hex}</p>
                 <p className="text-caption text-ink-soft">{c.token}</p>
               </div>
+            </li>
+          ))}
+        </ul>
+      </Block>
+
+      <Block title={d.ornaments} lead={d.ornamentsBody}>
+        <ul className="grid grid-cols-3 gap-5 sm:grid-cols-5 lg:grid-cols-9">
+          {(Object.keys(ORNAMENTS) as OrnamentName[]).map((name) => (
+            <li key={name} className="flex flex-col items-center gap-2 rounded-media bg-ivory p-4 text-brand">
+              <Ornament name={name} className="size-20" />
+              <p className="text-caption text-ink-soft">{name}</p>
             </li>
           ))}
         </ul>

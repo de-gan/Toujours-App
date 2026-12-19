@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense, cache, type ReactNode } from "react";
+import { characterStyle, type Tone } from "@/components/brand/character";
+import { Ornament } from "@/components/brand/ornament";
+import type { OrnamentName } from "@/components/brand/ornament-art";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageLoading } from "@/components/layout/page-loading";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
@@ -115,11 +118,18 @@ async function BucketPart() {
 }
 
 /** One of the four experiences: a numbered heading, a line about it, then the thing itself. */
+/**
+ * One part of Together. Each has its own character (tone and ornament, as
+ * on Home: the same connection, mood and wishes keep the same marks), shown
+ * beside its number and passed to the cards inside.
+ */
 function Experience({
   id,
   number,
   title,
   intro,
+  tone,
+  ornament,
   children,
   className,
 }: {
@@ -127,13 +137,21 @@ function Experience({
   number: string;
   title: string;
   intro?: string;
+  tone: Tone;
+  ornament: OrnamentName;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={cn("flex scroll-mt-28 flex-col gap-8", className)}>
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      style={characterStyle(tone, ornament)}
+      className={cn("flex scroll-mt-28 flex-col gap-8", className)}
+    >
       <header className="flex flex-col gap-3">
-        <p aria-hidden className="font-serif text-ink-faint italic numerals-tabular">
+        <p aria-hidden className="flex items-center gap-3 font-serif text-(--tone-ink) italic numerals-tabular">
+          <Ornament name={ornament} className="-my-2 size-14 [stroke-width:1.5]" />
           {number}
         </p>
         <h2 id={`${id}-title`} className="type-heading text-ink">
@@ -167,7 +185,7 @@ async function TogetherContent() {
 
   return (
     <>
-      <PageHeader title={t.nav.together} standfirst={t.pages.togetherIntro} />
+      <PageHeader title={t.nav.together} standfirst={t.pages.togetherIntro} ornament="infinity" />
 
       <div className="mt-intro flex flex-col gap-6">
         <Suspense fallback={<Skeleton className="h-20 w-full" />}>
@@ -193,25 +211,25 @@ async function TogetherContent() {
       </div>
 
       <div className="mt-section flex flex-col gap-section">
-        <Experience id="connection" number="01" title={tt.sections.connection}>
+        <Experience id="connection" number="01" title={tt.sections.connection} tone="brand" ornament="infinity">
           <Suspense fallback={<CardSkeleton />}>
             <ConnectionPart />
           </Suspense>
         </Experience>
 
-        <Experience id="check-in" number="02" title={tt.sections.checkIn} intro={tt.checkIn.intro}>
+        <Experience id="check-in" number="02" title={tt.sections.checkIn} intro={tt.checkIn.intro} tone="rosewood" ornament="wave">
           <Suspense fallback={<CardSkeleton />}>
             <CheckInPart />
           </Suspense>
         </Experience>
 
-        <Experience id="cards" number="03" title={tt.sections.cards} intro={tt.cards.intro}>
+        <Experience id="cards" number="03" title={tt.sections.cards} intro={tt.cards.intro} tone="plum" ornament="lotus">
           <Suspense fallback={<CardSkeleton />}>
             <CardsPart />
           </Suspense>
         </Experience>
 
-        <Experience id="bucket" number="04" title={tt.sections.bucket} intro={tt.bucket.intro}>
+        <Experience id="bucket" number="04" title={tt.sections.bucket} intro={tt.bucket.intro} tone="sage" ornament="sprig">
           <Suspense fallback={<CardSkeleton />}>
             <BucketPart />
           </Suspense>

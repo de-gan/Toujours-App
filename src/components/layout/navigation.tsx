@@ -34,9 +34,9 @@ type SectionKey = "home" | "memories" | "letters" | "together" | "surprises";
 
 const sections: ReadonlyArray<{ key: SectionKey; path: string; icon: LucideIcon }> = [
   { key: "home", path: "", icon: House },
-  { key: "memories", path: "/canvas", icon: Images },
-  { key: "letters", path: "/letters", icon: Mail },
   { key: "together", path: "/together", icon: InfinityIcon },
+  { key: "letters", path: "/letters", icon: Mail },
+  { key: "memories", path: "/canvas", icon: Images },
   { key: "surprises", path: "/surprises", icon: Gift },
 ];
 
