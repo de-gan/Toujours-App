@@ -33,6 +33,7 @@ import { uploadPhoto } from "@/features/media/client/upload";
 import { useI18n } from "@/i18n/client";
 import { formatDate, interpolate, plural } from "@/i18n/format";
 import { duration, ease } from "@/lib/motion";
+import { tintedSurface } from "@/components/brand/character";
 import { cn } from "@/lib/utils";
 import { deleteBucketItem, saveBucketItem, setBucketCompletion } from "../actions";
 import { useTogetherTable } from "../client/use-together-live";
@@ -177,7 +178,10 @@ export function BucketList({ items, people, spaceId }: { items: BucketItem[]; pe
                     animate={{ opacity: 1, y: 0 }}
                     exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
                     transition={{ duration: duration.slow, ease: ease.outSoft }}
-                    className="group relative flex flex-col overflow-hidden rounded-media bg-ivory shadow-[0_1px_2px_rgb(60_40_30/0.06),0_14px_30px_-24px_rgb(60_40_30/0.45)]"
+                    className={cn(
+                      "group relative flex flex-col overflow-hidden rounded-media shadow-[0_1px_2px_rgb(60_40_30/0.06),0_14px_30px_-24px_rgb(60_40_30/0.45)]",
+                      tintedSurface,
+                    )}
                   >
                     {item.photo ? (
                       // eslint-disable-next-line @next/next/no-img-element -- signed, private URLs

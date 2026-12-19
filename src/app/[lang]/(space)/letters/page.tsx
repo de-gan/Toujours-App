@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Sparkle } from "@/components/brand/ornament";
 import { Section } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageLoading } from "@/components/layout/page-loading";
@@ -43,7 +44,7 @@ async function LettersPageContent({ searchParams }: PageProps<"/[lang]/letters">
 
   return (
     <>
-      <PageHeader title={t.nav.letters} standfirst={t.pages.lettersIntro} />
+      <PageHeader title={t.nav.letters} standfirst={t.pages.lettersIntro} ornament="moon" />
       <NoteJars
         key={member.id}
         initial={jar}
@@ -53,7 +54,8 @@ async function LettersPageContent({ searchParams }: PageProps<"/[lang]/letters">
         timeZone={timeZone}
       />
       <Section aria-labelledby="letters-title">
-        <h2 id="letters-title" className="type-heading text-ink">
+        <h2 id="letters-title" className="flex items-center gap-3 type-heading text-ink">
+          <Sparkle className="size-[0.4em] text-gold" />
           {t.jar.lettersHeading}
         </h2>
         <LettersIndex letters={letters} view={current} people={people} timeZone={timeZone} />

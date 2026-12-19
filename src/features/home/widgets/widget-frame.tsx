@@ -15,10 +15,16 @@
  *   its size, hiding and removing.
  * A hidden widget shows as a quiet tile while editing, and not at all
  * otherwise.
+ *
+ * Each widget's character (registry: tone and ornament) is handed to what
+ * it shows as CSS variables: --tone, --tone-ink and --ornament, which the
+ * card surfaces read. On arrival the widgets rise in once, one after the
+ * other (CSS, so nothing waits for JavaScript; none with reduced motion).
  */
 import { useSortable } from "@dnd-kit/react/sortable";
 import { Minus, SlidersHorizontal } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
+import { characterStyle } from "@/components/brand/character";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
@@ -61,14 +67,21 @@ export function WidgetFrame({
     handle: editing ? handle : undefined,
   });
 
+  const definition = WIDGETS[item.widget];
+  const character: CSSProperties = {
+    ...characterStyle(definition.tone, definition.ornament),
+    animationDelay: `${Math.min(index, 6) * 60}ms`,
+  };
+
   return (
     <li
       ref={cell}
+      style={character}
       data-widget={item.widget}
       data-size={item.size}
       data-hidden={item.hidden || undefined}
       className={cn(
-        "@container relative min-w-0",
+        "@container relative min-w-0 animate-rise-in motion-reduce:animate-none",
         SIZE_CLASS[item.size],
         editing && "rounded-media outline-1 outline-offset-[6px] outline-stone outline-dashed",
         isDragSource && "z-20 opacity-90 shadow-float outline-ink",

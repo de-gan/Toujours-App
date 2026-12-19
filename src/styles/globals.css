@@ -44,20 +44,32 @@
   --tj-ink-faint: #a49a8d; /* Muted Taupe — decorative and very large type only */
 
   /* Brand */
-  --tj-primary: #713d46; /* Burgundy — fills: primary actions, the seal */
-  --tj-primary-hover: #492c35; /* Deep Wine */
+  --tj-primary: #6d2333; /* Velvet Burgundy — fills: primary actions, the seal */
+  --tj-primary-hover: #4c1a26; /* Deep Wine */
   --tj-on-primary: #f7f4ee;
-  --tj-brand: #713d46; /* Burgundy as text: active nav, drop caps, links */
-  --tj-wine: #492c35; /* Deep Wine — strong-contrast surfaces */
+  --tj-brand: #6d2333; /* Burgundy as text: active nav, drop caps, links */
+  --tj-wine: #4c1a26; /* Deep Wine — strong-contrast surfaces */
   --tj-on-wine: #efe9df;
 
   /* Accents: raw tones for fills, rules, large type; *-text variants for text */
-  --tj-gold: #b39a70; /* Soft Gold */
-  --tj-gold-text: #76613f;
+  --tj-gold: #c2a36b; /* Brass */
+  --tj-gold-text: #765c2e;
   --tj-sage: #879080; /* Sage */
   --tj-sage-text: #5e6657;
   --tj-clay: #b78d7b; /* Dusty Clay */
   --tj-clay-text: #8a5e4d;
+  --tj-rosewood: #a8736c; /* Rosewood marble */
+  --tj-rosewood-text: #84514c;
+  --tj-mocha: #7d655d; /* Mocha */
+  --tj-mocha-text: #5c4640;
+  --tj-plum: #8a6878; /* Muted Plum: dried eucalyptus */
+  --tj-plum-text: #6a4658;
+  --tj-linen: #ddd2c2; /* Linen: soft fills */
+
+  /* Velvet: the one deep surface (the affirmation), with brass on it */
+  --tj-velvet: #4c1a26;
+  --tj-on-velvet: #efe9df;
+  --tj-velvet-accent: #c9a96e;
 
   /* Partner inks: authorship, never hierarchy */
   --tj-ink-1: var(--tj-sage-text);
@@ -67,7 +79,7 @@
   --tj-danger: #9e3324;
   --tj-success: var(--tj-sage-text);
 
-  --tj-selection: rgb(113 61 70 / 0.16);
+  --tj-selection: rgb(109 35 51 / 0.16);
   --tj-shadow-tint: 41 39 36;
 }
 
@@ -83,20 +95,30 @@
     --tj-ink: #efe9df;
     --tj-ink-soft: #ada294;
     --tj-ink-faint: #7d7268;
-    --tj-primary: #713d46;
-    --tj-primary-hover: #84505a;
+    --tj-primary: #7a2a3b;
+    --tj-primary-hover: #8f3a4c;
     --tj-on-primary: #efe9df;
-    --tj-brand: #d19aa2;
-    --tj-wine: #3a2329;
+    --tj-brand: #dba3aa;
+    --tj-wine: #3d1820;
     --tj-on-wine: #efe9df;
-    --tj-gold: #b39a70;
-    --tj-gold-text: #c9b08a;
+    --tj-gold: #c2a36b;
+    --tj-gold-text: #d1b37a;
     --tj-sage: #879080;
     --tj-sage-text: #a9b3a0;
     --tj-clay: #b78d7b;
     --tj-clay-text: #d2a795;
+    --tj-rosewood: #a8736c;
+    --tj-rosewood-text: #d6a8a1;
+    --tj-mocha: #8a736a;
+    --tj-mocha-text: #c4ada2;
+    --tj-plum: #8a6878;
+    --tj-plum-text: #c9a8bb;
+    --tj-linen: #3a322d;
+    --tj-velvet: #3d1820;
+    --tj-on-velvet: #efe9df;
+    --tj-velvet-accent: #c9a96e;
     --tj-danger: #ec9484;
-    --tj-selection: rgb(209 154 162 / 0.22);
+    --tj-selection: rgb(219 163 170 / 0.22);
     --tj-shadow-tint: 0 0 0;
   }
 }
@@ -112,20 +134,30 @@
   --tj-ink: #efe9df;
   --tj-ink-soft: #ada294;
   --tj-ink-faint: #7d7268;
-  --tj-primary: #713d46;
-  --tj-primary-hover: #84505a;
+  --tj-primary: #7a2a3b;
+  --tj-primary-hover: #8f3a4c;
   --tj-on-primary: #efe9df;
-  --tj-brand: #d19aa2;
-  --tj-wine: #3a2329;
+  --tj-brand: #dba3aa;
+  --tj-wine: #3d1820;
   --tj-on-wine: #efe9df;
-  --tj-gold: #b39a70;
-  --tj-gold-text: #c9b08a;
+  --tj-gold: #c2a36b;
+  --tj-gold-text: #d1b37a;
   --tj-sage: #879080;
   --tj-sage-text: #a9b3a0;
   --tj-clay: #b78d7b;
   --tj-clay-text: #d2a795;
+  --tj-rosewood: #a8736c;
+  --tj-rosewood-text: #d6a8a1;
+  --tj-mocha: #8a736a;
+  --tj-mocha-text: #c4ada2;
+  --tj-plum: #8a6878;
+  --tj-plum-text: #c9a8bb;
+  --tj-linen: #3a322d;
+  --tj-velvet: #3d1820;
+  --tj-on-velvet: #efe9df;
+  --tj-velvet-accent: #c9a96e;
   --tj-danger: #ec9484;
-  --tj-selection: rgb(209 154 162 / 0.22);
+  --tj-selection: rgb(219 163 170 / 0.22);
   --tj-shadow-tint: 0 0 0;
 }
 
@@ -154,6 +186,16 @@
   --color-sage-text: var(--tj-sage-text);
   --color-clay: var(--tj-clay);
   --color-clay-text: var(--tj-clay-text);
+  --color-rosewood: var(--tj-rosewood);
+  --color-rosewood-text: var(--tj-rosewood-text);
+  --color-mocha: var(--tj-mocha);
+  --color-mocha-text: var(--tj-mocha-text);
+  --color-plum: var(--tj-plum);
+  --color-plum-text: var(--tj-plum-text);
+  --color-linen: var(--tj-linen);
+  --color-velvet: var(--tj-velvet);
+  --color-on-velvet: var(--tj-on-velvet);
+  --color-velvet-accent: var(--tj-velvet-accent);
   --color-ink-1: var(--tj-ink-1);
   --color-ink-2: var(--tj-ink-2);
   --color-danger: var(--tj-danger);
@@ -233,6 +275,15 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
   --animate-shimmer: tj-shimmer 1.8s ease-in-out infinite;
+  --animate-rise-in: tj-rise-in 0.5s var(--ease-out-soft) backwards;
+
+  /* Home: each widget eases in once, a beat after the one before. */
+  @keyframes tj-rise-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
 
   @keyframes tj-shimmer {
     0%,

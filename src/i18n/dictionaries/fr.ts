@@ -120,7 +120,7 @@ const fr: Dictionary = {
       night: "Encore debout, {name} ?",
     },
     daysTogether: { one: "Premier jour ensemble", other: "{count} jours ensemble" },
-    subtitle: "Votre petit monde, à deux.",
+    daysTogetherWith: { one: "Premier jour avec {name}", other: "{count} jours avec {name}" },
     countdownsMore: { one: "Voir {count} de plus", other: "Voir {count} de plus" },
     countdownsFewer: "Voir moins",
     mainBadge: "Affiché en premier",
@@ -1583,6 +1583,9 @@ const fr: Dictionary = {
     paletteBody:
       "Les tons moyens servent aux aplats, aux filets et aux grands caractères. Pour le texte, une variante plus foncée de la même teinte est utilisée.",
     type: "Typographie",
+    ornaments: "Ornements",
+    ornamentsBody:
+      "Des dessins au trait fin, immobiles et décoratifs : un pour chaque widget de l’accueil, un rameau pour les pages vides. Tout au plus, ils pivotent un peu sous le pointeur.",
     layout: "Mise en page",
     layoutBody:
       "Quatre colonnes sur téléphone, six sur tablette, douze à partir de 1024 px. Le texte s’aligne sur un seul bord gauche.",

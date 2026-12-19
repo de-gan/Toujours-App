@@ -48,7 +48,7 @@ async function NotesPageContent({ searchParams }: PageProps<"/[lang]/letters/not
         <ArrowLeft aria-hidden className="size-4" strokeWidth={1.5} />
         {t.jar.notes.back}
       </Link>
-      <PageHeader title={t.jar.notes.title} standfirst={t.jar.notes.standfirst} className="mt-6" />
+      <PageHeader title={t.jar.notes.title} standfirst={t.jar.notes.standfirst} className="mt-6" ornament="sprig" tone="sage" />
       <NotesArchive
         key={member.id}
         initial={snapshot}

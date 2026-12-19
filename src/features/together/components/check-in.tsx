@@ -28,6 +28,7 @@ import type { Locale } from "@/i18n/config";
 import { useI18n } from "@/i18n/client";
 import { formatDate, formatRelativeDays, interpolate } from "@/i18n/format";
 import { duration, ease } from "@/lib/motion";
+import { tintedSurface } from "@/components/brand/character";
 import { cn } from "@/lib/utils";
 import { useNow } from "@/lib/use-now";
 import { useTimeZone } from "@/lib/use-time-zone";
@@ -210,7 +211,8 @@ export function CheckInCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: duration.slow, ease: ease.outSoft }}
       className={cn(
-        "relative flex flex-col gap-5 rounded-media bg-ivory p-6 shadow-[0_1px_2px_rgb(60_40_30/0.06),0_14px_34px_-24px_rgb(60_40_30/0.4)] sm:p-8",
+        "relative flex flex-col gap-5 rounded-media p-6 shadow-[0_1px_2px_rgb(60_40_30/0.06),0_14px_34px_-24px_rgb(60_40_30/0.4)] sm:p-8",
+        tintedSurface,
         tilt && "md:rotate-[0.6deg]",
         className,
       )}

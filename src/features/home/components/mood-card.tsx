@@ -20,6 +20,7 @@
  */
 import { ArrowUpRight, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
@@ -148,7 +149,9 @@ function Side({
       {entry && today ? (
         <>
           <span className="flex items-center gap-2.5 font-serif text-[clamp(1.375rem,8cqi,1.75rem)] leading-tight text-ink">
-            <MoodIcon mood={entry.mood} className={cn("size-6 shrink-0", inkText[person.ink])} />
+            <MoodMark id={entry.id} className={inkText[person.ink]}>
+              <MoodIcon mood={entry.mood} className="size-6" />
+            </MoodMark>
             {t.together.moods.labels[entry.mood]}
           </span>
           {entry.note ? <span className="line-clamp-2 text-small break-words text-ink-soft">{entry.note}</span> : null}
@@ -163,6 +166,31 @@ function Side({
         </>
       )}
       {children}
+    </span>
+  );
+}
+
+/**
+ * A new mood arrives with a small, warm turn: the mark grows in from a tilt
+ * and settles (only when it changes, never on first show; a plain fade with
+ * reduced motion).
+ */
+function MoodMark({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <span className={cn("grid size-6 shrink-0 place-items-center", className)}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={id}
+          className="col-start-1 row-start-1 inline-grid"
+          initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.4, rotate: -24 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          exit={{ opacity: 0, scale: reduce ? 1 : 0.6 }}
+          transition={reduce ? { duration: 0.2 } : { type: "spring", stiffness: 340, damping: 17, mass: 0.8 }}
+        >
+          {children}
+        </motion.span>
+      </AnimatePresence>
     </span>
   );
 }
