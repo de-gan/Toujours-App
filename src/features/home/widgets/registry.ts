@@ -15,6 +15,7 @@ import {
   Hourglass,
   ListChecks,
   MapPin,
+  Sprout,
   Quote,
   Smile,
   Timer,
@@ -36,6 +37,7 @@ export const WIDGET_IDS = [
   "wishes",
   "calendar",
   "upcoming",
+  "world",
 ] as const;
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
@@ -59,6 +61,7 @@ export const WIDGETS: Record<WidgetId, WidgetDefinition> = {
   wishes: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: ListChecks, tone: "sage", ornament: "sprig" },
   calendar: { sizes: ["large"], defaultSize: "large", icon: CalendarDays, tone: "gold" },
   upcoming: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: CalendarClock, tone: "plum", ornament: "lotus" },
+  world: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: Sprout, tone: "sage", ornament: "sprig" },
 };
 
 export const isWidgetId = (value: unknown): value is WidgetId =>

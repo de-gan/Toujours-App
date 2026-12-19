@@ -23,6 +23,9 @@ import { WidgetBoundary } from "@/features/home/widgets/widget-boundary";
 import { viewerTimeZone } from "@/features/letters/server/queries";
 import type { People } from "@/features/together/components/people";
 import { getDistance, latestCheckIns, loadConnection } from "@/features/together/server/queries";
+import { WorldWidget } from "@/features/world/components/home/world-widget";
+import { getWorldDictionary } from "@/features/world/i18n/server";
+import { loadWorldSummary } from "@/features/world/server/summary";
 import { getI18n } from "@/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -182,6 +185,13 @@ async function UpcomingPart() {
   return <UpcomingWidget data={data} timeZone={timeZone} spaceId={member.spaceId} people={names} />;
 }
 
+/** Our world: a summary only (world_summary), never the whole world. */
+async function WorldPart() {
+  const { locale, supabase } = await session();
+  const [summary, w] = await Promise.all([loadWorldSummary(supabase), getWorldDictionary(locale)]);
+  return <WorldWidget summary={summary} w={w} locale={locale} />;
+}
+
 /** What each widget shows. */
 const WIDGET_PARTS: Record<WidgetId, () => ReactNode> = {
   countdown: () => <CountdownsPart />,
@@ -193,6 +203,7 @@ const WIDGET_PARTS: Record<WidgetId, () => ReactNode> = {
   wishes: () => <WishesPart />,
   calendar: () => <CalendarPart />,
   upcoming: () => <UpcomingPart />,
+  world: () => <WorldPart />,
 };
 
 function WidgetSkeleton() {

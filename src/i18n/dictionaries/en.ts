@@ -24,6 +24,7 @@ const en = {
     letters: "Letters",
     together: "Together",
     surprises: "Surprises",
+    world: "World",
     settings: "Settings",
   },
   common: {
@@ -193,6 +194,7 @@ const en = {
         wishes: { name: "What would help", description: "Wishes from your latest check-ins." },
         calendar: { name: "Our calendar", description: "Your shared month, and what’s on the day you choose." },
         upcoming: { name: "Upcoming", description: "The next dates on your calendar." },
+        world: { name: "Our little world", description: "Your garden, your level and what’s waiting today." },
       },
     },
     moods: {

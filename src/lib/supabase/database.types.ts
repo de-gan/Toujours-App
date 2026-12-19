@@ -1886,6 +1886,1095 @@ export type Database = {
         }
         Relationships: []
       }
+      world_achievement_unlocks: {
+        Row: {
+          achievement_id: string
+          space_id: string
+          unlocked_at: string
+          unlocked_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          achievement_id: string
+          space_id: string
+          unlocked_at?: string
+          unlocked_by?: string | null
+        }
+        Update: {
+          achievement_id?: string
+          space_id?: string
+          unlocked_at?: string
+          unlocked_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_achievement_unlocks_achievement_id_fkey"
+            columns: ["achievement_id"]
+            isOneToOne: false
+            referencedRelation: "world_achievements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_achievement_unlocks_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_achievements: {
+        Row: {
+          category: string
+          counter: string
+          id: string
+          reward: NonNullable<Json>
+          secret: boolean
+          sort: number
+          threshold: number
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          counter: string
+          id: string
+          reward?: NonNullable<Json>
+          secret?: boolean
+          sort: number
+          threshold: number
+        }
+        Update: {
+          category?: string
+          counter?: string
+          id?: string
+          reward?: NonNullable<Json>
+          secret?: boolean
+          sort?: number
+          threshold?: number
+        }
+        Relationships: []
+      }
+      world_celestials: {
+        Row: {
+          id: string
+          rarity: string
+          reward: NonNullable<Json>
+          sort: number
+          star: Json | null
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          rarity: string
+          reward?: NonNullable<Json>
+          sort: number
+          star?: Json | null
+          weight: number
+        }
+        Update: {
+          id?: string
+          rarity?: string
+          reward?: NonNullable<Json>
+          sort?: number
+          star?: Json | null
+          weight?: number
+        }
+        Relationships: []
+      }
+      world_challenge_templates: {
+        Row: {
+          id: string
+          metric: string
+          reward: NonNullable<Json>
+          target: number
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          metric: string
+          reward?: NonNullable<Json>
+          target: number
+          weight?: number
+        }
+        Update: {
+          id?: string
+          metric?: string
+          reward?: NonNullable<Json>
+          target?: number
+          weight?: number
+        }
+        Relationships: []
+      }
+      world_collection: {
+        Row: {
+          count: number
+          first_at: string
+          first_by: string | null
+          item_id: string
+          kind: string
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          first_at?: string
+          first_by?: string | null
+          item_id: string
+          kind: string
+          space_id: string
+        }
+        Update: {
+          count?: number
+          first_at?: string
+          first_by?: string | null
+          item_id?: string
+          kind?: string
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_collection_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_constellations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dated: string | null
+          description: string | null
+          hue: string
+          id: string
+          name: string
+          space_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dated?: string | null
+          description?: string | null
+          hue?: string
+          id?: string
+          name: string
+          space_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dated?: string | null
+          description?: string | null
+          hue?: string
+          id?: string
+          name?: string
+          space_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_constellations_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_cosmetics: {
+        Row: {
+          cost: number
+          id: string
+          requirement: NonNullable<Json>
+          slot: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          cost: number
+          id: string
+          requirement?: NonNullable<Json>
+          slot: string
+          sort: number
+        }
+        Update: {
+          cost?: number
+          id?: string
+          requirement?: NonNullable<Json>
+          slot?: string
+          sort?: number
+        }
+        Relationships: []
+      }
+      world_cosmetics_owned: {
+        Row: {
+          acquired_at: string
+          acquired_by: string | null
+          cosmetic_id: string
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquired_at?: string
+          acquired_by?: string | null
+          cosmetic_id: string
+          space_id: string
+        }
+        Update: {
+          acquired_at?: string
+          acquired_by?: string | null
+          cosmetic_id?: string
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_cosmetics_owned_cosmetic_id_fkey"
+            columns: ["cosmetic_id"]
+            isOneToOne: false
+            referencedRelation: "world_cosmetics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_cosmetics_owned_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_counters: {
+        Row: {
+          counter: string
+          space_id: string
+          updated_at: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          counter: string
+          space_id: string
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          counter?: string
+          space_id?: string
+          updated_at?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_counters_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_day_activities: {
+        Row: {
+          activity: string
+          completed_at: string
+          day: string
+          space_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity: string
+          completed_at?: string
+          day: string
+          space_id: string
+          user_id?: string | null
+        }
+        Update: {
+          activity?: string
+          completed_at?: string
+          day?: string
+          space_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_day_activities_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_decor_slots: {
+        Row: {
+          accepts: string[]
+          id: string
+          location_id: string
+          requirement: NonNullable<Json>
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          accepts: string[]
+          id: string
+          location_id: string
+          requirement?: NonNullable<Json>
+          sort: number
+        }
+        Update: {
+          accepts?: string[]
+          id?: string
+          location_id?: string
+          requirement?: NonNullable<Json>
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_decor_slots_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "world_locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_decor_types: {
+        Row: {
+          category: string
+          cost: number
+          id: string
+          rarity: string
+          requirement: NonNullable<Json>
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          cost: number
+          id: string
+          rarity: string
+          requirement?: NonNullable<Json>
+          sort: number
+        }
+        Update: {
+          category?: string
+          cost?: number
+          id?: string
+          rarity?: string
+          requirement?: NonNullable<Json>
+          sort?: number
+        }
+        Relationships: []
+      }
+      world_decorations: {
+        Row: {
+          acquired_at: string
+          acquired_by: string | null
+          decor_id: string
+          id: string
+          placed_at: string | null
+          placed_by: string | null
+          slot_id: string | null
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquired_at?: string
+          acquired_by?: string | null
+          decor_id: string
+          id?: string
+          placed_at?: string | null
+          placed_by?: string | null
+          slot_id?: string | null
+          space_id: string
+        }
+        Update: {
+          acquired_at?: string
+          acquired_by?: string | null
+          decor_id?: string
+          id?: string
+          placed_at?: string | null
+          placed_by?: string | null
+          slot_id?: string | null
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_decorations_decor_id_fkey"
+            columns: ["decor_id"]
+            isOneToOne: false
+            referencedRelation: "world_decor_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_decorations_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: false
+            referencedRelation: "world_decor_slots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_decorations_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_discoveries: {
+        Row: {
+          id: string
+          location_id: string
+          phases: string[]
+          rarity: string
+          requirement: NonNullable<Json>
+          reward: NonNullable<Json>
+          seed: string | null
+          sort: number
+          spots: string[]
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          location_id: string
+          phases?: string[]
+          rarity: string
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          seed?: string | null
+          sort: number
+          spots: string[]
+          weight: number
+        }
+        Update: {
+          id?: string
+          location_id?: string
+          phases?: string[]
+          rarity?: string
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          seed?: string | null
+          sort?: number
+          spots?: string[]
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_discoveries_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "world_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_discoveries_seed_fkey"
+            columns: ["seed"]
+            isOneToOne: false
+            referencedRelation: "world_species"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          data: NonNullable<Json>
+          id: number
+          kind: string
+          space_id: string
+          subject: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: never
+          kind: string
+          space_id: string
+          subject?: string | null
+          version: number
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: never
+          kind?: string
+          space_id?: string
+          subject?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_events_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_inventory: {
+        Row: {
+          quantity: number
+          space_id: string
+          species_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          quantity: number
+          space_id: string
+          species_id: string
+        }
+        Update: {
+          quantity?: number
+          space_id?: string
+          species_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_inventory_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+          {
+            foreignKeyName: "world_inventory_species_id_fkey"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "world_species"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_ledger: {
+        Row: {
+          actor_id: string | null
+          claim_key: string | null
+          created_at: string
+          dew: number
+          id: number
+          reason: string
+          ref: string | null
+          space_id: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          claim_key?: string | null
+          created_at?: string
+          dew: number
+          id?: never
+          reason: string
+          ref?: string | null
+          space_id: string
+          xp?: number
+        }
+        Update: {
+          actor_id?: string | null
+          claim_key?: string | null
+          created_at?: string
+          dew?: number
+          id?: never
+          reason?: string
+          ref?: string | null
+          space_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_ledger_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_levels: {
+        Row: {
+          level: number
+          reward: NonNullable<Json>
+          xp_required: number
+        }
+        ComputedFields: never
+        Insert: {
+          level: number
+          reward?: NonNullable<Json>
+          xp_required: number
+        }
+        Update: {
+          level?: number
+          reward?: NonNullable<Json>
+          xp_required?: number
+        }
+        Relationships: []
+      }
+      world_locations: {
+        Row: {
+          id: string
+          requirement: NonNullable<Json>
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          requirement?: NonNullable<Json>
+          sort: number
+        }
+        Update: {
+          id?: string
+          requirement?: NonNullable<Json>
+          sort?: number
+        }
+        Relationships: []
+      }
+      world_minigames: {
+        Row: {
+          config: NonNullable<Json>
+          id: string
+          reward: NonNullable<Json>
+          sort: number
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          config?: NonNullable<Json>
+          id: string
+          reward?: NonNullable<Json>
+          sort: number
+          weight: number
+        }
+        Update: {
+          config?: NonNullable<Json>
+          id?: string
+          reward?: NonNullable<Json>
+          sort?: number
+          weight?: number
+        }
+        Relationships: []
+      }
+      world_plants: {
+        Row: {
+          care: number
+          id: string
+          moved_at: string | null
+          planted_at: string
+          planted_by: string | null
+          plot_id: string
+          slot: number
+          space_id: string
+          species_id: string
+          stage: number
+          stage_at: string
+          watered_by: string | null
+          watered_on: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          care?: number
+          id?: string
+          moved_at?: string | null
+          planted_at?: string
+          planted_by?: string | null
+          plot_id: string
+          slot: number
+          space_id: string
+          species_id: string
+          stage?: number
+          stage_at?: string
+          watered_by?: string | null
+          watered_on?: string | null
+        }
+        Update: {
+          care?: number
+          id?: string
+          moved_at?: string | null
+          planted_at?: string
+          planted_by?: string | null
+          plot_id?: string
+          slot?: number
+          space_id?: string
+          species_id?: string
+          stage?: number
+          stage_at?: string
+          watered_by?: string | null
+          watered_on?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_plants_plot_id_fkey"
+            columns: ["plot_id"]
+            isOneToOne: false
+            referencedRelation: "world_plots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_plants_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+          {
+            foreignKeyName: "world_plants_species_id_fkey"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "world_species"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_plots: {
+        Row: {
+          capacity: number
+          id: string
+          kind: string
+          location_id: string
+          requirement: NonNullable<Json>
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          capacity: number
+          id: string
+          kind: string
+          location_id: string
+          requirement?: NonNullable<Json>
+          sort: number
+        }
+        Update: {
+          capacity?: number
+          id?: string
+          kind?: string
+          location_id?: string
+          requirement?: NonNullable<Json>
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_plots_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "world_locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_settings: {
+        Row: {
+          description: string
+          key: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          description: string
+          key: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          description?: string
+          key?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      world_species: {
+        Row: {
+          care_per_water: number
+          category: string
+          id: string
+          mature_reward: NonNullable<Json>
+          passive_hours: number
+          plot_kinds: string[]
+          rarity: string
+          requirement: NonNullable<Json>
+          seed_cost: number
+          sort: number
+          stages: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          care_per_water: number
+          category: string
+          id: string
+          mature_reward?: NonNullable<Json>
+          passive_hours: number
+          plot_kinds: string[]
+          rarity: string
+          requirement?: NonNullable<Json>
+          seed_cost: number
+          sort: number
+          stages: NonNullable<Json>
+        }
+        Update: {
+          care_per_water?: number
+          category?: string
+          id?: string
+          mature_reward?: NonNullable<Json>
+          passive_hours?: number
+          plot_kinds?: string[]
+          rarity?: string
+          requirement?: NonNullable<Json>
+          seed_cost?: number
+          sort?: number
+          stages?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      world_star_links: {
+        Row: {
+          constellation_id: string
+          space_id: string
+          star_a: string
+          star_b: string
+        }
+        ComputedFields: never
+        Insert: {
+          constellation_id: string
+          space_id: string
+          star_a: string
+          star_b: string
+        }
+        Update: {
+          constellation_id?: string
+          space_id?: string
+          star_a?: string
+          star_b?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_star_links_a"
+            columns: ["space_id", "star_a"]
+            isOneToOne: false
+            referencedRelation: "world_stars"
+            referencedColumns: ["space_id", "id"]
+          },
+          {
+            foreignKeyName: "world_star_links_b"
+            columns: ["space_id", "star_b"]
+            isOneToOne: false
+            referencedRelation: "world_stars"
+            referencedColumns: ["space_id", "id"]
+          },
+          {
+            foreignKeyName: "world_star_links_constellation"
+            columns: ["space_id", "constellation_id"]
+            isOneToOne: false
+            referencedRelation: "world_constellations"
+            referencedColumns: ["space_id", "id"]
+          },
+        ]
+      }
+      world_stars: {
+        Row: {
+          category: string | null
+          constellation_id: string | null
+          description: string | null
+          earned_at: string
+          id: string
+          image_media_id: string | null
+          message: string | null
+          message_by: string | null
+          source: string
+          source_id: string
+          space_id: string
+          special: boolean
+          star_date: string | null
+          style: string
+          title: string | null
+          updated_at: string
+          updated_by: string | null
+          x: number | null
+          y: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          constellation_id?: string | null
+          description?: string | null
+          earned_at?: string
+          id?: string
+          image_media_id?: string | null
+          message?: string | null
+          message_by?: string | null
+          source: string
+          source_id: string
+          space_id: string
+          special?: boolean
+          star_date?: string | null
+          style?: string
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          x?: number | null
+          y?: number | null
+        }
+        Update: {
+          category?: string | null
+          constellation_id?: string | null
+          description?: string | null
+          earned_at?: string
+          id?: string
+          image_media_id?: string | null
+          message?: string | null
+          message_by?: string | null
+          source?: string
+          source_id?: string
+          space_id?: string
+          special?: boolean
+          star_date?: string | null
+          style?: string
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          x?: number | null
+          y?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_stars_constellation"
+            columns: ["space_id", "constellation_id"]
+            isOneToOne: false
+            referencedRelation: "world_constellations"
+            referencedColumns: ["space_id", "id"]
+          },
+          {
+            foreignKeyName: "world_stars_image_media_id_fkey"
+            columns: ["image_media_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_stars_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_weeks: {
+        Row: {
+          completed_at: string | null
+          contributions: NonNullable<Json>
+          created_at: string
+          progress: number
+          space_id: string
+          target: number
+          template_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          contributions?: NonNullable<Json>
+          created_at?: string
+          progress?: number
+          space_id: string
+          target: number
+          template_id: string
+          week_start: string
+        }
+        Update: {
+          completed_at?: string | null
+          contributions?: NonNullable<Json>
+          created_at?: string
+          progress?: number
+          space_id?: string
+          target?: number
+          template_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_weeks_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+          {
+            foreignKeyName: "world_weeks_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "world_challenge_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      worlds: {
+        Row: {
+          arrangement_version: number
+          cosmetics: NonNullable<Json>
+          created_at: string
+          dewdrops: number
+          level: number
+          sky_version: number
+          space_id: string
+          updated_at: string
+          version: number
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          arrangement_version?: number
+          cosmetics?: NonNullable<Json>
+          created_at?: string
+          dewdrops?: number
+          level?: number
+          sky_version?: number
+          space_id: string
+          updated_at?: string
+          version?: number
+          xp?: number
+        }
+        Update: {
+          arrangement_version?: number
+          cosmetics?: NonNullable<Json>
+          created_at?: string
+          dewdrops?: number
+          level?: number
+          sky_version?: number
+          space_id?: string
+          updated_at?: string
+          version?: number
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worlds_level_fkey"
+            columns: ["level"]
+            isOneToOne: false
+            referencedRelation: "world_levels"
+            referencedColumns: ["level"]
+          },
+          {
+            foreignKeyName: "worlds_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: true
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -2039,6 +3128,219 @@ export type Database = {
       }
       space_today: { Args: { p_space: string }; Returns: string }
       surprise_is_open: { Args: { p_surprise_id: string }; Returns: boolean }
+      world_arrange: {
+        Args: { p_changes: Json; p_version: number }
+        Returns: Json
+      }
+      world_begin: { Args: Record<PropertyKey, never>; Returns: string }
+      world_bump: {
+        Args: {
+          p_absolute: boolean
+          p_actor: string
+          p_amount: number
+          p_counter: string
+          p_space: string
+        }
+        Returns: undefined
+      }
+      world_buy_cosmetic: { Args: { p_cosmetic: string }; Returns: Json }
+      world_buy_decoration: { Args: { p_decor: string }; Returns: Json }
+      world_care_amount: { Args: { p_space: string }; Returns: number }
+      world_check_plot: {
+        Args: {
+          p_plot: string
+          p_slot: number
+          p_space: string
+          p_species: string
+        }
+        Returns: undefined
+      }
+      world_collect: {
+        Args: {
+          p_actor: string
+          p_item: string
+          p_kind: string
+          p_space: string
+        }
+        Returns: boolean
+      }
+      world_collect_dew: { Args: Record<PropertyKey, never>; Returns: Json }
+      world_counter_valid: { Args: { p: string }; Returns: boolean }
+      world_discover: { Args: { p_spot: string }; Returns: Json }
+      world_earn_star: {
+        Args: {
+          p_actor: string
+          p_date: string
+          p_source: string
+          p_source_id: string
+          p_space: string
+          p_special: boolean
+          p_style: string
+        }
+        Returns: undefined
+      }
+      world_edit_constellation: {
+        Args: {
+          p_dated: string
+          p_description: string
+          p_expected: string
+          p_hue: string
+          p_id: string
+          p_name: string
+        }
+        Returns: Json
+      }
+      world_edit_star: {
+        Args: {
+          p_category: string
+          p_date: string
+          p_description: string
+          p_expected: string
+          p_message: string
+          p_star: string
+          p_style: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      world_effective_care: {
+        Args: {
+          p_at: string
+          p_care: number
+          p_passive_hours: number
+          p_planted: string
+        }
+        Returns: number
+      }
+      world_ensure: {
+        Args: { p_actor: string; p_space: string }
+        Returns: undefined
+      }
+      world_event: {
+        Args: {
+          p_actor: string
+          p_data: Json
+          p_kind: string
+          p_space: string
+          p_subject: string
+        }
+        Returns: number
+      }
+      world_fail: { Args: { p_code: string }; Returns: undefined }
+      world_find_celestial: { Args: { p_id: string }; Returns: Json }
+      world_grant: {
+        Args: {
+          p_actor: string
+          p_claim: string
+          p_dew: number
+          p_reason: string
+          p_ref: string
+          p_space: string
+          p_xp: number
+        }
+        Returns: boolean
+      }
+      world_growth_stage: {
+        Args: {
+          p_at: string
+          p_care: number
+          p_passive_hours: number
+          p_planted: string
+          p_stages: Json
+        }
+        Returns: number
+      }
+      world_hash_unit: { Args: { p: string }; Returns: number }
+      world_history: {
+        Args: { p_before?: number; p_limit?: number }
+        Returns: Json
+      }
+      world_id_valid: { Args: { p: string }; Returns: boolean }
+      world_minigame_board: {
+        Args: { p_day: string; p_game: string; p_space: string }
+        Returns: Json
+      }
+      world_minigame_solved: {
+        Args: { p_answer: Json; p_board: Json; p_game: string }
+        Returns: boolean
+      }
+      world_move_plant: {
+        Args: { p_plant: string; p_plot: string; p_slot: number }
+        Returns: Json
+      }
+      world_phase: { Args: { p_space: string }; Returns: Json }
+      world_plant: {
+        Args: { p_plot: string; p_slot: number; p_species: string }
+        Returns: Json
+      }
+      world_play: { Args: { p_answer: Json; p_game: string }; Returns: Json }
+      world_prepare: { Args: { p_space: string }; Returns: undefined }
+      world_remove_plant: { Args: { p_plant: string }; Returns: Json }
+      world_requirement_met: {
+        Args: { p_requirement: Json; p_space: string }
+        Returns: boolean
+      }
+      world_requirement_valid: { Args: { p: Json }; Returns: boolean }
+      world_reward_valid: { Args: { p: Json }; Returns: boolean }
+      world_save_sky: {
+        Args: { p_sky: Json; p_version: number }
+        Returns: Json
+      }
+      world_set_star_image: {
+        Args: { p_expected: string; p_media: string; p_star: string }
+        Returns: Json
+      }
+      world_setting: { Args: { p_key: string }; Returns: Json }
+      world_settle: { Args: { p_space: string }; Returns: undefined }
+      world_snapshot: { Args: { p_space: string }; Returns: Json }
+      world_snapshot_base: { Args: { p_space: string }; Returns: Json }
+      world_snapshot_meadow: { Args: { p_space: string }; Returns: Json }
+      world_snapshot_sky: { Args: { p_space: string }; Returns: Json }
+      world_spend: {
+        Args: {
+          p_actor: string
+          p_cost: number
+          p_reason: string
+          p_ref: string
+          p_space: string
+        }
+        Returns: undefined
+      }
+      world_stages_valid: { Args: { p: Json }; Returns: boolean }
+      world_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      world_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      world_sync_locations: {
+        Args: { p_actor: string; p_space: string }
+        Returns: undefined
+      }
+      world_today_celestial: {
+        Args: { p_space: string }
+        Returns: {
+          id: string
+          reward: Json
+          star: Json
+          x: number
+          y: number
+        }[]
+      }
+      world_today_discovery: {
+        Args: { p_space: string }
+        Returns: {
+          id: string
+          phases: string[]
+          reward: Json
+          seed: string
+          spot: string
+        }[]
+      }
+      world_today_minigame: { Args: { p_space: string }; Returns: string }
+      world_use_cosmetic: {
+        Args: { p_cosmetic: string; p_slot: string }
+        Returns: Json
+      }
+      world_water: { Args: { p_plant: string }; Returns: Json }
+      world_weather: { Args: { p_space: string }; Returns: Json }
+      world_week_start: { Args: { p_space: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never

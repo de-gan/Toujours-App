@@ -1,0 +1,412 @@
+"use server";
+
+/**
+ * Our Little World: every game action, one RPC each.
+ *
+ * - Who and which world come from the verified session, inside the
+ *   database (my_space_id()); nothing here names a space or a user.
+ * - Arguments are choices only (which plant, slot, seed, decoration, where
+ *   stars sit), validated with zod. Prices, rewards, growth, unlocks and
+ *   completion are decided by the database, which locks the world for the
+ *   action, so both partners' actions take turns and nothing is granted twice.
+ * - Each action returns the whole new world (or the database's refusal),
+ *   so the page never computes game state itself.
+ */
+import { getMemberContext } from "@/features/auth/context";
+import { registerUploadedAsset, removeMediaIfUnused, sweepUnusedMedia } from "@/features/media/server/assets";
+import { signAssets } from "@/features/media/server/media";
+import type { Database, Json } from "@/lib/supabase/database.types";
+import { logError } from "@/lib/log";
+import {
+  historySchema as historyRows,
+  ledgerEntrySchema,
+  pastWeekSchema,
+  type LedgerEntry,
+  type PastWeek,
+  type WorldEvent,
+  type WorldState,
+} from "./model";
+import {
+  arrangeSchema,
+  buySchema,
+  celestialSchema,
+  cosmeticSchema,
+  discoverSchema,
+  editConstellationSchema,
+  editStarSchema,
+  historySchema,
+  ledgerSchema,
+  moveSchema,
+  plantIdSchema,
+  plantSchema,
+  playSchema,
+  skySchema,
+  starImageSchema,
+  useCosmeticSchema,
+  type ArrangeInput,
+  type EditConstellationInput,
+  type EditStarInput,
+  type HistoryInput,
+  type LedgerInput,
+  type MoveInput,
+  type PlantInput,
+  type PlayInput,
+  type SkyInput,
+  type StarImageInput,
+  type UseCosmeticInput,
+} from "./schemas";
+import { loadWorldState, toWorldResult, worldErrorOf } from "./server/state";
+import type { WorldResult } from "./types";
+
+type Functions = Database["public"]["Functions"];
+/** The generated types don't know which arguments the functions accept as null. */
+type NullableArgs<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
+
+const refused = (error: "notSignedIn" | "invalid_input") => ({ ok: false as const, error });
+
+/** The world as it is now (after a partner's change, or on return to the tab). */
+export async function loadWorld(): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  return loadWorldState(ctx.supabase);
+}
+
+/** Plants a seed: one the world owns, else bought at its price. */
+export async function plantSeed(input: PlantInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = plantSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("world_plant", {
+    p_plot: parsed.data.plot,
+    p_slot: parsed.data.slot,
+    p_species: parsed.data.species,
+  });
+  return toWorldResult(data, error);
+}
+
+/** Waters a plant (once a day each); the day's first watering is the daily activity. */
+export async function waterPlant(plant: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = plantIdSchema.safeParse({ plant });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("world_water", { p_plant: parsed.data.plant });
+  return toWorldResult(data, error);
+}
+
+/** Collects the garden's dew, once a day for the world. */
+export async function collectDew(): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const { data, error } = await ctx.supabase.rpc("world_collect_dew");
+  return toWorldResult(data, error);
+}
+
+/** Moves a plant to a free slot it can grow in; it keeps its growth. */
+export async function movePlant(input: MoveInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = moveSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("world_move_plant", {
+    p_plant: parsed.data.plant,
+    p_plot: parsed.data.plot,
+    p_slot: parsed.data.slot,
+  });
+  return toWorldResult(data, error);
+}
+
+/** Removes a plant for good (the caller has confirmed). */
+export async function removePlant(plant: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = plantIdSchema.safeParse({ plant });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("world_remove_plant", { p_plant: parsed.data.plant });
+  return toWorldResult(data, error);
+}
+
+/** Buys a decoration into storage. */
+export async function buyDecoration(decor: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = buySchema.safeParse({ decor });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("world_buy_decoration", { p_decor: parsed.data.decor });
+  return toWorldResult(data, error);
+}
+
+/** Picks up the day's discovery at its spot (once a day for the world, while it is out). */
+export async function discover(spot: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = discoverSchema.safeParse({ spot });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("world_discover", { p_spot: parsed.data.spot });
+  return toWorldResult(data, error);
+}
+
+/** Saves an edit-mode session; "conflict" if the other partner arranged meanwhile. */
+export async function arrangeDecorations(input: ArrangeInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = arrangeSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("world_arrange", {
+    p_changes: parsed.data.changes as unknown as Json,
+    p_version: parsed.data.version,
+  });
+  return toWorldResult(data, error);
+}
+
+/**
+ * A star's words (title, description, date, message), and for a special
+ * star its category and look. Empty clears. "conflict" if the star changed
+ * since the form read it (`expected`, its updated_at).
+ */
+export async function editStar(input: EditStarInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = editStarSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { star, title, description, date, message, category, style, expected } = parsed.data;
+  const args: NullableArgs<
+    Functions["world_edit_star"]["Args"],
+    "p_title" | "p_description" | "p_date" | "p_message" | "p_category" | "p_style"
+  > = {
+    p_star: star,
+    p_title: title,
+    p_description: description,
+    p_date: date,
+    p_message: message,
+    p_category: category,
+    p_style: style,
+    p_expected: expected,
+  };
+  const { data, error } = await ctx.supabase.rpc("world_edit_star", args as Functions["world_edit_star"]["Args"]);
+  return toWorldResult(data, error);
+}
+
+const MEDIA_SOURCE = "world";
+
+/**
+ * A special star's photo: one just uploaded to your own folder (checked and
+ * recorded like every other photo in the app), or none. The photo it had is
+ * let go of if nothing else uses it.
+ */
+export async function setStarImage(input: StarImageInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const { supabase, member } = ctx;
+  const parsed = starImageSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { star, photo, expected } = parsed.data;
+
+  const { data: current, error: readError } = await supabase
+    .from("world_stars")
+    .select("media:media_assets(id, storage_path, metadata, uploaded_by)")
+    .eq("id", star)
+    .eq("space_id", member.spaceId)
+    .maybeSingle();
+  if (readError) {
+    logError("world.setStarImage", readError);
+    return { ok: false, error: "failed" };
+  }
+  if (!current) return { ok: false, error: "not_found" };
+
+  let asset: Awaited<ReturnType<typeof registerUploadedAsset>> | null = null;
+  if (photo) {
+    asset = await registerUploadedAsset(
+      supabase,
+      member,
+      { path: photo.path, kind: "photo", derivatives: photo.derivatives, metadata: photo.metadata },
+      { visibility: "shared", source: MEDIA_SOURCE },
+    );
+    if (!asset.ok) {
+      const reason = asset.error;
+      return {
+        ok: false,
+        error:
+          reason === "fileTooLarge" ? "fileTooLarge" : reason === "invalidFile" ? "invalidFile" : reason === "uploadMissing" ? "uploadFailed" : reason === "notAllowed" ? "invalid_input" : "failed",
+      };
+    }
+  }
+
+  const args: NullableArgs<Functions["world_set_star_image"]["Args"], "p_media"> = {
+    p_star: star,
+    p_media: asset?.ok ? asset.asset.id : null,
+    p_expected: expected,
+  };
+  const { data, error } = await supabase.rpc("world_set_star_image", args as Functions["world_set_star_image"]["Args"]);
+  const result = toWorldResult(data, error);
+  if (!result.ok) {
+    if (asset?.ok) await asset.asset.discard();
+    return result;
+  }
+  if (current.media) await removeMediaIfUnused(supabase, member, current.media);
+  await sweepUnusedMedia(supabase, member, MEDIA_SOURCE).catch(() => undefined);
+  return result;
+}
+
+/** Short-lived links to the stars' photos, by media id. */
+export async function loadStarImages(): Promise<
+  WorldResult<{ urls: Record<string, { thumb?: string; display?: string }>; expiresAt: number }>
+> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const { data, error } = await ctx.supabase
+    .from("world_stars")
+    .select("media:media_assets(id, storage_path, media_type, metadata)")
+    .eq("space_id", ctx.member.spaceId)
+    .not("image_media_id", "is", null);
+  if (error) {
+    logError("world.loadStarImages", error);
+    return { ok: false, error: "failed" };
+  }
+  const assets = data.flatMap((row) => (row.media ? [row.media] : []));
+  const { urls, expiresAt } = await signAssets(ctx.supabase, assets);
+  return {
+    ok: true,
+    data: {
+      urls: Object.fromEntries([...urls].map(([id, u]) => [id, { thumb: u.thumb, display: u.display }])),
+      expiresAt,
+    },
+  };
+}
+
+/** A constellation's name, words, date and colour; "conflict" if it changed since `expected`. */
+export async function editConstellation(input: EditConstellationInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = editConstellationSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { id, name, description, dated, hue, expected } = parsed.data;
+  const args: NullableArgs<Functions["world_edit_constellation"]["Args"], "p_description" | "p_dated"> = {
+    p_id: id,
+    p_name: name,
+    p_description: description,
+    p_dated: dated,
+    p_hue: hue,
+    p_expected: expected,
+  };
+  const { data, error } = await ctx.supabase.rpc("world_edit_constellation", args as Functions["world_edit_constellation"]["Args"]);
+  return toWorldResult(data, error);
+}
+
+/** Today's celestial visitor, found. */
+export async function findCelestial(id: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = celestialSchema.safeParse({ id });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("world_find_celestial", { p_id: parsed.data.id });
+  return toWorldResult(data, error);
+}
+
+/** Saves the whole sky; "conflict" if the other partner saved it meanwhile. */
+export async function saveSky(input: SkyInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = skySchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { version, ...sky } = parsed.data;
+  const { data, error } = await ctx.supabase.rpc("world_save_sky", { p_sky: sky as unknown as Json, p_version: version });
+  return toWorldResult(data, error);
+}
+
+/** Earlier history, newest first. */
+export async function loadHistory(input: HistoryInput): Promise<WorldResult<WorldEvent[]>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = historySchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const args: NullableArgs<Functions["world_history"]["Args"], "p_before"> = {
+    p_before: parsed.data.before,
+    p_limit: parsed.data.limit,
+  };
+  const { data, error } = await ctx.supabase.rpc("world_history", args as Functions["world_history"]["Args"]);
+  if (error) {
+    const reason = worldErrorOf(error);
+    if (reason === "failed") logError("world", error);
+    return { ok: false, error: reason };
+  }
+  const rows = historyRows.safeParse(data);
+  return rows.success ? { ok: true, data: rows.data } : { ok: false, error: "failed" };
+}
+
+/** Today's puzzle, answered. "wrong_answer" leaves everything as it was. */
+export async function playPuzzle(input: PlayInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = playSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("world_play", { p_game: parsed.data.game, p_answer: parsed.data.answer as unknown as Json });
+  return toWorldResult(data, error);
+}
+
+/** A cosmetic, bought once with dewdrops, and put to use. */
+export async function buyCosmetic(id: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = cosmeticSchema.safeParse({ id });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("world_buy_cosmetic", { p_cosmetic: parsed.data.id });
+  return toWorldResult(data, error);
+}
+
+/** Which owned cosmetic a slot shows; null for the original look. */
+export async function chooseCosmetic(input: UseCosmeticInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = useCosmeticSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const args: NullableArgs<Functions["world_use_cosmetic"]["Args"], "p_cosmetic"> = { p_slot: parsed.data.slot, p_cosmetic: parsed.data.id };
+  const { data, error } = await ctx.supabase.rpc("world_use_cosmetic", args as Functions["world_use_cosmetic"]["Args"]);
+  return toWorldResult(data, error);
+}
+
+/** The dewdrop ledger, newest first (members read their own world's rows). */
+export async function loadLedger(input: LedgerInput): Promise<WorldResult<LedgerEntry[]>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = ledgerSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  let query = ctx.supabase
+    .from("world_ledger")
+    .select("id, actor_id, dew, xp, reason, ref, created_at")
+    .eq("space_id", ctx.member.spaceId)
+    .neq("dew", 0)
+    .order("id", { ascending: false })
+    .limit(parsed.data.limit);
+  if (parsed.data.before) query = query.lt("id", parsed.data.before);
+  const { data, error } = await query;
+  if (error) {
+    logError("world.loadLedger", error);
+    return { ok: false, error: "failed" };
+  }
+  return { ok: true, data: data.flatMap((row) => {
+    const entry = ledgerEntrySchema.safeParse(row);
+    return entry.success ? [entry.data] : [];
+  }) };
+}
+
+/** Past weeks' challenges, the newest first. */
+export async function loadPastWeeks(): Promise<WorldResult<PastWeek[]>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const { data, error } = await ctx.supabase
+    .from("world_weeks")
+    .select("week_start, template_id, target, progress, contributions, completed_at")
+    .eq("space_id", ctx.member.spaceId)
+    .order("week_start", { ascending: false })
+    .limit(13);
+  if (error) {
+    logError("world.loadPastWeeks", error);
+    return { ok: false, error: "failed" };
+  }
+  return { ok: true, data: data.flatMap((row) => {
+    const week = pastWeekSchema.safeParse(row);
+    return week.success ? [week.data] : [];
+  }) };
+}

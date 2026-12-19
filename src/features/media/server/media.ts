@@ -109,6 +109,7 @@ export async function mediaInUseElsewhere(supabase: Supabase, mediaId: string): 
     supabase.from("surprise_items").select("id", { count: "exact", head: true }).eq("media_asset_id", mediaId),
     supabase.from("home_updates").select("id", { count: "exact", head: true }).eq("media_asset_id", mediaId),
     supabase.from("bucket_list_items").select("id", { count: "exact", head: true }).eq("media_asset_id", mediaId),
+    supabase.from("world_stars").select("id", { count: "exact", head: true }).eq("image_media_id", mediaId),
   ]);
   // Any failed check counts as "in use": keeping a file is the safe mistake.
   return checks.some((result) => result.error !== null || (result.count ?? 0) > 0);
