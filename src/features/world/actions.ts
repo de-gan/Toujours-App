@@ -12,11 +12,14 @@
  * - Each action returns the whole new world (or the database's refusal),
  *   so the page never computes game state itself.
  */
+import { createHash } from "node:crypto";
+import { after } from "next/server";
 import { getMemberContext } from "@/features/auth/context";
 import { registerUploadedAsset, removeMediaIfUnused, sweepUnusedMedia } from "@/features/media/server/assets";
 import { signAssets } from "@/features/media/server/media";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { logError } from "@/lib/log";
+import { translateFields } from "@/lib/translation/translator";
 import {
   historySchema as historyRows,
   ledgerEntrySchema,
@@ -27,13 +30,19 @@ import {
   type WorldState,
 } from "./model";
 import {
+  arrangeRoomSchema,
   arrangeSchema,
   buySchema,
+  furnishingSchema,
   celestialSchema,
   cosmeticSchema,
   discoverSchema,
   editConstellationSchema,
   editStarSchema,
+  finishSchema,
+  lampSchema,
+  restoreSchema,
+  roomSchema,
   historySchema,
   ledgerSchema,
   moveSchema,
@@ -43,9 +52,22 @@ import {
   skySchema,
   starImageSchema,
   useCosmeticSchema,
+  useSchema,
+  roomSetSchema,
+  flowersSchema,
+  keepsakeSchema,
+  noteWriteSchema,
+  noteIdSchema,
+  type UseInput,
+  type RoomSetInput,
+  type FlowersInput,
+  type NoteWriteInput,
   type ArrangeInput,
+  type ArrangeRoomInput,
   type EditConstellationInput,
   type EditStarInput,
+  type FinishInput,
+  type LampInput,
   type HistoryInput,
   type LedgerInput,
   type MoveInput,
@@ -363,6 +385,185 @@ export async function chooseCosmetic(input: UseCosmeticInput): Promise<WorldResu
   if (!parsed.success) return refused("invalid_input");
   const args: NullableArgs<Functions["world_use_cosmetic"]["Args"], "p_cosmetic"> = { p_slot: parsed.data.slot, p_cosmetic: parsed.data.id };
   const { data, error } = await ctx.supabase.rpc("world_use_cosmetic", args as Functions["world_use_cosmetic"]["Args"]);
+  return toWorldResult(data, error);
+}
+
+/** A renovation step in the house, paid from the world's dewdrops. */
+export async function restoreProject(project: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = restoreSchema.safeParse({ project });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_restore", { p_project: parsed.data.project });
+  return toWorldResult(data, error);
+}
+
+/** A finish for a restored surface of a room, bought first if the world hasn't got it; null: as restored. */
+export async function chooseFinish(input: FinishInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = finishSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const args: NullableArgs<Functions["house_finish"]["Args"], "p_cosmetic"> = {
+    p_room: parsed.data.room,
+    p_slot: parsed.data.slot,
+    p_cosmetic: parsed.data.id,
+  };
+  const { data, error } = await ctx.supabase.rpc("house_finish", args as Functions["house_finish"]["Args"]);
+  return toWorldResult(data, error);
+}
+
+/** A room's lamp, on or off, for both of you. */
+export async function switchLamp(input: LampInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = lampSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_lamp", { p_room: parsed.data.room, p_on: parsed.data.on });
+  return toWorldResult(data, error);
+}
+
+/** Lights the fire in a room with a working hearth. */
+export async function lightFire(room: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = roomSchema.safeParse({ room });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_light_fire", { p_room: parsed.data.room });
+  return toWorldResult(data, error);
+}
+
+/** Buys a piece of furniture or a decoration for the house: into storage, paid from the world's dewdrops. */
+export async function buyFurnishing(type: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = furnishingSchema.safeParse({ type });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_buy", { p_type: parsed.data.type });
+  return toWorldResult(data, error);
+}
+
+/**
+ * Saves a room's whole arrangement from the editor. Refused (conflict) if
+ * the other partner saved the room since `version`; pieces left out go to
+ * storage. The database checks every placement rule again.
+ */
+export async function arrangeRoom(input: ArrangeRoomInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = arrangeRoomSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_arrange", {
+    p_room: parsed.data.room,
+    p_version: parsed.data.version,
+    p_items: parsed.data.items as Json,
+  });
+  return toWorldResult(data, error);
+}
+
+/** Switches or chooses something on a piece: a lamp, candles, the teapot, your place at the table. */
+export async function actOnFurnishing(input: UseInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = useSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_use", { p_piece: parsed.data.piece, p_key: parsed.data.key, p_value: parsed.data.value as Json });
+  return toWorldResult(data, error);
+}
+
+/** A room's fixture: the window open or shut, the lamps' light. */
+export async function setRoom(input: RoomSetInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = roomSetSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_set", { p_room: parsed.data.room, p_key: parsed.data.key, p_value: parsed.data.value as Json });
+  return toWorldResult(data, error);
+}
+
+/** Puts the fire out before it burns down. */
+export async function putOutFire(room: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = roomSchema.safeParse({ room });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_put_out_fire", { p_room: parsed.data.room });
+  return toWorldResult(data, error);
+}
+
+/** Flowers in a vessel (none: emptied). Any species grown to bloom; the database checks the vessel. */
+export async function arrangeFlowers(input: FlowersInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = flowersSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_flowers", { p_piece: parsed.data.piece, p_stems: parsed.data.stems });
+  return toWorldResult(data, error);
+}
+
+/** A keepsake hidden in the house, found. */
+export async function findKeepsake(id: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = keepsakeSchema.safeParse({ id });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_keepsake", { p_id: parsed.data.id });
+  return toWorldResult(data, error);
+}
+
+/**
+ * Detects a note's language and stores its translation into the other one,
+ * after the response. Kept only if the note still has these words.
+ */
+async function translateHouseNote(supabase: NonNullable<Awaited<ReturnType<typeof getMemberContext>>>["supabase"], id: string, body: string) {
+  const result = await translateFields({ body }, "other", "caption");
+  if (!result?.fields?.body || !result.targetLocale || !result.sourceLocale || result.sourceLocale === result.targetLocale) return;
+  const { error } = await supabase.rpc("house_note_translation", {
+    p_id: id,
+    p_hash: createHash("md5").update(body, "utf8").digest("hex"),
+    p_source: result.sourceLocale,
+    p_locale: result.targetLocale,
+    p_body: result.fields.body.slice(0, 400),
+  });
+  if (error) logError("world", error);
+}
+
+/** Leaves a note on the board (id null) or changes one of your own. */
+export async function writeNote(input: NoteWriteInput): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = noteWriteSchema.safeParse(input);
+  if (!parsed.success) return refused("invalid_input");
+  const { supabase, member } = ctx;
+  const { data, error } = await supabase.rpc("house_note_write", { p_id: parsed.data.id as string, p_body: parsed.data.body });
+  const result = toWorldResult(data, error);
+  if (result.ok) {
+    const body = parsed.data.body;
+    const note = parsed.data.id
+      ? result.data.house.notes.find((n) => n.id === parsed.data.id)
+      : result.data.house.notes.find((n) => n.by === member.id && n.body === body);
+    if (note && note.body === body) after(() => translateHouseNote(supabase, note.id, body));
+  }
+  return result;
+}
+
+/** Takes one of your own notes down. */
+export async function removeNote(id: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = noteIdSchema.safeParse({ id });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_note_remove", { p_id: parsed.data.id });
+  return toWorldResult(data, error);
+}
+
+/** Your partner's note, read. */
+export async function seeNote(id: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = noteIdSchema.safeParse({ id });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("house_note_seen", { p_id: parsed.data.id });
   return toWorldResult(data, error);
 }
 

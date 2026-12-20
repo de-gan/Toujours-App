@@ -12,7 +12,12 @@ import {
   isCosmeticId,
   isDecorId,
   isDiscoveryId,
+  isFurnishingId,
+  isBouquetId,
+  isKeepsakeId,
   isMinigameId,
+  isProjectId,
+  isRoomId,
   isSpeciesId,
   LEDGER_REASONS,
   STAGES,
@@ -28,12 +33,20 @@ function subjectOf(w: WorldDictionary, event: WorldEvent): string {
   if (event.kind === "level_up") return subject;
   if (event.kind === "achievement" && isAchievementId(subject)) return w.achievements[subject].name;
   if (event.kind === "challenge_completed" && isChallengeId(subject)) return w.challenges[subject].name;
+  if (isProjectId(subject)) {
+    const project = w.projects[subject] as { done: string; started?: string };
+    return event.kind === "renovation_started" ? (project.started ?? project.done) : project.done;
+  }
+  if (isRoomId(subject)) return w.rooms[subject].the;
   if (isSpeciesId(subject)) return w.species[subject].a;
   if (isDecorId(subject)) return w.decorations[subject].a;
   if (isDiscoveryId(subject)) return w.discoveries[subject].a;
   if (isCelestialId(subject)) return w.celestials[subject].a;
   if (isMinigameId(subject)) return w.minigames[subject].a;
   if (isCosmeticId(subject)) return w.cosmetics[subject].a;
+  if (isFurnishingId(subject)) return w.furnishings[subject].a;
+  if (event.kind === "bouquet_found" && isBouquetId(subject)) return w.bouquets[subject].a;
+  if (event.kind === "keepsake_found" && isKeepsakeId(subject)) return w.keepsakes[subject].a;
   return "";
 }
 
@@ -47,8 +60,8 @@ const isGrouped = (kind: string): kind is Grouped => (GROUPED as readonly string
  * a run of them reads as its latest line. Those about one thing (a star, a
  * constellation) only merge with edits to that same thing.
  */
-const MERGED = new Set(["arranged", "sky_saved", "cosmetic_used", "star_updated", "constellation_updated", "moved"]);
-const BY_SUBJECT = new Set(["star_updated", "constellation_updated", "moved"]);
+const MERGED = new Set(["arranged", "sky_saved", "cosmetic_used", "star_updated", "constellation_updated", "moved", "house_arranged", "flowers_arranged"]);
+const BY_SUBJECT = new Set(["star_updated", "constellation_updated", "moved", "house_arranged", "flowers_arranged"]);
 
 export type HistoryLine = { key: number; event: WorldEvent; count: number };
 
@@ -112,6 +125,12 @@ export function ledgerLine(w: WorldDictionary, entry: LedgerEntry): string {
                 ? w.achievements[ref].name
                 : isChallengeId(ref)
                   ? w.challenges[ref].name
+                  : isProjectId(ref)
+                    ? w.projects[ref].name
+                    : isRoomId(ref)
+                      ? w.rooms[ref].name
+                      : isFurnishingId(ref)
+                        ? w.furnishings[ref].name
                   : entry.reason === "level" && /^\d+$/.test(ref)
                     ? interpolate(w.units.level, { level: ref })
                     : "";
@@ -128,15 +147,32 @@ export function stageName(w: WorldDictionary, stage: number): string {
   return w.stages[STAGES[Math.max(0, Math.min(STAGES.length - 1, stage))]];
 }
 
-/** "Opens at level 3", or "Earn “First bloom” first", for what isn't unlocked. */
-export function requirementText(w: WorldDictionary, requirement: Requirement | undefined): string {
+/**
+ * "Opens at level 3", or "Earn “First bloom” first", for what isn't unlocked.
+ * Renovation steps read as their names; a find stays a hint, so it isn't
+ * spoiled. With `met`, only what is still missing is listed.
+ */
+export function requirementText(
+  w: WorldDictionary,
+  requirement: Requirement | undefined,
+  met?: { level: number; projects: ReadonlySet<string>; achievements: ReadonlySet<string>; discoveries: ReadonlySet<string> },
+): string {
   if (!requirement) return w.garden.locked.title;
   const parts: string[] = [];
-  if (requirement.level) parts.push(interpolate(w.garden.locked.level, { level: requirement.level }));
+  if (requirement.level && !(met && met.level >= requirement.level)) parts.push(interpolate(w.garden.locked.level, { level: requirement.level }));
   for (const id of requirement.achievements ?? []) {
-    if (isAchievementId(id)) parts.push(interpolate(w.garden.locked.achievement, { name: w.achievements[id].name }));
+    if (isAchievementId(id) && !met?.achievements.has(id)) parts.push(interpolate(w.garden.locked.achievement, { name: w.achievements[id].name }));
   }
+  for (const id of requirement.projects ?? []) {
+    if (isProjectId(id) && !met?.projects.has(id)) parts.push(interpolate(w.house.project.after, { name: w.projects[id].name }));
+  }
+  if ((requirement.discoveries ?? []).some((id) => !met?.discoveries.has(id))) parts.push(w.house.project.afterFind);
   return parts.length ? parts.join(" · ") : w.garden.locked.title;
+}
+
+/** A line that may begin with a name ("you" mid-sentence), with its first letter capitalised. */
+export function sentence(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
 }
 
 /** "3 hours ago", "yesterday", "just now", in the page's language. */

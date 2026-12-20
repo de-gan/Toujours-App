@@ -39,7 +39,7 @@ begin
 
   ---------------------------------------------------------------- catalog
   k := k + 1; if (select count(*) from public.world_minigames) <> 2 then f := f || text 'cat.games'; end if;
-  k := k + 1; if (select count(*) from public.world_cosmetics) <> 4 then f := f || text 'cat.cosmetics'; end if;
+  k := k + 1; if (select count(*) from public.world_cosmetics where slot = 'cottage') <> 4 then f := f || text 'cat.cosmetics'; end if;
   k := k + 1; if (select (reward ->> 'dew')::int from public.world_levels where level = 2) <> 20
                  or (select reward from public.world_levels where level = 1) <> '{}'::jsonb then f := f || text 'cat.levels'; end if;
   k := k + 1; if (select count(*) from public.world_achievements

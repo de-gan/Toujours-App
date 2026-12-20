@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { buyCosmetic, chooseCosmetic, loadLedger, loadPastWeeks, playPuzzle } from "../../actions";
 import type { Requirement } from "../../catalog";
 import { useWorld } from "../../client/store";
-import { LIMITS, type CosmeticId, type MinigameId } from "../../constants";
+import { LIMITS, isCottageColourId, type CottageColourId, type MinigameId } from "../../constants";
 import type { LedgerEntry, PastWeek, WorldState } from "../../model";
 import { COTTAGE_PAINTS } from "../../art/looks";
 import { Game, solvesLocally, type Answers } from "../minigames/minigame";
@@ -324,7 +324,7 @@ export function PastWeeks() {
 
 /* --------------------------------------------------------------- paints */
 
-function Swatch({ id }: { id: CosmeticId | "original" }) {
+function Swatch({ id }: { id: CottageColourId | "original" }) {
   const p = COTTAGE_PAINTS[id];
   return (
     <svg viewBox="0 0 40 30" aria-hidden className="h-9 w-12 shrink-0">
@@ -354,9 +354,9 @@ export function CottagePaints() {
     }).then(() => setBusy(null));
   };
 
-  const rows: { id: CosmeticId | "original"; cost: number; requirement: Requirement }[] = [
+  const rows: { id: CottageColourId | "original"; cost: number; requirement: Requirement }[] = [
     { id: "original", cost: 0, requirement: {} },
-    ...catalog.cosmetics.filter((c) => c.slot === "cottage").map((c) => ({ id: c.id, cost: c.cost, requirement: c.requirement })),
+    ...catalog.cosmetics.flatMap((c) => (isCottageColourId(c.id) ? [{ id: c.id, cost: c.cost, requirement: c.requirement }] : [])),
   ];
 
   return (

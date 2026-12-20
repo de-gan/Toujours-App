@@ -13,13 +13,20 @@ import {
   CHALLENGE_IDS,
   CONSTELLATION_HUES,
   COSMETIC_IDS,
+  COTTAGE_COLOUR_IDS,
   DAILY_ACTIVITIES,
   DECOR_IDS,
   DISCOVERY_IDS,
   EVENT_KINDS,
+  FINISH_IDS,
+  FINISH_SLOTS,
+  FURNISHING_IDS,
+  FURNISHING_LAYERS,
   LOCATION_IDS,
   PHASES,
   PLOT_IDS,
+  PROJECT_IDS,
+  ROOM_IDS,
   SLOT_IDS,
   SPECIES_IDS,
   SPOT_IDS,
@@ -27,6 +34,11 @@ import {
   STAR_CATEGORIES,
   STAR_SOURCES,
   STAR_STYLES,
+  SWATCH_IDS,
+  MATERIAL_PARTS,
+  BOUQUET_IDS,
+  KEEPSAKE_IDS,
+  isSpeciesId,
 } from "./constants";
 
 /** Items that fail their schema (an unknown id, a newer shape) are dropped. */
@@ -116,6 +128,116 @@ const constellation = z.object({
   updated_at: timestamp,
 });
 
+/**
+ * A piece of furniture the world owns: in a room (on the floor, a rug, the
+ * wall, a spot on something or a fixture's shelf, the window) or stored
+ * (room null). Materials it doesn't name are its originals.
+ */
+const furnishing = z.object({
+  id,
+  type: z.enum(FURNISHING_IDS),
+  room: z.enum(ROOM_IDS).nullable(),
+  layer: z.enum(FURNISHING_LAYERS).nullable(),
+  col: z.number().int().nullable(),
+  row: z.number().int().nullable(),
+  flipped: z.boolean(),
+  parent: id.nullable(),
+  shelf: z.string().nullable(),
+  spot: z.number().int().nullable(),
+  materials: z.partialRecord(z.enum(MATERIAL_PARTS), z.enum(SWATCH_IDS)).catch({}),
+  by: userId,
+  at: timestamp,
+  placed_by: userId,
+  placed_at: timestamp.nullable(),
+  /** Where its actions stand (house_use): {"on": true}, {"tea": until}, {"places": {user: option}}. */
+  state: z.record(z.string(), z.unknown()).catch({}).optional().transform((v) => v ?? {}),
+  /** A vessel's flowers, one species per stem. */
+  flowers: z
+    .array(z.string())
+    .catch([])
+    .optional()
+    .transform((v) => (v ?? []).filter(isSpeciesId)),
+  flowers_by: userId.optional().transform((v) => v ?? null),
+  flowers_at: timestamp.nullable().optional().transform((v) => v ?? null),
+});
+
+/** A note on the board: its words, and once translated, the same in the other language. */
+const note = z.object({
+  id,
+  by: userId,
+  body: z.string(),
+  at: timestamp,
+  edited_at: timestamp,
+  seen_at: timestamp.nullable(),
+  locale: z.enum(["en", "fr"]).nullable().catch(null),
+  translation: z.object({ locale: z.enum(["en", "fr"]), body: z.string() }).nullable().catch(null),
+});
+
+/** A room's arrangement as house_arrange saved it (also each room's `previous`). */
+const placement = z.object({
+  id,
+  layer: z.enum(FURNISHING_LAYERS),
+  col: z.number().int().nullable(),
+  row: z.number().int().nullable(),
+  flipped: z.boolean(),
+  parent: id.nullable(),
+  shelf: z.string().nullable(),
+  spot: z.number().int().nullable(),
+  materials: z.partialRecord(z.enum(MATERIAL_PARTS), z.enum(SWATCH_IDS)).catch({}),
+});
+
+const EMPTY_HOUSE = {
+  rooms: [],
+  progress: [],
+  available: [],
+  finishes: [],
+  finishes_open: [],
+  furnishings: [],
+  furnishings_open: [],
+  swatches_open: [],
+  notes: [],
+};
+
+/**
+ * The house: each room (whether open, its lamp and fire), the renovation
+ * steps done (ready or still drying), the steps either of you could do now,
+ * and the finish on each restored surface. Missing before the house existed.
+ */
+const house = z
+  .object({
+    rooms: lenientArray(
+      z.object({
+        id: z.enum(ROOM_IDS),
+        open: z.boolean(),
+        lamp_on: z.boolean(),
+        lamp_by: userId,
+        lamp_at: timestamp.nullable(),
+        fire_by: userId,
+        fire_until: timestamp.nullable(),
+        /** The arrangement's version (the editor saves against it) and the one before the last save. */
+        version: count.catch(0),
+        previous: lenientArray(placement).catch([]),
+        /** Its fixtures (house_set): {"window": true, "mood": "cozy"}. */
+        state: z.record(z.string(), z.unknown()).catch({}).optional().transform((v) => v ?? {}),
+      }),
+    ),
+    progress: lenientArray(
+      z.object({ project: z.enum(PROJECT_IDS), by: userId, at: timestamp, ready_at: timestamp, ready: z.boolean() }),
+    ),
+    available: knownIds(PROJECT_IDS),
+    finishes: lenientArray(
+      z.object({ room: z.enum(ROOM_IDS), slot: z.enum(FINISH_SLOTS), id: z.enum(FINISH_IDS), by: userId, at: timestamp }),
+    ),
+    finishes_open: knownIds(FINISH_IDS),
+    /** Absent before furnishing existed. */
+    furnishings: lenientArray(furnishing).catch([]).optional().transform((v) => v ?? []),
+    furnishings_open: knownIds(FURNISHING_IDS).catch([]).optional().transform((v) => v ?? []),
+    swatches_open: knownIds(SWATCH_IDS).catch([]).optional().transform((v) => v ?? []),
+    /** The board's notes, newest first (the latest twelve). */
+    notes: lenientArray(note).catch([]).optional().transform((v) => v ?? []),
+  })
+  .catch(EMPTY_HOUSE);
+
 export const worldEventSchema = z.object({
   id: z.number().int(),
   kind: z.enum(EVENT_KINDS),
@@ -140,7 +262,7 @@ export const worldStateSchema = z.object({
     created_at: timestamp,
     /** The cosmetic in use in each slot; none means the original look. */
     cosmetics: z
-      .object({ cottage: z.enum(COSMETIC_IDS).optional().catch(undefined) })
+      .object({ cottage: z.enum(COTTAGE_COLOUR_IDS).optional().catch(undefined) })
       .optional()
       .transform((value) => value ?? {})
       .catch({}),
@@ -261,6 +383,8 @@ export const worldStateSchema = z.object({
       z.object({ kind: z.literal("decor"), item_id: z.enum(DECOR_IDS), first_at: timestamp, first_by: userId, count }),
       z.object({ kind: z.literal("discovery"), item_id: z.enum(DISCOVERY_IDS), first_at: timestamp, first_by: userId, count }),
       z.object({ kind: z.literal("celestial"), item_id: z.enum(CELESTIAL_IDS), first_at: timestamp, first_by: userId, count }),
+      z.object({ kind: z.literal("bouquet"), item_id: z.enum(BOUQUET_IDS), first_at: timestamp, first_by: userId, count }),
+      z.object({ kind: z.literal("keepsake"), item_id: z.enum(KEEPSAKE_IDS), first_at: timestamp, first_by: userId, count }),
     ]),
   ),
   stars: lenientArray(star),
@@ -268,6 +392,7 @@ export const worldStateSchema = z.object({
   links: lenientArray(z.object({ constellation_id: id, a: id, b: id })),
   events: lenientArray(worldEventSchema),
   cosmetics_owned: knownIds(COSMETIC_IDS).optional().transform((value) => value ?? []),
+  house: house.optional().transform((value) => value ?? EMPTY_HOUSE),
 });
 
 export type WorldState = z.output<typeof worldStateSchema>;
@@ -281,6 +406,12 @@ export type WorldDiscovery = NonNullable<WorldState["today"]["discovery"]>;
 export type WorldCelestial = NonNullable<WorldState["today"]["celestial"]>;
 export type WorldLink = WorldState["links"][number];
 export type WorldMinigame = NonNullable<WorldState["today"]["minigame"]>;
+export type WorldHouse = WorldState["house"];
+export type WorldRoom = WorldHouse["rooms"][number];
+export type WorldProgress = WorldHouse["progress"][number];
+export type WorldFurnishing = WorldHouse["furnishings"][number];
+export type WorldPlacement = z.output<typeof placement>;
+export type WorldNote = WorldHouse["notes"][number];
 
 /** A row of the dewdrop ledger, as members can read it. */
 export const ledgerEntrySchema = z.object({

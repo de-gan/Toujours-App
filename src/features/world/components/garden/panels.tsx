@@ -6,7 +6,8 @@
  * the catalog; buttons send actions through `run`, which takes the
  * database's answer.
  */
-import { Check, Droplet, Lock, Move, Sparkles, Trash2 } from "lucide-react";
+import { Check, DoorOpen, Droplet, Lock, Move, Sparkles, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatNumber, interpolate, plural } from "@/i18n/format";
@@ -18,6 +19,7 @@ import {
   loadHistory,
   plantSeed,
   removePlant,
+  restoreProject,
   waterPlant,
 } from "../../actions";
 import { useWorld } from "../../client/store";
@@ -27,6 +29,8 @@ import { PLOTS, type PlaceId } from "../../scene/meadow";
 import { DecorPortrait } from "../../art/decor";
 import { DiscoveryArt } from "../../art/discoveries";
 import { PlantPortrait } from "../../art/plants";
+import { metSets, stepsOf } from "../../house/look";
+import { StepRow } from "../house/step-row";
 import { capitalized, groupEvents, historyLine, relativeTime, requirementText, stageName } from "./format";
 import { useEditor } from "./editor";
 import { CottagePaints, DewPanel, LevelPanel, PastWeeks, PuzzlePanel } from "./progress-panels";
@@ -100,6 +104,7 @@ function PlantPanel({ id }: { id: string }) {
       ) : (
         <p className="text-small">{w.garden.plant.fullyGrown}</p>
       )}
+      {plant.stage >= 2 ? <p className="text-caption text-ink-soft">{w.garden.plant.indoors}</p> : null}
 
       <p className="text-small text-ink-soft">
         {plant.watered_today
@@ -301,7 +306,7 @@ function DewAction() {
 }
 
 function PlacePanel({ place }: { place: PlaceId }) {
-  const { store, w, select, setMode, catalog } = useGarden();
+  const { store, w, locale, select, setMode, catalog } = useGarden();
   const state = useWorld(store, selectState);
   const close = useClose();
   const text = w.garden.places[place];
@@ -310,7 +315,13 @@ function PlacePanel({ place }: { place: PlaceId }) {
       <p className="text-small text-ink-soft">{text.body}</p>
       {place === "cottage" ? (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => select({ kind: "shop" })}>{w.garden.places.cottage.shop}</Button>
+          <Button asChild>
+            <Link href={`/${locale}/world/house/living`}>
+              <DoorOpen aria-hidden strokeWidth={1.7} />
+              {w.garden.places.cottage.goInside}
+            </Link>
+          </Button>
+          <Button variant="secondary" onClick={() => select({ kind: "shop" })}>{w.garden.places.cottage.shop}</Button>
           <Button
             variant="secondary"
             onClick={() => {
@@ -322,6 +333,7 @@ function PlacePanel({ place }: { place: PlaceId }) {
           </Button>
         </div>
       ) : null}
+      {place === "cottage" ? <CottageOutside /> : null}
       {place === "cottage" ? <CottagePaints /> : null}
       {place === "oak" ? <DewAction /> : null}
       {place === "pond" ? (
@@ -340,6 +352,45 @@ function PlacePanel({ place }: { place: PlaceId }) {
         )
       ) : null}
     </ScenePanel>
+  );
+}
+
+/** The cottage's outside: its steps, restorable from the garden too. */
+function CottageOutside() {
+  const { store, w, locale, run, pending, catalog, nameOf, note } = useGarden();
+  const state = useWorld(store, selectState);
+  const now = useNow(60_000, 0);
+  const [busy, setBusy] = useState<string | null>(null);
+  const steps = stepsOf(state, catalog, "exterior");
+  if (!steps.length) return null;
+  const met = metSets(state);
+  return (
+    <section className="flex flex-col gap-1">
+      <h3 className="type-label text-ink-soft">{w.garden.places.cottage.outside}</h3>
+      <p className="text-caption text-ink-soft">{w.garden.places.cottage.outsideIntro}</p>
+      <ul className="flex flex-col">
+        {steps.map((step) => (
+          <StepRow
+            key={step.project.id}
+            step={step}
+            w={w}
+            locale={locale}
+            nameOf={nameOf}
+            met={met}
+            dewdrops={state.world.dewdrops}
+            busy={busy === step.project.id && pending === "restore"}
+            disabled={pending !== null}
+            now={now}
+            onRestore={() => {
+              setBusy(step.project.id);
+              void run("restore", () => restoreProject(step.project.id), () =>
+                note(interpolate(w.house.project.done, { name: w.projects[step.project.id].name }), "news"),
+              ).then(() => setBusy(null));
+            }}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }
 

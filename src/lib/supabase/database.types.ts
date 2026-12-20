@@ -1954,6 +1954,34 @@ export type Database = {
         }
         Relationships: []
       }
+      world_bouquets: {
+        Row: {
+          id: string
+          rarity: string
+          reward: NonNullable<Json>
+          rule: NonNullable<Json>
+          secret: boolean
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          rarity: string
+          reward?: NonNullable<Json>
+          rule: NonNullable<Json>
+          secret?: boolean
+          sort: number
+        }
+        Update: {
+          id?: string
+          rarity?: string
+          reward?: NonNullable<Json>
+          rule?: NonNullable<Json>
+          secret?: boolean
+          sort?: number
+        }
+        Relationships: []
+      }
       world_celestials: {
         Row: {
           id: string
@@ -2093,6 +2121,7 @@ export type Database = {
           cost: number
           id: string
           requirement: NonNullable<Json>
+          rooms: string[] | null
           slot: string
           sort: number
         }
@@ -2101,6 +2130,7 @@ export type Database = {
           cost: number
           id: string
           requirement?: NonNullable<Json>
+          rooms?: string[] | null
           slot: string
           sort: number
         }
@@ -2108,6 +2138,7 @@ export type Database = {
           cost?: number
           id?: string
           requirement?: NonNullable<Json>
+          rooms?: string[] | null
           slot?: string
           sort?: number
         }
@@ -2427,6 +2458,441 @@ export type Database = {
           },
         ]
       }
+      world_furnishing_types: {
+        Row: {
+          actions: NonNullable<Json>
+          backed: boolean
+          category: string
+          cost: number
+          d: number
+          features: string[]
+          flip: boolean
+          glow: boolean
+          id: string
+          layer: string
+          materials: NonNullable<Json>
+          requirement: NonNullable<Json>
+          rooms: string[] | null
+          sort: number
+          surfaces: number
+          tall: boolean
+          vessel: Json | null
+          w: number
+        }
+        ComputedFields: never
+        Insert: {
+          actions?: NonNullable<Json>
+          backed?: boolean
+          category: string
+          cost: number
+          d?: number
+          features?: string[]
+          flip?: boolean
+          glow?: boolean
+          id: string
+          layer: string
+          materials?: NonNullable<Json>
+          requirement?: NonNullable<Json>
+          rooms?: string[] | null
+          sort: number
+          surfaces?: number
+          tall?: boolean
+          vessel?: Json | null
+          w?: number
+        }
+        Update: {
+          actions?: NonNullable<Json>
+          backed?: boolean
+          category?: string
+          cost?: number
+          d?: number
+          features?: string[]
+          flip?: boolean
+          glow?: boolean
+          id?: string
+          layer?: string
+          materials?: NonNullable<Json>
+          requirement?: NonNullable<Json>
+          rooms?: string[] | null
+          sort?: number
+          surfaces?: number
+          tall?: boolean
+          vessel?: Json | null
+          w?: number
+        }
+        Relationships: []
+      }
+      world_furnishings: {
+        Row: {
+          acquired_at: string
+          acquired_by: string | null
+          col: number | null
+          flipped: boolean
+          flowers: string[]
+          flowers_at: string | null
+          flowers_by: string | null
+          id: string
+          layer: string | null
+          materials: NonNullable<Json>
+          parent_id: string | null
+          placed_at: string | null
+          placed_by: string | null
+          room_id: string | null
+          row: number | null
+          shelf: string | null
+          space_id: string
+          spot: number | null
+          state: NonNullable<Json>
+          type_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquired_at?: string
+          acquired_by?: string | null
+          col?: number | null
+          flipped?: boolean
+          flowers?: string[]
+          flowers_at?: string | null
+          flowers_by?: string | null
+          id?: string
+          layer?: string | null
+          materials?: NonNullable<Json>
+          parent_id?: string | null
+          placed_at?: string | null
+          placed_by?: string | null
+          room_id?: string | null
+          row?: number | null
+          shelf?: string | null
+          space_id: string
+          spot?: number | null
+          state?: NonNullable<Json>
+          type_id: string
+        }
+        Update: {
+          acquired_at?: string
+          acquired_by?: string | null
+          col?: number | null
+          flipped?: boolean
+          flowers?: string[]
+          flowers_at?: string | null
+          flowers_by?: string | null
+          id?: string
+          layer?: string | null
+          materials?: NonNullable<Json>
+          parent_id?: string | null
+          placed_at?: string | null
+          placed_by?: string | null
+          room_id?: string | null
+          row?: number | null
+          shelf?: string | null
+          space_id?: string
+          spot?: number | null
+          state?: NonNullable<Json>
+          type_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_furnishings_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "world_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_furnishings_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+          {
+            foreignKeyName: "world_furnishings_space_id_parent_id_fkey"
+            columns: ["space_id", "parent_id"]
+            isOneToOne: false
+            referencedRelation: "world_furnishings"
+            referencedColumns: ["space_id", "id"]
+          },
+          {
+            foreignKeyName: "world_furnishings_type_id_fkey"
+            columns: ["type_id"]
+            isOneToOne: false
+            referencedRelation: "world_furnishing_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_house_finishes: {
+        Row: {
+          cosmetic_id: string
+          room_id: string
+          set_at: string
+          set_by: string | null
+          slot: string
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cosmetic_id: string
+          room_id: string
+          set_at?: string
+          set_by?: string | null
+          slot: string
+          space_id: string
+        }
+        Update: {
+          cosmetic_id?: string
+          room_id?: string
+          set_at?: string
+          set_by?: string | null
+          slot?: string
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_house_finishes_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "world_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_house_finishes_space_id_cosmetic_id_fkey"
+            columns: ["space_id", "cosmetic_id"]
+            isOneToOne: false
+            referencedRelation: "world_cosmetics_owned"
+            referencedColumns: ["space_id", "cosmetic_id"]
+          },
+          {
+            foreignKeyName: "world_house_finishes_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_house_keepsakes: {
+        Row: {
+          id: string
+          min_species: number
+          requirement: NonNullable<Json>
+          reward: NonNullable<Json>
+          room: string | null
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          min_species?: number
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          room?: string | null
+          sort: number
+        }
+        Update: {
+          id?: string
+          min_species?: number
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          room?: string | null
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_house_keepsakes_room_fkey"
+            columns: ["room"]
+            isOneToOne: false
+            referencedRelation: "world_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_house_notes: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          seen_at: string | null
+          source_locale: string | null
+          space_id: string
+          translation: Json | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          seen_at?: string | null
+          source_locale?: string | null
+          space_id: string
+          translation?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          seen_at?: string | null
+          source_locale?: string | null
+          space_id?: string
+          translation?: Json | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_house_notes_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_house_progress: {
+        Row: {
+          done_at: string
+          done_by: string | null
+          project_id: string
+          ready_at: string
+          settled: boolean
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          done_at?: string
+          done_by?: string | null
+          project_id: string
+          ready_at?: string
+          settled?: boolean
+          space_id: string
+        }
+        Update: {
+          done_at?: string
+          done_by?: string | null
+          project_id?: string
+          ready_at?: string
+          settled?: boolean
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_house_progress_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "world_house_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_house_progress_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_house_projects: {
+        Row: {
+          area: string
+          category: string
+          cost: number
+          gives: NonNullable<Json>
+          hours: number
+          id: string
+          requirement: NonNullable<Json>
+          reward: NonNullable<Json>
+          sort: number
+          step: number
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          category: string
+          cost: number
+          gives?: NonNullable<Json>
+          hours?: number
+          id: string
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          sort: number
+          step: number
+        }
+        Update: {
+          area?: string
+          category?: string
+          cost?: number
+          gives?: NonNullable<Json>
+          hours?: number
+          id?: string
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          sort?: number
+          step?: number
+        }
+        Relationships: []
+      }
+      world_house_rooms: {
+        Row: {
+          fire_lit_at: string | null
+          fire_lit_by: string | null
+          lamp_at: string | null
+          lamp_by: string | null
+          lamp_on: boolean
+          opened_at: string
+          previous: NonNullable<Json>
+          room_id: string
+          space_id: string
+          state: NonNullable<Json>
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          fire_lit_at?: string | null
+          fire_lit_by?: string | null
+          lamp_at?: string | null
+          lamp_by?: string | null
+          lamp_on?: boolean
+          opened_at?: string
+          previous?: NonNullable<Json>
+          room_id: string
+          space_id: string
+          state?: NonNullable<Json>
+          version?: number
+        }
+        Update: {
+          fire_lit_at?: string | null
+          fire_lit_by?: string | null
+          lamp_at?: string | null
+          lamp_by?: string | null
+          lamp_on?: boolean
+          opened_at?: string
+          previous?: NonNullable<Json>
+          room_id?: string
+          space_id?: string
+          state?: NonNullable<Json>
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_house_rooms_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "world_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_house_rooms_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
       world_inventory: {
         Row: {
           quantity: number
@@ -2676,6 +3142,37 @@ export type Database = {
           },
         ]
       }
+      world_rooms: {
+        Row: {
+          actions: NonNullable<Json>
+          grid: NonNullable<Json>
+          id: string
+          requirement: NonNullable<Json>
+          reward: NonNullable<Json>
+          sort: number
+          surfaces: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          actions?: NonNullable<Json>
+          grid?: NonNullable<Json>
+          id: string
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          sort: number
+          surfaces: NonNullable<Json>
+        }
+        Update: {
+          actions?: NonNullable<Json>
+          grid?: NonNullable<Json>
+          id?: string
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          sort?: number
+          surfaces?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       world_settings: {
         Row: {
           description: string
@@ -2871,6 +3368,28 @@ export type Database = {
           },
         ]
       }
+      world_swatches: {
+        Row: {
+          family: string
+          id: string
+          requirement: NonNullable<Json>
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          family: string
+          id: string
+          requirement?: NonNullable<Json>
+          sort: number
+        }
+        Update: {
+          family?: string
+          id?: string
+          requirement?: NonNullable<Json>
+          sort?: number
+        }
+        Relationships: []
+      }
       world_weeks: {
         Row: {
           completed_at: string | null
@@ -3060,6 +3579,48 @@ export type Database = {
         }[]
       }
       home_layout_valid: { Args: { p: Json }; Returns: boolean }
+      house_arrange: {
+        Args: { p_items: Json; p_room: string; p_version: number }
+        Returns: Json
+      }
+      house_buy: { Args: { p_type: string }; Returns: Json }
+      house_finish: {
+        Args: { p_cosmetic: string; p_room: string; p_slot: string }
+        Returns: Json
+      }
+      house_flowers: {
+        Args: { p_piece: string; p_stems: string[] }
+        Returns: Json
+      }
+      house_keepsake: { Args: { p_id: string }; Returns: Json }
+      house_lamp: { Args: { p_on: boolean; p_room: string }; Returns: Json }
+      house_light_fire: { Args: { p_room: string }; Returns: Json }
+      house_note_remove: { Args: { p_id: string }; Returns: Json }
+      house_note_seen: { Args: { p_id: string }; Returns: Json }
+      house_note_translation: {
+        Args: {
+          p_body: string
+          p_hash: string
+          p_id: string
+          p_locale: string
+          p_source: string
+        }
+        Returns: undefined
+      }
+      house_note_write: {
+        Args: { p_body: string; p_id: string }
+        Returns: Json
+      }
+      house_put_out_fire: { Args: { p_room: string }; Returns: Json }
+      house_restore: { Args: { p_project: string }; Returns: Json }
+      house_set: {
+        Args: { p_key: string; p_room: string; p_value: Json }
+        Returns: Json
+      }
+      house_use: {
+        Args: { p_key: string; p_piece: string; p_value: Json }
+        Returns: Json
+      }
       is_media_revealed: { Args: { p_media_id: string }; Returns: boolean }
       is_space_member: { Args: { p_space_id: string }; Returns: boolean }
       is_space_member_for_user: {
@@ -3128,11 +3689,20 @@ export type Database = {
       }
       space_today: { Args: { p_space: string }; Returns: string }
       surprise_is_open: { Args: { p_surprise_id: string }; Returns: boolean }
+      world_announce: {
+        Args: { p_kind: string; p_space: string }
+        Returns: number
+      }
       world_arrange: {
         Args: { p_changes: Json; p_version: number }
         Returns: Json
       }
       world_begin: { Args: Record<PropertyKey, never>; Returns: string }
+      world_bouquet_matches: {
+        Args: { p_rule: Json; p_stems: string[]; p_vessel: string }
+        Returns: boolean
+      }
+      world_bouquet_rule_valid: { Args: { p: Json }; Returns: boolean }
       world_bump: {
         Args: {
           p_absolute: boolean
@@ -3255,6 +3825,76 @@ export type Database = {
         Args: { p_before?: number; p_limit?: number }
         Returns: Json
       }
+      world_house_actions_valid: { Args: { p: Json }; Returns: boolean }
+      world_house_blocked: {
+        Args: { p_room: string; p_space: string }
+        Returns: {
+          c: number
+          plane: string
+          r: number
+        }[]
+      }
+      world_house_cells: {
+        Args: { p_items: Json; p_space: string }
+        Returns: {
+          c: number
+          id: string
+          plane: string
+          r: number
+        }[]
+      }
+      world_house_check: {
+        Args: { p_items: Json; p_room: string; p_space: string }
+        Returns: undefined
+      }
+      world_house_complete: {
+        Args: { p_actor: string; p_project: string; p_space: string }
+        Returns: undefined
+      }
+      world_house_done: {
+        Args: { p_project: string; p_space: string }
+        Returns: boolean
+      }
+      world_house_draft: {
+        Args: { p_items: Json; p_space: string }
+        Returns: {
+          backed: boolean
+          col: number
+          d: number
+          f_room: string
+          flip: boolean
+          flipped: boolean
+          id: string
+          known: boolean
+          layer: string
+          materials: Json
+          parent: string
+          rooms: string[]
+          row: number
+          shelf: string
+          spot: number
+          surfaces: number
+          t_layer: string
+          t_materials: Json
+          tall: boolean
+          type_id: string
+          w: number
+        }[]
+      }
+      world_house_give: {
+        Args: { p_actor: string; p_project: string; p_space: string }
+        Returns: undefined
+      }
+      world_house_open_rooms: { Args: { p_space: string }; Returns: undefined }
+      world_house_ready: {
+        Args: { p_room: string; p_space: string; p_surface: string }
+        Returns: boolean
+      }
+      world_house_settle: { Args: { p_space: string }; Returns: undefined }
+      world_house_value_ok: {
+        Args: { p_spec: Json; p_value: Json }
+        Returns: boolean
+      }
       world_id_valid: { Args: { p: string }; Returns: boolean }
       world_minigame_board: {
         Args: { p_day: string; p_game: string; p_space: string }
@@ -3294,7 +3934,9 @@ export type Database = {
       world_settle: { Args: { p_space: string }; Returns: undefined }
       world_snapshot: { Args: { p_space: string }; Returns: Json }
       world_snapshot_base: { Args: { p_space: string }; Returns: Json }
+      world_snapshot_house: { Args: { p_space: string }; Returns: Json }
       world_snapshot_meadow: { Args: { p_space: string }; Returns: Json }
+      world_snapshot_progress: { Args: { p_space: string }; Returns: Json }
       world_snapshot_sky: { Args: { p_space: string }; Returns: Json }
       world_spend: {
         Args: {
@@ -3338,6 +3980,7 @@ export type Database = {
         Args: { p_cosmetic: string; p_slot: string }
         Returns: Json
       }
+      world_vessel_valid: { Args: { p: Json }; Returns: boolean }
       world_water: { Args: { p_plant: string }; Returns: Json }
       world_weather: { Args: { p_space: string }; Returns: Json }
       world_week_start: { Args: { p_space: string }; Returns: string }

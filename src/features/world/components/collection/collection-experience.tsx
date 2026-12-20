@@ -22,6 +22,10 @@ import { cn } from "@/lib/utils";
 import { DecorPortrait } from "../../art/decor";
 import { DiscoveryArt } from "../../art/discoveries";
 import { PlantPortrait } from "../../art/plants";
+import { KeepsakeArt } from "../../art/house/keepsakes";
+import { bouquetSample } from "../../house/life";
+import { PieceIcon } from "../house/furnishings-layer";
+import { isFurnishingId } from "../../constants";
 import type { AchievementInfo, Requirement, Reward, WorldCatalog } from "../../catalog";
 import { WorldStore, useWorld } from "../../client/store";
 import { useWorldLive } from "../../client/use-world-live";
@@ -36,7 +40,7 @@ import { Fact, Progress } from "../garden/panel";
 import { useClock } from "../shared/world-hooks";
 import { WorldNav } from "../shared/world-nav";
 
-const TABS = ["flowers", "decorations", "finds", "sky", "achievements"] as const;
+const TABS = ["flowers", "decorations", "finds", "home", "sky", "achievements"] as const;
 type Tab = (typeof TABS)[number];
 const FILTERS = ["all", "found", "missing"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -404,6 +408,48 @@ function buildEntries(w: WorldDictionary, state: WorldState, catalog: WorldCatal
       how: `${w.collection.nightOnly} · ${w.achievements["sky-watchers"].hint}`,
       night: true,
       dark: true,
+    });
+  }
+
+  // The cottage: bouquets made, and keepsakes found. Secret ones keep their surprise.
+  for (const bouquet of catalog.bouquets) {
+    const found = first("bouquet", bouquet.id);
+    const text = w.bouquets[bouquet.id];
+    const sample = bouquetSample(bouquet.rule, catalog.species);
+    const vessel = isFurnishingId(sample.vessel) ? sample.vessel : "vase-ceramic";
+    const hidden = bouquet.secret && !found;
+    list.push({
+      key: `bouquet:${bouquet.id}`,
+      tab: "home",
+      found: !!found,
+      name: hidden ? w.collection.notYet : text.name,
+      art: (
+        <PieceIcon
+          type={vessel}
+          t={catalog.furnishingById[vessel]}
+          flowers={sample.stems}
+          className={cn("size-14", hidden && "brightness-0 opacity-40")}
+        />
+      ),
+      rarity: bouquet.rarity,
+      first: found,
+      description: found ? text.description : undefined,
+      how: hidden ? `${w.collection.secretHint} ${text.hint}` : `${text.description} ${w.collection.bouquetHow}.`,
+    });
+  }
+  for (const keepsake of catalog.keepsakes) {
+    const found = first("keepsake", keepsake.id);
+    const text = w.keepsakes[keepsake.id];
+    list.push({
+      key: `keepsake:${keepsake.id}`,
+      tab: "home",
+      found: !!found,
+      name: found ? text.name : w.collection.notYet,
+      art: <KeepsakeArt id={keepsake.id} className={cn("size-12", !found && "brightness-0 opacity-40")} />,
+      first: found,
+      description: found ? text.description : undefined,
+      how: `${w.collection.keepsakeHow} · ${text.hint}`,
+      facts: [{ label: w.collection.where, value: keepsake.room ? w.rooms[keepsake.room].name : w.house.books.volumes.herbarium.name }],
     });
   }
 

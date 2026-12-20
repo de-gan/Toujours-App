@@ -8,7 +8,7 @@ import "server-only";
 import { z } from "zod";
 import type { Supabase } from "@/features/media/server/media";
 import { logError } from "@/lib/log";
-import { CHALLENGE_IDS, COSMETIC_IDS, DAILY_ACTIVITIES, PHASES, SPECIES_IDS } from "../constants";
+import { CHALLENGE_IDS, COTTAGE_COLOUR_IDS, DAILY_ACTIVITIES, PHASES, SPECIES_IDS } from "../constants";
 import { worldErrorOf } from "./state";
 
 const count = z.number().int().nonnegative();
@@ -24,7 +24,7 @@ const summarySchema = z.discriminatedUnion("exists", [
     next_level_xp: count.nullable(),
     phase: z.enum(PHASES),
     weather: z.enum(["clear", "rain"]).nullable().catch(null),
-    cottage: z.enum(COSMETIC_IDS).nullable().catch(null),
+    cottage: z.enum(COTTAGE_COLOUR_IDS).nullable().catch(null),
     today: z.object({
       done: z.array(z.string()).transform((list) => list.filter((a): a is (typeof DAILY_ACTIVITIES)[number] => (DAILY_ACTIVITIES as readonly string[]).includes(a))),
       puzzle: z.boolean(),

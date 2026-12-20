@@ -40,9 +40,10 @@ export type Selection =
 
 export type Mode = { kind: "play" } | { kind: "move"; plant: string } | { kind: "edit" };
 
-export type ActionName = "plant" | "water" | "dew" | "move" | "remove" | "buy" | "arrange" | "discover" | "reload" | "puzzle" | "paint";
+export type ActionName = "plant" | "water" | "dew" | "move" | "remove" | "buy" | "arrange" | "discover" | "reload" | "puzzle" | "paint" | "restore";
 
-export type Note = { id: number; text: string; tone: "reward" | "news" | "error" };
+export type { Note } from "../shared/use-world-run";
+import type { Note } from "../shared/use-world-run";
 
 export type GardenValue = {
   store: WorldStore;

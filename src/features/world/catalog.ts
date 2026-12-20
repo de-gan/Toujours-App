@@ -19,7 +19,26 @@ import {
   PHASES,
   STAR_STYLES,
   DISCOVERY_IDS,
+  FINISH_SLOTS,
+  FURNISHING_CATEGORIES,
+  FURNISHING_IDS,
+  FURNISHING_LAYERS,
+  MATERIAL_FAMILIES,
+  MATERIAL_PARTS,
+  SWATCH_IDS,
+  type FurnishingId,
+  type SwatchId,
+  ACTION_KINDS,
+  BOUQUET_IDS,
+  FURNISHING_FEATURES,
+  KEEPSAKE_IDS,
+  type BouquetId,
+  type KeepsakeId,
+  HOUSE_AREAS,
+  HOUSE_CATEGORIES,
   PLOT_IDS,
+  PROJECT_IDS,
+  ROOM_IDS,
   RARITIES,
   SLOT_IDS,
   SPECIES_IDS,
@@ -30,16 +49,33 @@ import {
   type DecorId,
   type DiscoveryId,
   type PlotId,
+  type ProjectId,
+  type RoomId,
   type Rarity,
   type SlotId,
   type SpeciesId,
 } from "./constants";
 
 const requirement = z
-  .object({ level: z.number().int().positive().optional(), achievements: z.array(z.string()).optional() })
+  .object({
+    level: z.number().int().positive().optional(),
+    achievements: z.array(z.string()).optional(),
+    /** Renovation steps, done (and ready). */
+    projects: z.array(z.string()).optional(),
+    /** Finds, in the collection. */
+    discoveries: z.array(z.string()).optional(),
+    /** Months of the year (1–12), the space's own calendar: seasonal pieces. */
+    months: z.array(z.number().int().min(1).max(12)).optional(),
+  })
   .catch({});
 
-export type Requirement = { level?: number; achievements?: AchievementId[] | string[] };
+export type Requirement = {
+  level?: number;
+  achievements?: AchievementId[] | string[];
+  projects?: ProjectId[] | string[];
+  discoveries?: string[];
+  months?: number[];
+};
 
 const speciesRow = z.object({
   id: z.enum(SPECIES_IDS),
@@ -114,6 +150,138 @@ const cosmeticRow = z.object({
   cost: z.number().int().nonnegative(),
   requirement,
   sort: z.number().int(),
+  /** House finishes: the rooms it may go in (null: any). */
+  rooms: z.array(z.enum(ROOM_IDS)).nullable().optional().transform((v) => v ?? null).catch(null),
+});
+
+const cell = z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]);
+const plane = z.object({ cols: z.number().int().positive(), rows: z.number().int().positive() });
+
+/**
+ * A room's furnishing grids (world_rooms.grid): the floor and wall in cells,
+ * the cells fixtures take (for good, or until a step is done), the fixtures'
+ * shelves (mantel, sill, worktop) with their spots, whether curtains can
+ * hang, and the step decorating opens with.
+ */
+const roomGrid = z
+  .object({
+    floor: plane,
+    wall: plane,
+    project: z.enum(PROJECT_IDS),
+    window: z.boolean().catch(false),
+    blocked: z.object({ floor: z.array(cell).catch([]), wall: z.array(cell).catch([]) }).catch({ floor: [], wall: [] }),
+    until: z
+      .array(z.object({ project: z.enum(PROJECT_IDS), floor: z.array(cell).catch([]), wall: z.array(cell).catch([]) }))
+      .catch([]),
+    shelves: z.record(z.string(), z.object({ spots: z.number().int().positive(), project: z.enum(PROJECT_IDS).nullable().catch(null) })).catch({}),
+  })
+  .nullable()
+  .catch(null);
+
+export type RoomGrid = NonNullable<z.output<typeof roomGrid>>;
+
+/** What restoring a room's surfaces opens: a finish slot, the lamp, the fire, the stove. */
+const SURFACE_KEYS = [...FINISH_SLOTS, "lamp", "fire", "stove"] as const;
+export type SurfaceKey = (typeof SURFACE_KEYS)[number];
+
+/**
+ * What can be done to a piece or a room, by key (world_house_actions_valid):
+ * a toggle, a timed toggle, a choice, or a choice each of you makes.
+ */
+const actionSpec = z.object({
+  kind: z.enum(ACTION_KINDS),
+  options: z.array(z.string()).optional(),
+  hours: z.number().optional(),
+  event: z.string().optional(),
+  /** A room's fixture: the surface restored first. */
+  needs: z.enum(["wall", "floor", "textile", "window", "lamp", "fire", "stove"]).optional(),
+});
+export type ActionSpec = z.output<typeof actionSpec>;
+const actions = z.record(z.string(), actionSpec).catch({});
+
+/** A vessel: how many stems, of which kinds of flower (species categories). */
+const vessel = z.object({ stems: z.number().int().positive(), kinds: z.array(z.string()) }).nullable().catch(null);
+export type Vessel = NonNullable<z.output<typeof vessel>>;
+
+const roomRow = z.object({
+  id: z.enum(ROOM_IDS),
+  requirement,
+  surfaces: z.partialRecord(z.enum(SURFACE_KEYS), z.enum(PROJECT_IDS)).catch({}),
+  reward,
+  sort: z.number().int(),
+  /** Its furnishing grids; null before furnishing existed. */
+  grid: roomGrid.optional().transform((v) => v ?? null),
+  /** Its fixtures' actions: the window, the light. */
+  actions: actions.optional().transform((v) => v ?? {}),
+});
+
+const projectRow = z.object({
+  id: z.enum(PROJECT_IDS),
+  area: z.enum(HOUSE_AREAS),
+  category: z.enum(HOUSE_CATEGORIES),
+  step: z.number().int().min(1),
+  cost: z.number().int().nonnegative(),
+  hours: z.number().int().nonnegative(),
+  requirement,
+  reward,
+  sort: z.number().int(),
+});
+
+const swatchRow = z.object({ id: z.enum(SWATCH_IDS), family: z.enum(MATERIAL_FAMILIES), requirement, sort: z.number().int() });
+
+const furnishingRow = z.object({
+  id: z.enum(FURNISHING_IDS),
+  category: z.enum(FURNISHING_CATEGORIES),
+  layer: z.enum(FURNISHING_LAYERS),
+  /** Cells across; cells deep (floor, rug) or high (wall). */
+  w: z.number().int().positive(),
+  d: z.number().int().positive(),
+  /** Stands against the back wall. */
+  backed: z.boolean(),
+  /** Covers the lower row of the wall behind it. */
+  tall: z.boolean(),
+  /** Can face the other way. */
+  flip: z.boolean(),
+  /** Spots on it for small pieces. */
+  surfaces: z.number().int().nonnegative(),
+  /** Lit with the room's lamp. */
+  glow: z.boolean(),
+  materials: z.partialRecord(z.enum(MATERIAL_PARTS), z.enum(MATERIAL_FAMILIES)).catch({}),
+  /** The rooms it may go in (null: any). */
+  rooms: z.array(z.enum(ROOM_IDS)).nullable().catch(null),
+  cost: z.number().int().nonnegative(),
+  requirement,
+  sort: z.number().int(),
+  actions: actions.optional().transform((v) => v ?? {}),
+  /** Flowers it holds, if any. */
+  vessel: vessel.optional().transform((v) => v ?? null),
+  features: z.array(z.enum(FURNISHING_FEATURES)).catch([]).optional().transform((v) => v ?? []),
+});
+
+/**
+ * A bouquet recipe (world_bouquets.rule): species each at least once, at
+ * least so many of some kinds, nothing but some species, stems, distinct
+ * species, and the vessels it may be in.
+ */
+const bouquetRule = z.object({
+  species: z.array(z.string()).optional(),
+  categories: z.record(z.string(), z.number()).optional(),
+  only: z.array(z.string()).optional(),
+  min: z.number().optional(),
+  max: z.number().optional(),
+  distinct: z.number().optional(),
+  vessels: z.array(z.string()).optional(),
+});
+export type BouquetRule = z.output<typeof bouquetRule>;
+
+const bouquetRow = z.object({ id: z.enum(BOUQUET_IDS), rarity: z.enum(RARITIES), rule: bouquetRule, reward, secret: z.boolean(), sort: z.number().int() });
+const keepsakeRow = z.object({
+  id: z.enum(KEEPSAKE_IDS),
+  room: z.enum(ROOM_IDS).nullable(),
+  requirement,
+  min_species: z.number().int().nonnegative(),
+  reward,
+  sort: z.number().int(),
 });
 
 const celestialRow = z.object({ id: z.enum(CELESTIAL_IDS), rarity: z.enum(RARITIES), reward, sort: z.number().int().catch(0) });
@@ -132,6 +300,12 @@ export type MinigameInfo = z.output<typeof minigameRow>;
 export type CosmeticInfo = z.output<typeof cosmeticRow>;
 export type CelestialInfo = z.output<typeof celestialRow>;
 export type ChallengeInfo = z.output<typeof challengeRow>;
+export type RoomInfo = z.output<typeof roomRow>;
+export type ProjectInfo = z.output<typeof projectRow>;
+export type SwatchInfo = z.output<typeof swatchRow>;
+export type FurnishingInfo = z.output<typeof furnishingRow>;
+export type BouquetInfo = z.output<typeof bouquetRow>;
+export type KeepsakeInfo = z.output<typeof keepsakeRow>;
 
 export type WorldCatalog = {
   /** In catalog order. */
@@ -155,6 +329,21 @@ export type WorldCatalog = {
   celestials: CelestialInfo[];
   celestialById: Partial<Record<CelestialId, CelestialInfo>>;
   challenges: ChallengeInfo[];
+  /** The house: rooms in order, and renovation steps in catalog order. */
+  rooms: RoomInfo[];
+  roomById: Partial<Record<RoomId, RoomInfo>>;
+  projects: ProjectInfo[];
+  projectById: Partial<Record<ProjectId, ProjectInfo>>;
+  /** Furnishing: pieces and materials, in catalog order. */
+  furnishings: FurnishingInfo[];
+  furnishingById: Partial<Record<FurnishingId, FurnishingInfo>>;
+  swatches: SwatchInfo[];
+  swatchById: Partial<Record<SwatchId, SwatchInfo>>;
+  /** Life in the house: bouquet recipes and keepsakes, in catalog order. */
+  bouquets: BouquetInfo[];
+  bouquetById: Partial<Record<BouquetId, BouquetInfo>>;
+  keepsakes: KeepsakeInfo[];
+  keepsakeById: Partial<Record<KeepsakeId, KeepsakeInfo>>;
 };
 
 /** Rows this version doesn't know are left out. */
@@ -181,6 +370,12 @@ export function parseCatalog(data: {
   cosmetics?: unknown;
   celestials?: unknown;
   challenges?: unknown;
+  rooms?: unknown;
+  projects?: unknown;
+  furnishings?: unknown;
+  swatches?: unknown;
+  bouquets?: unknown;
+  keepsakes?: unknown;
 }): WorldCatalog {
   const sorted = <T extends { sort: number }>(list: T[]) => list.sort((a, b) => a.sort - b.sort);
   const species = sorted(rows(speciesRow, data.species));
@@ -189,6 +384,12 @@ export function parseCatalog(data: {
   const locations = sorted(rows(locationRow, data.locations));
   const cosmetics = sorted(rows(cosmeticRow, data.cosmetics));
   const celestials = sorted(rows(celestialRow, data.celestials));
+  const rooms = sorted(rows(roomRow, data.rooms));
+  const projects = sorted(rows(projectRow, data.projects));
+  const furnishings = sorted(rows(furnishingRow, data.furnishings));
+  const swatches = sorted(rows(swatchRow, data.swatches));
+  const bouquets = sorted(rows(bouquetRow, data.bouquets));
+  const keepsakes = sorted(rows(keepsakeRow, data.keepsakes));
   return {
     species,
     decorations,
@@ -208,6 +409,18 @@ export function parseCatalog(data: {
     celestials,
     celestialById: byId(celestials),
     challenges: rows(challengeRow, data.challenges),
+    rooms,
+    roomById: byId(rooms),
+    projects,
+    projectById: byId(projects),
+    furnishings,
+    furnishingById: byId(furnishings),
+    swatches,
+    swatchById: byId(swatches),
+    bouquets,
+    bouquetById: byId(bouquets),
+    keepsakes,
+    keepsakeById: byId(keepsakes),
   };
 }
 

@@ -4,7 +4,7 @@
  * always a little after dusk, the Sanctuary always under the stars. A
  * place not open yet is drawn quieter, never hidden.
  */
-import type { CosmeticId, LocationId, Phase } from "../constants";
+import type { CottageColourId, LocationId, Phase } from "../constants";
 import { COTTAGE_PAINTS } from "./looks";
 import styles from "./places.module.css";
 
@@ -27,7 +27,7 @@ const MEADOW_SKY: Record<Phase, [string, string]> = {
   night: ["#1c2649", "#3b4579"],
 };
 
-function MeadowPreview({ phase, paint, flowers }: { phase: Phase; paint: CosmeticId | null; flowers: boolean }) {
+function MeadowPreview({ phase, paint, flowers }: { phase: Phase; paint: CottageColourId | null; flowers: boolean }) {
   const [top, bottom] = MEADOW_SKY[phase];
   const colours = COTTAGE_PAINTS[paint ?? "original"];
   const night = phase === "night";
@@ -243,7 +243,7 @@ export function PlacePreview({
   phase: Phase;
   locked: boolean;
   /** The cottage's colours, in the Meadow. */
-  paint?: CosmeticId | null;
+  paint?: CottageColourId | null;
   /** The Meadow's beds in bloom (a place's picture); off where real plants are drawn over it. */
   flowers?: boolean;
   className?: string;

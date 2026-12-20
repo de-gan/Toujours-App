@@ -12,13 +12,12 @@
  */
 import { AnimatePresence } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { plural } from "@/i18n/format";
 import { cn } from "@/lib/utils";
-import { loadWorld } from "../../actions";
 import type { WorldCatalog } from "../../catalog";
 import { WorldStore, useWorld } from "../../client/store";
 import { useWorldLive } from "../../client/use-world-live";
-import { STALE, useClock, usePageHidden } from "../shared/world-hooks";
+import { useClock, usePageHidden } from "../shared/world-hooks";
+import { useWorldRun } from "../shared/use-world-run";
 import { WorldNav } from "../shared/world-nav";
 import { useWorldI18n } from "../../i18n/client";
 import type { WorldState } from "../../model";
@@ -26,6 +25,7 @@ import { PHONE_FOCUS_X, SCENE } from "../../scene/meadow";
 import styles from "../../art/world.module.css";
 import { COTTAGE_PAINTS } from "../../art/looks";
 import { Ambient, GardenLights } from "./ambient";
+import { CottageWear } from "./cottage-state";
 import { EditorProvider } from "./editor";
 import {
   Effects,
@@ -33,7 +33,6 @@ import {
   type ActionName,
   type GardenValue,
   type Mode,
-  type Note,
   type Person,
   type Selection,
 } from "./garden-context";
@@ -79,10 +78,7 @@ export function GardenExperience({
   const [effects] = useState(() => new Effects());
   const [selection, setSelection] = useState<Selection | null>(null);
   const [mode, setModeState] = useState<Mode>({ kind: "play" });
-  const [pending, setPending] = useState<ActionName | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notes, setNotes] = useState<Note[]>([]);
-  const busy = useRef(false);
+  const { run, pending, error, setError, notes, note } = useWorldRun<ActionName>({ store, w, locale, preview });
   const opener = useRef<HTMLElement | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const hidden = usePageHidden();
@@ -102,12 +98,6 @@ export function GardenExperience({
   useWorldLive(spaceId, store, !preview);
   useClock(store, !preview);
 
-  const note = useCallback((text: string, tone: Note["tone"]) => {
-    const id = Date.now() + Math.random();
-    setNotes((current) => [...current.slice(-2), { id, text, tone }]);
-    window.setTimeout(() => setNotes((current) => current.filter((n) => n.id !== id)), 3_200);
-  }, []);
-
   const select = useCallback<GardenValue["select"]>((next, from) => {
     setError(null);
     if (next && from) opener.current = from;
@@ -122,12 +112,12 @@ export function GardenExperience({
     if (from && scroller.current && scroller.current.scrollWidth > scroller.current.clientWidth) {
       from.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
     }
-  }, []);
+  }, [setError]);
 
   const setMode = useCallback((next: Mode) => {
     setError(null);
     setModeState(next);
-  }, []);
+  }, [setError]);
 
   const nameOf = useCallback(
     (userId: string | null) => {
@@ -136,43 +126,6 @@ export function GardenExperience({
       return w.garden.partner;
     },
     [me.id, partner, w],
-  );
-
-  const run = useCallback<GardenValue["run"]>(
-    async (name, send, after) => {
-      if (busy.current || preview) return false;
-      busy.current = true;
-      setPending(name);
-      setError(null);
-      const previous = store.state;
-      try {
-        const result = await send();
-        if (!result.ok) {
-          setError(w.errors[result.error]);
-          if (STALE.has(result.error)) {
-            const fresh = await loadWorld();
-            if (fresh.ok) store.replace(fresh.data);
-          }
-          return false;
-        }
-        const next = result.data;
-        store.replace(next);
-        // What it brought, as passing notes (the amounts are the database's).
-        const dew = next.world.dewdrops - previous.world.dewdrops;
-        const xp = next.world.xp - previous.world.xp;
-        if (dew > 0) note(plural(w.garden.rewards.dew, dew, locale), "reward");
-        if (xp > 0) note(w.garden.rewards.xp.replace("{count}", String(xp)), "reward");
-        if (next.world.level > previous.world.level) note(w.garden.rewards.level.replace("{level}", String(next.world.level)), "news");
-        const had = new Set(previous.achievements.map((a) => a.id));
-        for (const a of next.achievements) if (!had.has(a.id)) note(w.achievements[a.id].name, "news");
-        after?.(next, previous);
-        return true;
-      } finally {
-        busy.current = false;
-        setPending(null);
-      }
-    },
-    [store, w, locale, note, preview],
   );
 
   // Phones: start the sideways view at the heart of the garden.
@@ -212,6 +165,7 @@ export function GardenExperience({
             <div className={styles.stage}>
               <div aria-hidden className={styles.lawnBeyond} />
               {backdrop}
+              <CottageWear />
               <Beds />
               <Ambient />
               <div className={styles.items}>

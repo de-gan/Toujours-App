@@ -660,3 +660,66 @@ export function PlantPortrait({ species, stage, className }: { species: SpeciesI
     </svg>
   );
 }
+
+/* ------------------------------------------------------------ cut flowers */
+
+/**
+ * One stem of a species, cut, for a vase in the cottage: the same heads as
+ * the garden's plants (so a blue rose indoors is the blue rose outside),
+ * on a stem of `length` from (0, 0) at the vessel's mouth towards `angle`
+ * degrees from upright. A lotus floats (no stem); lavender is a spike; a
+ * cherry is a short branch of blossom.
+ */
+export function CutFlower({ species, length, angle, size = 1 }: { species: SpeciesId; length: number; angle: number; size?: number }) {
+  const look = PLANT_LOOKS[species];
+  const p = look.petal;
+  const rad = (angle * Math.PI) / 180;
+  const x = Math.sin(rad) * length;
+  const y = -Math.cos(rad) * length;
+  const bend = angle * 0.08;
+  switch (look.form) {
+    case "lotus":
+      return <LotusFlower x={0} y={0} s={0.55 * size} p={p} />;
+    case "lavender":
+      return (
+        <g transform={`rotate(${n1(angle)})`}>
+          <Spike x={0} h={length + 10} lean={0} p={p} florets={6} />
+        </g>
+      );
+    case "cherry":
+      return (
+        <g>
+          <Stem x0={0} y0={0} x1={x} y1={y} bend={bend} width={2.4} color="#6b4a36" />
+          <path d={`M${n1(x * 0.6)},${n1(y * 0.6)}l${n1(-10 * size)},${n1(-8 * size)}M${n1(x * 0.75)},${n1(y * 0.75)}l${n1(10 * size)},${n1(-6 * size)}`} stroke="#6b4a36" strokeWidth={1.6} strokeLinecap="round" />
+          {[0.55, 0.7, 0.85, 1, 0.62, 0.8].map((t, i) => (
+            <circle key={i} cx={n1(x * t + (i % 2 ? 7 : -7) * size)} cy={n1(y * t - 4 * size)} r={n1(4.2 * size)} fill={i % 3 === 0 ? p.light : i % 3 === 1 ? p.body : p.shade} />
+          ))}
+        </g>
+      );
+    default: {
+      const head: ReactNode =
+        look.form === "tulip" ? (
+          <g transform={`translate(${n1(x)} ${n1(y)}) scale(${n1(0.7 * size)}) rotate(${n1(angle * 0.5)})`}>
+            <TulipHead x={0} y={0} p={p} open={0.9} />
+          </g>
+        ) : look.form === "rose" ? (
+          <RoseBloom x={x} y={y} r={6.5 * size} p={p} />
+        ) : look.form === "daisy" ? (
+          <DaisyHead x={x} y={y} r={7 * size} p={p} />
+        ) : look.form === "sunflower" ? (
+          <SunflowerHead x={x} y={y} r={7 * size} p={p} tilt={angle} />
+        ) : look.form === "hydrangea" ? (
+          <Globe x={x} y={y} r={9 * size} p={p} />
+        ) : (
+          <CamelliaFlower x={x} y={y} r={7 * size} p={p} />
+        );
+      return (
+        <g>
+          <Stem x0={0} y0={0} x1={x} y1={y} bend={bend} width={1.4} />
+          {look.form === "rose" || look.form === "camellia" ? <Leaf x={x * 0.55} y={y * 0.55} length={7} width={4} angle={angle + 50} rib={false} /> : null}
+          {head}
+        </g>
+      );
+    }
+  }
+}

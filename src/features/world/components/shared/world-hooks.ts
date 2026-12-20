@@ -11,7 +11,7 @@ import { useWorld, type WorldStore } from "../../client/store";
 import type { WorldState } from "../../model";
 
 /** Refusals that mean the screen was behind the world: re-read it. */
-export const STALE = new Set(["conflict", "not_found", "slot_taken", "already_watered", "already_claimed", "locked"]);
+export const STALE = new Set(["conflict", "not_found", "slot_taken", "already_watered", "already_claimed", "already_done", "locked"]);
 
 const subscribeVisibility = (onChange: () => void) => {
   document.addEventListener("visibilitychange", onChange);

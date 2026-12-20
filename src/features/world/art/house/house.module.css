@@ -1,0 +1,548 @@
+/*
+ * The cottage's rooms. The frame, scroller and stage come from the Meadow
+ * (world.module.css); this adds what is particular to inside: the view's sky
+ * by time of day, rain on the glass, the fire, steam, lamplight, and the
+ * short feedback when something is restored. CSS only, transform and
+ * opacity; everything pauses while the tab is hidden ([data-paused]) and
+ * stops under prefers-reduced-motion.
+ */
+
+/* Over the Meadow's .frame (same element): the room's own dark surround. */
+.room.room {
+  background: #3b3129;
+  --phase-fade: 2.2s;
+}
+
+/* -------------------------------------------------- outside the windows */
+
+.outsideEvening,
+.outsideNight {
+  opacity: 0;
+  transition: opacity var(--phase-fade, 2.2s) ease;
+}
+[data-phase="evening"] .outsideEvening,
+[data-phase="night"] .outsideNight {
+  opacity: 1;
+}
+.rainOnGlass {
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+[data-weather="rain"] .rainOnGlass {
+  opacity: 1;
+}
+[data-weather="rain"] .rainOnGlass path {
+  animation: glassRain 1.6s linear infinite;
+}
+.rainOnGlass path:nth-child(3n) {
+  animation-delay: -0.5s;
+}
+.rainOnGlass path:nth-child(3n + 1) {
+  animation-delay: -1.1s;
+}
+@keyframes glassRain {
+  from {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------- light and dark */
+
+/* Inside, the evening and the night are softer than in the garden. */
+.tint {
+  position: absolute;
+  inset: -100vh -100vw;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  opacity: 0;
+  background-color: #f2c49c;
+  transition:
+    opacity var(--phase-fade, 2.2s) ease,
+    background-color var(--phase-fade, 2.2s) ease;
+}
+[data-phase="evening"] .tint {
+  opacity: 0.55;
+}
+[data-phase="night"] .tint {
+  opacity: 0.9;
+  background-color: #4f5d96;
+}
+
+/* Lamplight and firelight sit above the tint. A lamp switched on by day
+   still glows, faintly. */
+.lights {
+  pointer-events: none;
+  opacity: 0.35;
+  transition: opacity var(--phase-fade, 2.2s) ease;
+}
+[data-phase="evening"] .lights {
+  opacity: 0.8;
+}
+[data-phase="night"] .lights {
+  opacity: 1;
+}
+.glow {
+  transition: opacity 0.6s ease;
+}
+
+/* ------------------------------------------------------------- the fire */
+
+.flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 1.7s ease-in-out infinite alternate;
+}
+.flame:nth-of-type(2) {
+  animation-duration: 1.3s;
+  animation-delay: -0.4s;
+}
+.flame:nth-of-type(3) {
+  animation-duration: 2.1s;
+  animation-delay: -0.9s;
+}
+@keyframes flicker {
+  0% {
+    transform: scale(1, 1);
+    opacity: 0.95;
+  }
+  40% {
+    transform: scale(0.94, 1.08);
+  }
+  70% {
+    transform: scale(1.04, 0.92);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(0.97, 1.04);
+    opacity: 1;
+  }
+}
+.ember {
+  animation: ember 3.4s ease-in-out infinite alternate;
+}
+@keyframes ember {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------- steam, and smoke */
+
+.steam path {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: rise 2.6s ease-out infinite;
+  opacity: 0;
+}
+.steam path:nth-child(2) {
+  animation-delay: -0.9s;
+}
+.steam path:nth-child(3) {
+  animation-delay: -1.7s;
+}
+@keyframes rise {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-46px) scale(1.25);
+    opacity: 0;
+  }
+}
+
+/* The cottage's chimney in the garden, while a fire burns inside. */
+.smoke circle {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: smoke 7s ease-out infinite;
+  opacity: 0;
+}
+.smoke circle:nth-child(2) {
+  animation-delay: -2.4s;
+}
+.smoke circle:nth-child(3) {
+  animation-delay: -4.7s;
+}
+@keyframes smoke {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(26px, -90px) scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* ----------------------------------------------------------- feedback */
+
+/* A surface just restored settles into its new look. */
+.appear {
+  animation: appear 0.9s ease-out both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Something to restore: a quiet mark on its spot. */
+.marker {
+  animation: marker 2.8s ease-in-out infinite;
+}
+@keyframes marker {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+.spot {
+  position: absolute;
+  cursor: pointer;
+  border-radius: 14px;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.spot:focus-visible {
+  box-shadow:
+    0 0 0 3px rgb(255 250 235 / 0.9),
+    0 0 0 6px rgb(82 109 88 / 0.85);
+}
+@media (hover: hover) {
+  .spot:hover {
+    background: rgb(255 248 230 / 0.12);
+  }
+}
+.spot[aria-disabled="true"] {
+  cursor: default;
+}
+.markerDot {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+}
+.spark i {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffe6a8;
+  box-shadow: 0 0 10px #ffd98f;
+  animation: spark 1s ease-out forwards;
+}
+.spark i:nth-child(1) {
+  --dx: -34px;
+  --dy: -26px;
+}
+.spark i:nth-child(2) {
+  --dx: 30px;
+  --dy: -34px;
+}
+.spark i:nth-child(3) {
+  --dx: 40px;
+  --dy: 10px;
+}
+.spark i:nth-child(4) {
+  --dx: -26px;
+  --dy: 24px;
+}
+.spark i:nth-child(5) {
+  --dx: 4px;
+  --dy: -44px;
+}
+@keyframes spark {
+  from {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------ life in the house */
+
+/* The lamps' light (house_set "mood"): bright and clear, warm as restored,
+   or low and golden. A filter on the light layer only: nothing animates. */
+.room[data-mood="bright"] .lights {
+  filter: saturate(0.55) brightness(1.12);
+}
+.room[data-mood="cozy"] .lights {
+  filter: sepia(0.35) saturate(1.5) hue-rotate(-8deg);
+}
+.room[data-mood="cozy"][data-lamp] .tint {
+  background-color: #e8a878;
+}
+
+/* Light through the window: a soft shaft on the floor by day, amber in the
+   evening, a thin moonbeam at night, none in the rain. Wider when open. */
+.beam {
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  filter: blur(10px);
+  opacity: 0.5;
+  transition: opacity var(--phase-fade, 2.2s) ease;
+}
+[data-phase="evening"] .beam {
+  opacity: 0.3;
+  mix-blend-mode: screen;
+}
+[data-phase="night"] .beam {
+  opacity: 0.12;
+  mix-blend-mode: screen;
+}
+[data-weather="rain"] .beam {
+  opacity: 0.08;
+}
+
+/* An open window: the curtain of air moves a little. */
+.breeze {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+/* The record turning: a glint going round. */
+.spin {
+  animation: glint 1.6s linear infinite;
+}
+@keyframes glint {
+  50% {
+    opacity: 0.72;
+  }
+}
+
+/* Notes drifting up from something playing. */
+.notes path {
+  animation: drift 3.6s ease-out infinite;
+  opacity: 0;
+}
+.notes path:nth-child(2) {
+  animation-delay: 1.2s;
+}
+.notes path:nth-child(3) {
+  animation-delay: 2.4s;
+}
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -46px);
+  }
+}
+
+/* A keepsake: just a faint glint where something small is hidden. */
+.keepsake {
+  position: absolute;
+  cursor: pointer;
+  border-radius: 12px;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.keepsake:focus-visible {
+  box-shadow: 0 0 0 3px rgb(255 250 235 / 0.9);
+}
+.keepsake i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 999px;
+  background: #fff6dc;
+  box-shadow: 0 0 8px 3px rgb(255 240 200 / 0.75);
+  opacity: 0.25;
+  animation: glimmer 4.8s ease-in-out infinite;
+}
+@keyframes glimmer {
+  0%,
+  70%,
+  100% {
+    opacity: 0.18;
+    transform: scale(0.7);
+  }
+  80% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+/* -------------------------------------------------------------- calm */
+
+[data-paused] .flame,
+[data-paused] .ember,
+[data-paused] .steam path,
+[data-paused] .smoke circle,
+[data-paused] .marker,
+[data-paused] .spin,
+[data-paused] .notes path,
+[data-paused] .keepsake i,
+[data-paused] .rainOnGlass path {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flame,
+  .ember,
+  .marker,
+  .spin,
+  .rainOnGlass path,
+  .appear {
+    animation: none;
+  }
+  .keepsake i {
+    animation: none;
+    opacity: 0.6;
+  }
+  .notes path {
+    animation: none;
+    opacity: 0.7;
+  }
+  .steam path,
+  .smoke circle,
+  .spark i {
+    animation: none;
+    opacity: 0;
+  }
+  [data-weather="rain"] .rainOnGlass path {
+    animation: none;
+  }
+  .steam path:first-child,
+  .smoke circle:first-child {
+    opacity: 0.45;
+  }
+}
+
+/* ------------------------------------------------------------ furnishing */
+
+.piece {
+  border-radius: 10px;
+}
+
+/* The editor: cells a piece can go to (lit), and those it can't (faint). */
+.cell {
+  position: absolute;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+.cell:focus-visible {
+  z-index: 1;
+}
+.target {
+  fill: rgb(255 244 214 / 0.2);
+  stroke: rgb(255 244 214 / 0.75);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  transition: fill 160ms ease;
+}
+.target[data-hot] {
+  fill: rgb(216 187 118 / 0.42);
+  stroke: rgb(255 250 235 / 0.95);
+  stroke-dasharray: none;
+}
+.blocked {
+  fill: rgb(40 32 26 / 0.18);
+  stroke: rgb(40 32 26 / 0.22);
+  stroke-width: 1;
+}
+.footprint {
+  fill: rgb(216 187 118 / 0.22);
+  stroke: rgb(255 250 235 / 0.95);
+  stroke-width: 3;
+}
+.footprint[data-bad] {
+  fill: rgb(180 80 60 / 0.2);
+  stroke: rgb(200 90 70 / 0.9);
+}
+.spotTarget {
+  fill: rgb(255 244 214 / 0.35);
+  stroke: rgb(255 250 235 / 0.95);
+  stroke-width: 2.5;
+}
+.spotTarget[data-hot] {
+  fill: rgb(216 187 118 / 0.7);
+}
+.chosen {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px rgb(255 250 235 / 0.95),
+    0 0 0 5px rgb(82 109 88 / 0.75);
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.chosen:active {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .target {
+    animation: targetIn 220ms ease-out both;
+  }
+}
+@keyframes targetIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Phones, arranging a piece: the sheet takes the lower 46%, so the room
+   shrinks into the space above it rather than hiding the floor beneath. */
+@media (max-width: 39.98rem) {
+  .room[data-arranging] > div:first-child {
+    bottom: 46cqh;
+  }
+  .room[data-arranging] > div:first-child > div:first-child {
+    height: 54cqh;
+    width: calc(54cqh * 16 / 9);
+  }
+}

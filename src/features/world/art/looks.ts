@@ -96,7 +96,7 @@ export const DISCOVERY_SIZE: Record<DiscoveryId, number> = {
 };
 
 /** Cottage paints: shutters and door, each with its shaded side. */
-export const COTTAGE_PAINTS: Record<import("../constants").CosmeticId | "original", { shutter: string; shutterShade: string; door: string; doorShade: string }> = {
+export const COTTAGE_PAINTS: Record<import("../constants").CottageColourId | "original", { shutter: string; shutterShade: string; door: string; doorShade: string }> = {
   original: { shutter: "#6f8a73", shutterShade: "#5c7660", door: "#7d5034", doorShade: "#6a4329" },
   "cottage-sky": { shutter: "#7d9fbd", shutterShade: "#68899f", door: "#5f7f9c", doorShade: "#4e6b85" },
   "cottage-rose": { shutter: "#c48d93", shutterShade: "#a8777d", door: "#9b5f63", doorShade: "#844f53" },

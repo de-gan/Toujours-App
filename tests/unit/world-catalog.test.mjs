@@ -44,6 +44,8 @@ const tables = {
   world_celestials: catalog.CELESTIAL_IDS,
   world_minigames: catalog.MINIGAME_IDS,
   world_cosmetics: catalog.COSMETIC_IDS,
+  world_rooms: catalog.ROOM_IDS,
+  world_house_projects: catalog.PROJECT_IDS,
 };
 
 for (const [table, ids] of Object.entries(tables)) {
@@ -71,6 +73,8 @@ const named = {
   celestials: catalog.CELESTIAL_IDS,
   minigames: catalog.MINIGAME_IDS,
   cosmetics: catalog.COSMETIC_IDS,
+  rooms: catalog.ROOM_IDS,
+  projects: catalog.PROJECT_IDS,
   achievementCategories: catalog.ACHIEVEMENT_CATEGORIES,
   ledgerReasons: catalog.LEDGER_REASONS,
   weather: catalog.WEATHER,
@@ -89,6 +93,16 @@ for (const [dictionary, name] of [[en, "en"], [fr, "fr"]]) {
       assert.deepEqual(Object.keys(dictionary[section]).sort(), [...ids].sort());
     });
   }
+  test(`${name}: every room names each of its spots, slots and original finishes`, () => {
+    for (const room of catalog.ROOM_IDS) {
+      assert.deepEqual(Object.keys(dictionary.rooms[room].spots).sort(), [...catalog.HOUSE_CATEGORIES].sort(), room);
+      assert.deepEqual(Object.keys(dictionary.rooms[room].slots).sort(), [...catalog.FINISH_SLOTS].sort(), room);
+      assert.deepEqual(Object.keys(dictionary.rooms[room].originals).sort(), [...catalog.FINISH_SLOTS].sort(), room);
+    }
+  });
+  test(`${name}: every renovation category has a name`, () => {
+    assert.deepEqual(Object.keys(dictionary.house.categories).sort(), [...catalog.HOUSE_CATEGORIES].sort());
+  });
   test(`${name}: every refusal has a message`, () => {
     for (const code of [...catalog.WORLD_ERRORS, "notSignedIn", "failed"]) assert.ok(dictionary.errors[code], code);
   });

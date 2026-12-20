@@ -9,9 +9,13 @@ import {
   CELESTIAL_IDS,
   CONSTELLATION_HUES,
   COSMETIC_IDS,
-  COSMETIC_SLOTS,
+  COTTAGE_COLOUR_IDS,
   DECOR_IDS,
+  FURNISHING_IDS,
+  FURNISHING_LAYERS,
   LIMITS,
+  MATERIAL_PARTS,
+  SWATCH_IDS,
   PLOT_IDS,
   SKY_SIZE,
   SLOT_IDS,
@@ -19,6 +23,13 @@ import {
   SPECIES_IDS,
   SPOT_IDS,
   STAR_CATEGORIES,
+  FINISH_IDS,
+  FINISH_SLOTS,
+  PROJECT_IDS,
+  ROOM_IDS,
+  ACTION_KEYS,
+  ACTION_OPTIONS,
+  KEEPSAKE_IDS,
 } from "./constants";
 
 const optionalText = (max: number) =>
@@ -135,13 +146,62 @@ export const playSchema = z.discriminatedUnion("game", [
 ]);
 
 export const cosmeticSchema = z.object({ id: z.enum(COSMETIC_IDS) });
-export const useCosmeticSchema = z.object({ slot: z.enum(COSMETIC_SLOTS), id: z.enum(COSMETIC_IDS).nullable() });
+export const useCosmeticSchema = z.object({ slot: z.literal("cottage"), id: z.enum(COTTAGE_COLOUR_IDS).nullable() });
 
 export const ledgerSchema = z.object({
   before: z.number().int().positive().nullable(),
   limit: z.number().int().min(1).max(100).default(LIMITS.historyPage),
 });
 
+/** The house: a renovation step, a finish for a room's surface (null: as restored), the lamp, the fire. */
+export const restoreSchema = z.object({ project: z.enum(PROJECT_IDS) });
+export const finishSchema = z.object({ room: z.enum(ROOM_IDS), slot: z.enum(FINISH_SLOTS), id: z.enum(FINISH_IDS).nullable() });
+export const lampSchema = z.object({ room: z.enum(ROOM_IDS), on: z.boolean() });
+export const roomSchema = z.object({ room: z.enum(ROOM_IDS) });
+
+/** Furnishing: a piece to buy; a room's whole arrangement, saved against its version. */
+export const furnishingSchema = z.object({ type: z.enum(FURNISHING_IDS) });
+const cellIndex = z.number().int().min(0).max(40).nullable();
+export const arrangeRoomSchema = z.object({
+  room: z.enum(ROOM_IDS),
+  version: z.number().int().nonnegative(),
+  items: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        layer: z.enum(FURNISHING_LAYERS),
+        col: cellIndex,
+        row: cellIndex,
+        flipped: z.boolean(),
+        parent: z.uuid().nullable(),
+        shelf: z.string().regex(/^[a-z][a-z0-9-]{1,39}$/).nullable(),
+        spot: z.number().int().min(0).max(9).nullable(),
+        materials: z.partialRecord(z.enum(MATERIAL_PARTS), z.enum(SWATCH_IDS)),
+      }),
+    )
+    .max(LIMITS.roomPieces),
+});
+
+/**
+ * Life in the house: switching or choosing on a piece (house_use) or a room
+ * (house_set). A value is true/false, an option, or null (back to as it was).
+ * Flowers in a vessel; a keepsake found; a note on the board.
+ */
+const actionValue = z.union([z.boolean(), z.enum(ACTION_OPTIONS), z.null()]);
+export const useSchema = z.object({ piece: z.uuid(), key: z.enum(ACTION_KEYS), value: actionValue });
+export const roomSetSchema = z.object({ room: z.enum(ROOM_IDS), key: z.enum(ACTION_KEYS), value: actionValue });
+export const flowersSchema = z.object({ piece: z.uuid(), stems: z.array(z.enum(SPECIES_IDS)).max(12) });
+export const keepsakeSchema = z.object({ id: z.enum(KEEPSAKE_IDS) });
+export const noteWriteSchema = z.object({ id: z.uuid().nullable(), body: z.string().trim().min(1).max(LIMITS.note) });
+export const noteIdSchema = z.object({ id: z.uuid() });
+
+export type UseInput = z.input<typeof useSchema>;
+export type RoomSetInput = z.input<typeof roomSetSchema>;
+export type FlowersInput = z.input<typeof flowersSchema>;
+export type NoteWriteInput = z.input<typeof noteWriteSchema>;
+export type FinishInput = z.input<typeof finishSchema>;
+export type LampInput = z.input<typeof lampSchema>;
+export type ArrangeRoomInput = z.input<typeof arrangeRoomSchema>;
 export type PlayInput = z.input<typeof playSchema>;
 export type UseCosmeticInput = z.input<typeof useCosmeticSchema>;
 export type LedgerInput = z.input<typeof ledgerSchema>;

@@ -95,6 +95,15 @@ export const ACHIEVEMENT_IDS = [
   "level-9",
   "first-constellation",
   "grove-wanderer",
+  "first-renovation",
+  "handy-pair",
+  "hearth-and-home",
+  "room-of-our-own",
+  "home-at-last",
+  "homemakers",
+  "florist",
+  "supper-for-two",
+  "little-secrets",
   "first-discovery",
   "curious-minds",
   "bigger-garden",
@@ -144,24 +153,190 @@ export const DISCOVERY_IDS = [
 export type DiscoveryId = (typeof DISCOVERY_IDS)[number];
 
 /** Achievements by theme (migration 20261226120000_world_progress.sql). */
-export const ACHIEVEMENT_CATEGORIES = ["garden", "care", "discovery", "sky", "together", "world"] as const;
+export const ACHIEVEMENT_CATEGORIES = ["garden", "care", "discovery", "sky", "together", "world", "home"] as const;
 export type AchievementCategory = (typeof ACHIEVEMENT_CATEGORIES)[number];
 
 /** The daily puzzles. */
 export const MINIGAME_IDS = ["flower-pairs", "seed-sort"] as const;
 export type MinigameId = (typeof MINIGAME_IDS)[number];
 
-/** Cosmetic variations, bought once with dewdrops. */
-export const COSMETIC_IDS = ["cottage-sky", "cottage-rose", "cottage-honey", "cottage-plum"] as const;
+/** Cottage colours: shutters and door. */
+export const COTTAGE_COLOUR_IDS = [
+  "cottage-sky",
+  "cottage-rose",
+  "cottage-honey",
+  "cottage-plum",
+] as const;
+export type CottageColourId = (typeof COTTAGE_COLOUR_IDS)[number];
+
+/** The house's finishes, chosen per room (migration 20261228120000_world_house.sql). */
+export const FINISH_IDS = [
+  "wall-sage",
+  "wall-rose",
+  "wall-ochre",
+  "wall-twilight",
+  "wall-sprig",
+  "wall-wildrose",
+  "wall-stars",
+  "floor-limed",
+  "floor-painted",
+  "floor-chequer",
+  "floor-terracotta",
+  "textile-rose",
+  "textile-moss",
+  "textile-gingham",
+  "textile-midnight",
+  "textile-plum",
+  "window-leaded",
+  "window-butterfly",
+] as const;
+export type FinishId = (typeof FINISH_IDS)[number];
+
+/** Cosmetic variations, bought once with dewdrops: both kinds. */
+export const COSMETIC_IDS = [...COTTAGE_COLOUR_IDS, ...FINISH_IDS] as const;
 export type CosmeticId = (typeof COSMETIC_IDS)[number];
-export const COSMETIC_SLOTS = ["cottage"] as const;
+export const COSMETIC_SLOTS = ["cottage", "wall", "floor", "textile", "window"] as const;
 export type CosmeticSlot = (typeof COSMETIC_SLOTS)[number];
+
+/** The surfaces of a room a finish can be chosen for. */
+export const FINISH_SLOTS = ["wall", "floor", "textile", "window"] as const;
+export type FinishSlot = (typeof FINISH_SLOTS)[number];
+
+/** The house's rooms (migration 20261228120000_world_house.sql). */
+export const ROOM_IDS = ["living", "kitchen", "bedroom"] as const;
+export type RoomId = (typeof ROOM_IDS)[number];
+
+/** Where a renovation step is: a room, or the cottage outside (seen from the garden). */
+export const HOUSE_AREAS = ["living", "kitchen", "bedroom", "exterior"] as const;
+export type HouseArea = (typeof HOUSE_AREAS)[number];
+
+/** What is renovated. Every room has all eight. */
+export const HOUSE_CATEGORIES = ["door", "floor", "walls", "window", "lighting", "details", "fixtures", "furniture"] as const;
+export type HouseCategory = (typeof HOUSE_CATEGORIES)[number];
+
+export const PROJECT_IDS = [
+  "living-door",
+  "living-sheets",
+  "living-lighting",
+  "living-floor-1",
+  "living-floor-2",
+  "living-walls-1",
+  "living-walls-2",
+  "living-window",
+  "living-armchair",
+  "living-hearth-1",
+  "living-hearth-2",
+  "living-details",
+  "exterior-chimney",
+  "exterior-windows",
+  "exterior-roof",
+  "kitchen-door",
+  "kitchen-lighting",
+  "kitchen-floor-1",
+  "kitchen-floor-2",
+  "kitchen-walls-1",
+  "kitchen-walls-2",
+  "kitchen-window",
+  "kitchen-table",
+  "kitchen-range-1",
+  "kitchen-range-2",
+  "kitchen-details",
+  "bedroom-door",
+  "bedroom-lighting",
+  "bedroom-floor-1",
+  "bedroom-floor-2",
+  "bedroom-walls-1",
+  "bedroom-walls-2",
+  "bedroom-window",
+  "bedroom-bed",
+  "bedroom-wardrobe",
+  "bedroom-details",
+] as const;
+export type ProjectId = (typeof PROJECT_IDS)[number];
+
+/** The house's furniture and decorations (world_furnishing_types). */
+export const FURNISHING_IDS = [
+  "settee-linen", "sofa-camelback", "sofa-chesterfield", "armchair-wingback", "armchair-cane",
+  "table-coffee", "table-side", "bookshelf-tall", "cabinet-record", "lamp-floor", "rug-braided", "rug-runner",
+  "lamp-sconce", "painting-meadow", "painting-still-life", "mirror-gilt", "clock-wall",
+  "table-farmhouse", "table-bistro", "chair-ladderback", "chair-spindle", "dresser-painted", "cabinet-kitchen",
+  "shelf-wall", "plate-rack", "rail-copper", "trolley-herbs",
+  "bed-brass", "bed-carved", "bedside-table", "dresser-chest", "wardrobe-painted", "rug-sheepskin", "chest-blanket",
+  "curtains-linen", "curtains-velvet",
+  "vase-ceramic", "vase-bud", "candles", "books-stack", "clock-mantel", "lamp-table", "teapot", "bowl-fruit",
+  "table-setting", "kettle", "canisters", "plant-trailing",
+  "plant-fern", "plant-olive",
+  "wreath-winter", "garland-summer", "lantern-star", "frame-butterfly", "jar-fireflies",
+  "music-box", "jug-stoneware", "vase-crystal", "bowl-floating", "board-notes",
+] as const;
+export type FurnishingId = (typeof FURNISHING_IDS)[number];
+
+export const FURNISHING_CATEGORIES = [
+  "sofa", "armchair", "table", "shelving", "cabinet", "lamp", "rug", "art", "mirror", "clock",
+  "chair", "tableware", "appliance", "bed", "dresser", "wardrobe", "curtains",
+  "vase", "candles", "books", "plant", "decor", "seasonal",
+] as const;
+export type FurnishingCategory = (typeof FURNISHING_CATEGORIES)[number];
+
+/** Where a piece goes: floor cells, the rug layer, wall cells, a spot on something, the window. */
+export const FURNISHING_LAYERS = ["floor", "rug", "wall", "surface", "window"] as const;
+export type FurnishingLayer = (typeof FURNISHING_LAYERS)[number];
+
+/** Curated materials (world_swatches), in families. */
+export const MATERIAL_FAMILIES = ["wood", "fabric", "paint", "metal", "ceramic"] as const;
+export type MaterialFamily = (typeof MATERIAL_FAMILIES)[number];
+export const MATERIAL_PARTS = ["primary", "secondary"] as const;
+export type MaterialPart = (typeof MATERIAL_PARTS)[number];
+
+export const SWATCH_IDS = [
+  "oak", "honey-pine", "walnut", "limed-ash", "ebony",
+  "oat", "rose", "moss", "cornflower", "mustard", "midnight", "plum", "starlight",
+  "cream", "sage", "duck-egg", "blush", "charcoal", "twilight",
+  "brass", "iron", "copper",
+  "white", "celadon", "cobalt", "terracotta",
+] as const;
+export type SwatchId = (typeof SWATCH_IDS)[number];
+
+/** What the page offers with a piece beyond its actions (world_furnishing_types.features). */
+export const FURNISHING_FEATURES = ["music", "books", "notes"] as const;
+export type FurnishingFeature = (typeof FURNISHING_FEATURES)[number];
+
+/** How an action on a piece or a room takes its value (world_house_actions_valid). */
+export const ACTION_KINDS = ["toggle", "timed", "choice", "mine"] as const;
+export type ActionKind = (typeof ACTION_KINDS)[number];
+
+/** Every action key and option the catalog uses, so each has words. */
+export const ACTION_KEYS = ["on", "lit", "tea", "places", "window", "mood"] as const;
+export type ActionKey = (typeof ACTION_KEYS)[number];
+export const ACTION_OPTIONS = ["tea", "breakfast", "supper", "bright", "warm", "cozy"] as const;
+export type ActionOption = (typeof ACTION_OPTIONS)[number];
+export const MOODS = ["bright", "warm", "cozy"] as const;
+export type Mood = (typeof MOODS)[number];
+
+/** Arrangements that are recipes (world_bouquets), found once each. */
+export const BOUQUET_IDS = [
+  "sunny-day", "garden-of-love", "tulip-rainbow", "white-garden", "hydrangea-cloud",
+  "lotus-pond", "single-blue", "moonlit", "blossom-branch",
+] as const;
+export type BouquetId = (typeof BOUQUET_IDS)[number];
+
+/** Small things hidden in the house (world_house_keepsakes). */
+export const KEEPSAKE_IDS = ["carved-initials", "mouse-hole", "old-letters", "pressed-flower"] as const;
+export type KeepsakeId = (typeof KEEPSAKE_IDS)[number];
+
+/** The music corner's library: original tunes, played in the browser (house/music.ts). */
+export const TRACK_IDS = ["meadow-morning", "lantern-waltz", "rain-on-the-thatch", "starlit-lullaby"] as const;
+export type TrackId = (typeof TRACK_IDS)[number];
+
+/** The books on the shelf, each a view of what the two of you have collected. */
+export const BOOK_IDS = ["herbarium", "field-notes", "star-atlas", "house-journal", "bouquets"] as const;
+export type BookId = (typeof BOOK_IDS)[number];
 
 export const WEATHER = ["clear", "rain"] as const;
 export type Weather = (typeof WEATHER)[number];
 
 /** Why dewdrops came or went (world_ledger.reason). */
-export const LEDGER_REASONS = ["starter", "daily", "bloom", "achievement", "challenge", "purchase", "seed", "level"] as const;
+export const LEDGER_REASONS = ["starter", "daily", "bloom", "achievement", "challenge", "purchase", "seed", "level", "renovation", "house"] as const;
 export type LedgerReason = (typeof LEDGER_REASONS)[number];
 
 /** What may cross the sky on a given day (migration 20261225120000_world_sky.sql). */
@@ -221,6 +396,20 @@ export const EVENT_KINDS = [
   "puzzle_solved",
   "cosmetic_bought",
   "cosmetic_used",
+  "room_opened",
+  "renovation_started",
+  "renovated",
+  "room_restored",
+  "house_finished",
+  "fire_lit",
+  "furnishing_bought",
+  "house_arranged",
+  "flowers_arranged",
+  "bouquet_found",
+  "note_left",
+  "tea_made",
+  "table_set",
+  "keepsake_found",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
@@ -241,6 +430,11 @@ export const LIMITS = {
   constellations: 40,
   linksPerConstellation: 60,
   arrangeChanges: 100,
+  /** Pieces in one room's saved arrangement. */
+  roomPieces: 120,
+  /** A note on the board, and how many each of you may pin. */
+  note: 140,
+  notesEach: 6,
   historyPage: 30,
 } as const;
 
@@ -259,6 +453,8 @@ export const WORLD_ERRORS = [
   "invalid_input",
   "wrong_answer",
   "already_owned",
+  "already_done",
+  "full",
 ] as const;
 export type WorldRefusal = (typeof WORLD_ERRORS)[number];
 
@@ -275,6 +471,15 @@ export const isChallengeId = (value: unknown): value is ChallengeId => includes(
 export const isDiscoveryId = (value: unknown): value is DiscoveryId => includes(DISCOVERY_IDS, value);
 export const isSpotId = (value: unknown): value is SpotId => includes(SPOT_IDS, value);
 export const isMinigameId = (value: unknown): value is MinigameId => includes(MINIGAME_IDS, value);
+export const isFinishId = (value: unknown): value is FinishId => includes(FINISH_IDS, value);
+export const isCottageColourId = (value: unknown): value is CottageColourId => includes(COTTAGE_COLOUR_IDS, value);
 export const isCosmeticId = (value: unknown): value is CosmeticId => includes(COSMETIC_IDS, value);
 export const isCelestialId = (value: unknown): value is CelestialId => includes(CELESTIAL_IDS, value);
+export const isRoomId = (value: unknown): value is RoomId => includes(ROOM_IDS, value);
+export const isProjectId = (value: unknown): value is ProjectId => includes(PROJECT_IDS, value);
+export const isFurnishingId = (value: unknown): value is FurnishingId => includes(FURNISHING_IDS, value);
+export const isSwatchId = (value: unknown): value is SwatchId => includes(SWATCH_IDS, value);
 export const isWorldRefusal = (value: unknown): value is WorldRefusal => includes(WORLD_ERRORS, value);
+export const isSpeciesList = (value: unknown): value is SpeciesId[] => Array.isArray(value) && value.every(isSpeciesId);
+export const isBouquetId = (value: unknown): value is BouquetId => includes(BOUQUET_IDS, value);
+export const isKeepsakeId = (value: unknown): value is KeepsakeId => includes(KEEPSAKE_IDS, value);
