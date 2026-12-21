@@ -23,13 +23,25 @@ export async function boardFor(supabase: Supabase, member: Member): Promise<{ id
   if (data) return data;
 
   // The migration made one for every space; a space created later gets one here.
-  const { error: insertError } = await supabase
+  // The insert returns the row itself: a second identical read would be
+  // deduplicated within the render and return the first (empty) answer.
+  const { data: created, error: insertError } = await supabase
     .from("boards")
-    .insert({ space_id: member.spaceId, created_by: member.id });
+    .insert({ space_id: member.spaceId, created_by: member.id })
+    .select("id, background")
+    .single();
+  if (created) return created;
   if (insertError && insertError.code !== "23505") throw new Error(`board: ${insertError.message}`);
-  const { data: created, error: again } = await read();
-  if (again || !created) throw new Error(`board: ${again?.message ?? "missing"}`);
-  return created;
+  // Someone else created it a moment ago: read it with a differently shaped request.
+  const { data: existing, error: again } = await supabase
+    .from("boards")
+    .select("id, background")
+    .eq("space_id", member.spaceId)
+    .order("created_at")
+    .limit(1)
+    .maybeSingle();
+  if (again || !existing) throw new Error(`board: ${again?.message ?? "missing"}`);
+  return existing;
 }
 
 export async function signBoardAssets(

@@ -133,7 +133,7 @@ Re-read on resume and on the tab becoming visible. Never poll.
 
 ## 4. Application features
 
-Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Letters, Memories (route `/canvas`), Surprises, World.** Settings is a round icon at the top right. Desktop (≥ 1024 px) has a publication masthead. Phones have a top bar and a fixed bottom tab bar with safe-area padding.
+Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Letters, Memories (route `/canvas`), World, Surprises.** Settings is a round icon at the top right. Desktop (≥ 1024 px) has a publication masthead. Phones have a top bar and a fixed bottom tab bar with safe-area padding.
 
 | Section | What exists | Key data |
 |---|---|---|

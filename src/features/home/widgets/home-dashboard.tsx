@@ -35,6 +35,7 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions, DialogContent } from "@/components/ui/dialog";
+import { WelcomeButton } from "@/features/welcome/components/welcome-button";
 import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
@@ -66,12 +67,15 @@ type PluginList = Exclude<NonNullable<ComponentProps<typeof DragDropProvider>["p
 
 export function HomeDashboard({
   userId,
+  userName,
   partnerName,
   initial,
   updatedAt,
   slots,
 }: {
   userId: string;
+  /** The viewer's own name, for the welcome letter's greeting. */
+  userName: string | null;
   partnerName: string | null;
   initial: HomeLayout;
   /** When the layout was last saved; null for the default. */
@@ -252,7 +256,8 @@ export function HomeDashboard({
           onDone={() => void finish()}
         />
       ) : (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-x-2">
+          <WelcomeButton name={userName} />
           <Button
             variant="quiet"
             size="sm"

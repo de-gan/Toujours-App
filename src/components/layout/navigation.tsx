@@ -37,8 +37,8 @@ const sections: ReadonlyArray<{ key: SectionKey; path: string; icon: LucideIcon 
   { key: "together", path: "/together", icon: InfinityIcon },
   { key: "letters", path: "/letters", icon: Mail },
   { key: "memories", path: "/canvas", icon: Images },
-  { key: "surprises", path: "/surprises", icon: Gift },
   { key: "world", path: "/world", icon: Sprout },
+  { key: "surprises", path: "/surprises", icon: Gift },
 ];
 
 function href(locale: Locale, path: string) {
