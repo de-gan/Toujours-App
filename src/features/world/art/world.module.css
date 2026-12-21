@@ -817,3 +817,63 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------------
+ * The pixel Meadow (migration phase 1): the moment's effects over the pixel
+ * picture are drawn in whole art pixels too (--px: one art pixel in CSS px),
+ * square, in the palette's colours, stepping rather than easing.
+ * ------------------------------------------------------------------------ */
+.pixelStage .sparkle {
+  width: calc(var(--px) * 1px);
+  height: calc(var(--px) * 1px);
+  background: #fbf6ea;
+  box-shadow:
+    calc(var(--px) * 1px) 0 0 0 rgb(251 246 234 / 0.6),
+    calc(var(--px) * -1px) 0 0 0 rgb(251 246 234 / 0.6),
+    0 calc(var(--px) * 1px) 0 0 rgb(251 246 234 / 0.6),
+    0 calc(var(--px) * -1px) 0 0 rgb(251 246 234 / 0.6);
+  animation: pixelSparkle 1100ms steps(4, jump-none) var(--delay, 0s) 1 both;
+}
+@keyframes pixelSparkle {
+  0% { opacity: 0; transform: translateY(0); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(var(--px) * -3px)); }
+}
+.pixelStage .droplet {
+  width: calc(var(--px) * 1px);
+  min-width: 0;
+  height: calc(var(--px) * 2px);
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: #9dbcc9;
+  box-shadow: 0 calc(var(--px) * 1px) 0 0 #4e7096;
+  animation-timing-function: steps(6, jump-none);
+}
+.pixelStage .ring {
+  border-width: max(1px, calc(var(--px) * 1px));
+}
+.pixelStage .thing:focus-visible::after {
+  border-radius: 0;
+  box-shadow:
+    0 0 0 calc(var(--px) * 1px) #fbf6ea,
+    0 0 0 calc(var(--px) * 2px) #342a3a;
+}
+/* Morning dew on the oak, while the day's dew waits: still points of light. */
+.dewGlint {
+  position: absolute;
+  width: calc(var(--px) * 1px);
+  height: calc(var(--px) * 1px);
+  background: #fbf6ea;
+  box-shadow:
+    calc(var(--px) * 1px) 0 0 0 rgb(251 246 234 / 0.5),
+    0 calc(var(--px) * 1px) 0 0 rgb(251 246 234 / 0.5);
+  animation: dewBlink 4.8s steps(1, end) var(--delay, 0s) infinite;
+}
+@keyframes dewBlink {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.35; }
+  60% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dewGlint { animation: none; }
+}

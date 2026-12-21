@@ -73,7 +73,8 @@ export type Drawable = {
   transform?: Transform;
   /** A nudge within its layer (or its row, in the depth band). */
   z?: number;
-  shadow?: Shadow;
+  /** Contact shadows (and other darkenings of the ground under it, like damp soil). */
+  shadow?: Shadow | readonly Shadow[];
   lights?: Light[];
 };
 
@@ -103,6 +104,8 @@ export type ComposedScene = {
   moon?: { x: number; y: number };
   /** Each drawable's drawn box (all frames), for tap targets and review. */
   boxes: Record<string, Box & { layer: Layer }>;
+  /** Each drawable's still art where it stands, for selection outlines. */
+  stills: Record<string, { art: Art; x: number; y: number }>;
 };
 
 /* -------------------------------------------------------------- the art */
@@ -149,6 +152,22 @@ export function trim(art: Art): Art {
   }
   if (x1 < 0) return { pix: new Pix(1, 1), anchor: { x: 0, y: 0 } };
   return { pix: pix.crop(x0, y0, x1 - x0 + 1, y1 - y0 + 1), anchor: { x: art.anchor.x - x0, y: art.anchor.y - y0 } };
+}
+
+/**
+ * The ring of pixels just outside an art's silhouette (4-neighbours), as a
+ * picture one pixel larger on every side: for selection outlines (guide §12).
+ */
+export function silhouetteRing(art: Art): { pix: Pix; x: number; y: number } {
+  const { pix } = art;
+  const out = new Pix(pix.w + 2, pix.h + 2);
+  for (let y = -1; y <= pix.h; y += 1) {
+    for (let x = -1; x <= pix.w; x += 1) {
+      if (pix.get(x, y)) continue;
+      if (pix.get(x - 1, y) || pix.get(x + 1, y) || pix.get(x, y - 1) || pix.get(x, y + 1)) out.set(x + 1, y + 1, 1);
+    }
+  }
+  return { pix: out, x: -art.anchor.x - 1, y: -art.anchor.y - 1 };
 }
 
 /** An art turned or mirrored by whole pixels, its foot carried along. */
@@ -199,9 +218,10 @@ export function compose(spec: SceneSpec): ComposedScene {
   // contact shadows lie on the ground, under everything that stands
   for (const d of sorted) {
     if (!d.shadow) continue;
-    const s = d.shadow;
-    const dx = (s.dx ?? 0) * (mirrorX(d.transform) ? -1 : 1);
-    groundShadow(p, d.x + dx, d.y + (s.dy ?? 0), s.rx, s.ry, s.steps);
+    for (const s of Array.isArray(d.shadow) ? d.shadow : [d.shadow as Shadow]) {
+      const dx = (s.dx ?? 0) * (mirrorX(d.transform) ? -1 : 1);
+      groundShadow(p, d.x + dx, d.y + (s.dy ?? 0), s.rx, s.ry, s.steps);
+    }
   }
   // what an overlay frame starts from: the base and its shadows, nothing that stands
   const ground = p.crop(0, 0, p.w, p.h);
@@ -244,8 +264,12 @@ export function compose(spec: SceneSpec): ComposedScene {
   }
 
   const boxes: ComposedScene["boxes"] = {};
-  for (const d of sorted) boxes[d.id] = { ...d.box, layer: d.layer };
-  return { base: p, overlays, motes: spec.motes ?? [], stars: spec.stars ?? [], moon: spec.moon, boxes };
+  const stills: ComposedScene["stills"] = {};
+  for (const d of sorted) {
+    boxes[d.id] = { ...d.box, layer: d.layer };
+    stills[d.id] = { art: d.still, x: d.x, y: d.y };
+  }
+  return { base: p, overlays, motes: spec.motes ?? [], stars: spec.stars ?? [], moon: spec.moon, boxes, stills };
 }
 
 function clip(b: Box, p: Pix): Box | null {

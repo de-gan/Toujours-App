@@ -3,7 +3,9 @@
 /**
  * The Meadow: the garden as one illustrated place, and everything you can
  * do in it. The page hands in the world as the database returned it, the
- * catalog, the two of you, and the fixed scenery (rendered on the server).
+ * catalog and the two of you. The picture is pixel art (meadow-picture.tsx),
+ * drawn at a whole number of device pixels per art pixel; the buttons over it
+ * stand on the same geometry (scene/meadow.ts).
  *
  * State: the world lives in a WorldStore, replaced by each action's answer
  * and by live re-reads when the other partner changes something (and at
@@ -11,7 +13,7 @@
  * holds what is on screen: the selection, the mode, the action under way.
  */
 import { AnimatePresence } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import type { WorldCatalog } from "../../catalog";
 import { WorldStore, useWorld } from "../../client/store";
@@ -23,9 +25,9 @@ import { useWorldI18n } from "../../i18n/client";
 import type { WorldState } from "../../model";
 import { PHONE_FOCUS_X, SCENE } from "../../scene/meadow";
 import styles from "../../art/world.module.css";
-import { COTTAGE_PAINTS } from "../../art/looks";
-import { Ambient, GardenLights } from "./ambient";
-import { CottageWear } from "./cottage-state";
+import { ART_H, ART_W } from "../../pixel/core";
+import { cssOf } from "../../pixel/palette";
+import { usePixelFit } from "../../pixel/stage";
 import { EditorProvider } from "./editor";
 import {
   Effects,
@@ -38,7 +40,8 @@ import {
 } from "./garden-context";
 import { Hud } from "./hud";
 import { PanelContent } from "./panels";
-import { Beds, Decorations, DiscoveryThing, Places, Plots } from "./scene-items";
+import { MeadowPicture } from "./meadow-picture";
+import { Decorations, DiscoveryThing, Places, Plots } from "./scene-items";
 import { useI18n } from "@/i18n/client";
 
 export function GardenExperience({
@@ -47,11 +50,6 @@ export function GardenExperience({
   me,
   partner,
   spaceId,
-  sky,
-  moonAndStars,
-  backdrop,
-  foreground,
-  nightLights,
   className,
   preview = false,
 }: {
@@ -60,11 +58,6 @@ export function GardenExperience({
   me: Person;
   partner: Person | null;
   spaceId: string;
-  sky: ReactNode;
-  moonAndStars: ReactNode;
-  backdrop: ReactNode;
-  foreground: ReactNode;
-  nightLights: ReactNode;
   className?: string;
   /**
    * A sample world on the design pages: drawn and selectable like the real
@@ -81,19 +74,20 @@ export function GardenExperience({
   const { run, pending, error, setError, notes, note } = useWorldRun<ActionName>({ store, w, locale, preview });
   const opener = useRef<HTMLElement | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLElement>(null);
   const hidden = usePageHidden();
   const phase = useWorld(store, (s: WorldState) => s.time.phase);
   const weather = useWorld(store, (s: WorldState) => s.time.weather?.kind ?? "clear");
-  const paint = useWorld(store, (s: WorldState) => s.world.cosmetics.cottage ?? "original");
-  const paintStyle = useMemo(() => {
-    const p = COTTAGE_PAINTS[paint];
-    return {
-      "--cottage-shutter": p.shutter,
-      "--cottage-shutter-shade": p.shutterShade,
-      "--cottage-door": p.door,
-      "--cottage-door-shade": p.doorShade,
-    } as CSSProperties;
-  }, [paint]);
+  // One art pixel: a whole number of device pixels. Phones (narrow, portrait)
+  // fit the height and pan sideways, exactly where the stage used to pan.
+  const { px } = usePixelFit(frame, ART_W, ART_H, { pans: pansAt });
+  const stageStyle = useMemo<CSSProperties>(
+    () =>
+      px
+        ? ({ width: ART_W * px, height: ART_H * px, marginBlock: `max(0px, calc((100cqh - ${ART_H * px}px) / 2))`, "--px": px } as CSSProperties)
+        : { visibility: "hidden" },
+    [px],
+  );
 
   useWorldLive(spaceId, store, !preview);
   useClock(store, !preview);
@@ -128,13 +122,16 @@ export function GardenExperience({
     [me.id, partner, w],
   );
 
-  // Phones: start the sideways view at the heart of the garden.
+  // Phones: start the sideways view at the heart of the garden (once it has its size).
+  const focused = useRef(false);
   useEffect(() => {
     const el = scroller.current;
     const stage = el?.firstElementChild;
-    if (!el || !(stage instanceof HTMLElement) || stage.offsetWidth <= el.clientWidth) return;
+    if (!px || focused.current || !el || !(stage instanceof HTMLElement)) return;
+    focused.current = true;
+    if (stage.offsetWidth <= el.clientWidth) return;
     el.scrollLeft = (PHONE_FOCUS_X / SCENE.width) * stage.offsetWidth - el.clientWidth / 2;
-  }, []);
+  }, [px]);
 
   // Escape leaves moving a plant.
   useEffect(() => {
@@ -153,38 +150,26 @@ export function GardenExperience({
     <GardenProvider value={value}>
       <EditorProvider>
         <section
+          ref={frame}
           aria-label={w.garden.sceneLabel}
           data-phase={phase}
           data-weather={weather}
           data-paused={hidden ? "" : undefined}
           className={cn(styles.frame, mode.kind === "edit" && styles.editing, className)}
-          style={paintStyle}
+          // the mat round the picture when it is letterboxed: the lawn's own deepest green
+          style={{ background: cssOf("grass1", phase) }}
         >
-          {sky}
-          <div ref={scroller} className={styles.scroller}>
-            <div className={styles.stage}>
-              <div aria-hidden className={styles.lawnBeyond} />
-              {backdrop}
-              <CottageWear />
-              <Beds />
-              <Ambient />
+          <div ref={scroller} data-scroller className={styles.scroller}>
+            <div className={cn(styles.stage, styles.pixelStage)} style={stageStyle}>
+              {px ? <MeadowPicture px={px} /> : null}
               <div className={styles.items}>
                 <Places />
                 <Plots />
                 <Decorations />
                 <DiscoveryThing />
               </div>
-              {foreground}
-              <div aria-hidden className={styles.tint} />
-              {moonAndStars}
-              <div className={cn(styles.fill, styles.lights)}>
-                {nightLights}
-                <GardenLights />
-              </div>
             </div>
           </div>
-          <div aria-hidden className={styles.rainShade} />
-          <div aria-hidden className={styles.rain} />
           {weather === "rain" ? <p className="sr-only">{w.garden.hud.rain}</p> : null}
           <Hud />
           {mode.kind === "play" ? (
@@ -212,6 +197,9 @@ export function GardenExperience({
     </GardenProvider>
   );
 }
+
+/** Pan exactly where the Meadow always has: below 64rem, unless the frame is at least 16:9. */
+const pansAt = (width: number, height: number) => !(width >= 1024 || width / height >= 16 / 9);
 
 function selectionKey(selection: Selection): string {
   switch (selection.kind) {

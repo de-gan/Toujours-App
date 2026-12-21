@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * Everything in the Meadow that changes or can be touched, placed on the
- * geometry of scene/meadow.ts: beds (soil, or wild grass while a plot is
- * locked), plants and empty spots, decorations, the cottage, the oak and
- * the pond, and the day's find.
+ * Everything in the Meadow that can be touched, placed on the geometry of
+ * scene/meadow.ts: plants and empty spots, locked plots, decorations, the
+ * cottage, the oak and the pond, and the day's find.
  *
- * Each touchable thing is a real <button> over its box, labelled in words;
- * its drawing is aria-hidden. Things stack by where they stand (further
- * back is behind), so the picture reads as one place.
+ * Each touchable thing is a real <button> over its box, labelled in words.
+ * The drawing under them is the pixel Meadow (meadow-picture.tsx), on the
+ * same geometry; the buttons add the moment's effects (water, sparkles,
+ * rings for where something may go). Buttons stack by where they stand.
  */
 import { Lock } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
@@ -31,10 +31,7 @@ import {
   type Footprint,
   type PlaceId,
 } from "../../scene/meadow";
-import { DecorArt } from "../../art/decor";
 import { DiscoveryArt } from "../../art/discoveries";
-import { DECOR_BOX } from "../../art/looks";
-import { PlantArt, plantTop } from "../../art/plants";
 import styles from "../../art/world.module.css";
 import { requirementText, stageName } from "./format";
 import { useEffectOn, useGarden } from "./garden-context";
@@ -48,72 +45,6 @@ const selectToday = (s: WorldState) => s.today;
 const selectPhase = (s: WorldState) => s.time.phase;
 
 const z = (base: number) => ({ zIndex: Math.round(base) }) satisfies CSSProperties;
-
-/* ------------------------------------------------------------------ beds */
-
-const SOIL_DOTS = [0.12, 0.27, 0.41, 0.58, 0.73, 0.88];
-
-/** The beds' ground, under the plants: soil with a stone edge, or wild grass while locked. */
-export function Beds() {
-  const { store } = useGarden();
-  const unlocked = useWorld(store, selectUnlockedPlots);
-  return (
-    <svg viewBox="0 0 1600 900" className={styles.fill} aria-hidden focusable="false">
-      {PLOT_IDS.map((id) => {
-        const { ground: g, kind } = PLOTS[id];
-        const open = unlocked.includes(id);
-        const w = g.x1 - g.x0;
-        const h = g.y1 - g.y0;
-        const cx = (g.x0 + g.x1) / 2;
-        const cy = (g.y0 + g.y1) / 2;
-        if (kind === "pond") return null; // drawn by the backdrop; locked, it simply has no lotus spots
-        if (!open) {
-          return (
-            <g key={id}>
-              <ellipse cx={cx} cy={cy + 4} rx={w / 2} ry={h / 2} fill="#8ea476" opacity={0.6} />
-              {Array.from({ length: Math.round(w / 26) }, (_, i) => {
-                const x = g.x0 + 14 + i * 26;
-                return (
-                  <path
-                    key={i}
-                    d={`M${x - 6},${g.y1 - 4}Q${x - 4},${g.y0 - 8} ${x - 1},${g.y0 - 18}M${x + 2},${g.y1 - 2}Q${x + 5},${g.y0} ${x + 9},${g.y0 - 10}`}
-                    stroke={i % 2 ? "#6f8a55" : "#7e9a62"}
-                    strokeWidth={3}
-                    fill="none"
-                    strokeLinecap="round"
-                  />
-                );
-              })}
-            </g>
-          );
-        }
-        if (kind === "orchard") {
-          return (
-            <g key={id}>
-              <ellipse cx={cx} cy={cy} rx={w / 2} ry={h / 2} fill="#8a6a4c" opacity={0.35} />
-              <ellipse cx={cx} cy={cy - 2} rx={w / 2 - 10} ry={h / 2 - 8} fill="#7a5c40" opacity={0.3} />
-            </g>
-          );
-        }
-        return (
-          <g key={id}>
-            <rect x={g.x0} y={g.y0 + 4} width={w} height={h} rx={h / 2} fill="#3e5236" opacity={0.25} />
-            <rect x={g.x0} y={g.y0} width={w} height={h} rx={h / 2} fill="#b3a58c" />
-            <rect x={g.x0 + 6} y={g.y0 + 5} width={w - 12} height={h - 12} rx={(h - 12) / 2} fill="#6e4f37" />
-            <rect x={g.x0 + 6} y={g.y0 + 5} width={w - 12} height={8} rx={4} fill="#5a3f2b" opacity={0.6} />
-            {SOIL_DOTS.map((t, i) => (
-              <ellipse key={i} cx={g.x0 + w * t} cy={g.y0 + h * (i % 2 ? 0.55 : 0.68)} rx={5} ry={2} fill="#866249" />
-            ))}
-            {/* stones along the front edge */}
-            {Array.from({ length: Math.round(w / 34) }, (_, i) => (
-              <ellipse key={`s${i}`} cx={g.x0 + 17 + i * 34} cy={g.y1 - 3} rx={11} ry={5} fill={i % 2 ? "#c5bcab" : "#d6cfbf"} />
-            ))}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
 
 /* --------------------------------------------------------------- plants */
 
@@ -137,24 +68,11 @@ function Sparkles({ nonce }: { nonce: number }) {
   );
 }
 
-function ThirstMark({ top }: { top: number }) {
-  return (
-    <svg viewBox="0 0 20 24" className={styles.thirst} style={{ top: `${Math.round(top * 1000) / 10}%` }} aria-hidden focusable="false">
-      <path d="M10,2C14,8 17,12 17,16A7,7 0 0 1 3,16C3,12 6,8 10,2Z" fill="#fbf6e8" opacity={0.9} />
-      <path d="M10,5C13,9.5 15,12.5 15,16A5,5 0 0 1 5,16C5,12.5 7,9.5 10,5Z" fill="#8cbccc" />
-    </svg>
-  );
-}
-
-const SWAY_PACE = [6.4, 7.2, 8.1, 6.8, 7.7];
-
 function PlantThing({ plant, footprint }: { plant: WorldPlant; footprint: Footprint }) {
   const { w, locale, select, selection, effects, mode } = useGarden();
   const effect = useEffectOn(effects, plant.id);
   const previousStage = useRef(plant.stage);
   const [grew, setGrew] = useState(0);
-  // Just planted from this screen: it settles into the soil.
-  const fresh = effect?.kind === "planted";
 
   useEffect(() => {
     if (plant.stage > previousStage.current) setGrew((n) => n + 1);
@@ -166,7 +84,6 @@ function PlantThing({ plant, footprint }: { plant: WorldPlant; footprint: Footpr
   const label = interpolate(plant.watered_today ? w.garden.plant.label : w.garden.plant.labelThirsty, { name, stage: stage.toLocaleLowerCase(locale) });
   const selected = selection?.kind === "plant" && selection.id === plant.id;
   const moving = mode.kind === "move" && mode.plant === plant.id;
-  const pace = SWAY_PACE[(plant.slot + plant.plot_id.length) % SWAY_PACE.length];
 
   return (
     <button
@@ -178,17 +95,6 @@ function PlantThing({ plant, footprint }: { plant: WorldPlant; footprint: Footpr
       className={cn(styles.thing, (selected || moving) && styles.selected)}
       style={{ ...boxStyle(boxOf(footprint)), ...z(footprint.base) }}
     >
-      <span className={cn(styles.art, styles.plantArt, fresh && styles.settle)}>
-        <span key={grew} className={cn("absolute inset-0", grew > 0 && styles.bloom)}>
-          <PlantArt
-            species={plant.species_id}
-            stage={plant.stage}
-            className={cn("absolute inset-0 size-full overflow-visible", plant.stage >= 2 && styles.sway)}
-            style={{ "--sway": `${pace}s`, "--sway-delay": `-${(plant.slot * 1.3) % 5}s` } as CSSProperties}
-          />
-        </span>
-      </span>
-      {!plant.watered_today && mode.kind === "play" ? <ThirstMark top={plantTop(plant.species_id, plant.stage)} /> : null}
       {effect?.kind === "water" ? <Droplets nonce={effect.nonce} /> : null}
       {grew > 0 ? <Sparkles nonce={grew} /> : null}
     </button>
@@ -288,18 +194,6 @@ export function Plots() {
 
 /* ---------------------------------------------------------- decorations */
 
-/** The decoration's drawing inside its slot's tap box, standing on the slot's foot. */
-function decorArtStyle(decor: WorldDecoration["decor_id"], slot: Footprint): CSSProperties {
-  const box = DECOR_BOX[decor];
-  return {
-    left: `${((slot.width - box.width) / 2 / slot.width) * 100}%`,
-    width: `${(box.width / slot.width) * 100}%`,
-    height: `${(box.height / slot.height) * 100}%`,
-    bottom: 0,
-    top: "auto",
-  };
-}
-
 function DecorThing({ decoration, slot }: { decoration: WorldDecoration; slot: SlotId }) {
   const { w, select, selection, mode } = useGarden();
   const editor = useEditor();
@@ -335,16 +229,12 @@ function DecorThing({ decoration, slot }: { decoration: WorldDecoration; slot: S
       className={cn(
         styles.thing,
         styles.placed,
-        decoration.decor_id === "fountain-stone" && styles.trickle,
         chosen && styles.selected,
         target && (eligible ? styles.eligible : styles.ineligible),
       )}
       style={{ ...boxStyle(boxOf(footprint)), ...z(footprint.base) }}
     >
       {target ? <span className={styles.ring} /> : null}
-      <span className={styles.art}>
-        <DecorArt id={decoration.decor_id} className="absolute overflow-visible" style={decorArtStyle(decoration.decor_id, footprint)} />
-      </span>
     </button>
   );
 }
@@ -438,11 +328,7 @@ function DewGlints() {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0">
       {[[22, 66], [38, 78], [58, 70], [74, 82], [12, 82]].map(([left, top], i) => (
-        <span
-          key={i}
-          className={styles.sparkle}
-          style={{ left: `${left}%`, top: `${top}%`, width: "7%", opacity: 0.9, animation: `none` }}
-        />
+        <span key={i} className={styles.dewGlint} style={{ left: `${left}%`, top: `${top}%`, "--delay": `${-i * 0.9}s` } as CSSProperties} />
       ))}
     </span>
   );

@@ -1,21 +1,19 @@
 "use client";
 
 /**
- * A room's furnishings on screen: drawn under the evening tint, their lamp
- * and candle light above it, and (when you're not arranging) one button
- * per piece, to see what it is and who placed it. The editor draws its
- * draft with the same pieces (house-editor.tsx).
+ * A room's furnishings on screen: where each piece is laid out, and (when
+ * you're not arranging) one button per piece, over where room-picture.tsx
+ * draws it, to see what it is and who placed it.
  */
 import { useMemo } from "react";
 import { interpolate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import type { FurnishingInfo, RoomGrid, WorldCatalog } from "../../catalog";
-import type { FurnishingId, MaterialPart, RoomId, SpeciesId, SwatchId } from "../../constants";
+import type { RoomId } from "../../constants";
 import type { WorldFurnishing } from "../../model";
 import type { Placement } from "../../house/grid";
-import { CELL_WIDTH, FURNISHING_HEIGHT, layoutRoom, ROOM, WALL, type PieceLayout } from "../../scene/house";
-import { NO_LIFE, Piece, PieceGlow, PIECE_ART, type PieceLife } from "../../art/house/furniture";
-import { pieceColours } from "../../art/house/materials";
+import { layoutRoom, ROOM, type PieceLayout } from "../../scene/house";
+import type { PieceLife } from "../../pixel/furniture";
 import styles from "../../art/house/house.module.css";
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
@@ -38,33 +36,6 @@ export function useLaidOut(room: RoomId, grid: RoomGrid | null, items: readonly 
 }
 
 export type LifeOf = (id: string, t: FurnishingInfo) => PieceLife;
-const noLife: LifeOf = () => NO_LIFE;
-
-/** The pieces, drawn, each with its own life (lit, flowers, tea, places, music). */
-export function FurnishingArt({ room, grid, laid, lifeOf = noLife, ghost }: { room: RoomId; grid: RoomGrid; laid: Laid[]; lifeOf?: LifeOf; ghost?: string | null }) {
-  return (
-    <svg viewBox={`0 0 ${ROOM.width} ${ROOM.height}`} className="absolute inset-0 h-full w-full" aria-hidden>
-      {laid.map(({ p, t, at }) => {
-        const life = lifeOf(p.id, t);
-        return <Piece key={p.id} room={room} grid={grid} p={p} t={t} at={at} lit={life.on} life={life} ghost={ghost === p.id} />;
-      })}
-    </svg>
-  );
-}
-
-/** The light of lamps and candles that are on. */
-export function FurnishingGlows({ laid, lifeOf = noLife, uid }: { laid: Laid[]; lifeOf?: LifeOf; uid: string }) {
-  const glowing = laid.filter((x) => x.t.glow && lifeOf(x.p.id, x.t).on);
-  if (!glowing.length) return null;
-  return (
-    <svg viewBox={`0 0 ${ROOM.width} ${ROOM.height}`} className="absolute inset-0 h-full w-full" aria-hidden>
-      {glowing.map(({ p, t, at }) => (
-        <PieceGlow key={p.id} id={`glow-${uid}-${p.id}`} t={t} at={at} />
-      ))}
-    </svg>
-  );
-}
-
 /** One button per piece, over where it's drawn (when you're not arranging). */
 export function PieceButtons({
   laid,
@@ -95,68 +66,6 @@ export function PieceButtons({
         );
       })}
     </div>
-  );
-}
-
-/** A piece, small, for lists: as it comes, or in chosen materials. */
-export function PieceIcon({
-  type,
-  t,
-  materials = {},
-  flowers,
-  className,
-}: {
-  type: FurnishingId;
-  t: FurnishingInfo | undefined;
-  materials?: Partial<Record<MaterialPart, SwatchId>>;
-  /** A vessel's own flowers (else a few sample stems). */
-  flowers?: readonly SpeciesId[];
-  className?: string;
-}) {
-  const { primary: a, secondary: b } = pieceColours(type, materials);
-  const art = PIECE_ART[type];
-  // A vessel shows a few stems; lights show lit.
-  const life: PieceLife = {
-    ...NO_LIFE,
-    on: !!t?.glow,
-    flowers: flowers ?? (t?.vessel ? (t.vessel.kinds.includes("lotus") ? ["lotus-pink", "lotus-white"] : ["tulip-pink", "daisy", "lavender"].slice(0, t.vessel.stems)) : []),
-  } as PieceLife;
-  let body = null;
-  let box = "0 0 100 100";
-  if (art?.kind === "floor") {
-    const W = t?.layer === "surface" ? 56 : (t?.w ?? 1) * CELL_WIDTH * 0.92;
-    const H = FURNISHING_HEIGHT[type] ?? 100;
-    const side = Math.max(W, H) + 16;
-    box = `${-side / 2} ${-H - (side - H) / 2} ${side} ${side}`;
-    body = art.draw({ W, H, a, b, lit: life.on, life });
-  } else if (art?.kind === "wall") {
-    const width = (t?.w ?? 1) * CELL_WIDTH;
-    const height = (t?.d ?? 1) * WALL.row;
-    const side = Math.max(width, height);
-    box = `${(width - side) / 2} ${(height - side) / 2} ${side} ${side}`;
-    body = art.draw({ x: 0, y: 0, width, height, a, b, lit: false, life });
-  } else if (t?.layer === "rug") {
-    body = (
-      <g>
-        <ellipse cx={50} cy={58} rx={44} ry={24} fill={a.shade} />
-        <ellipse cx={50} cy={58} rx={34} ry={17} fill={b.main} />
-        <ellipse cx={50} cy={58} rx={22} ry={10} fill={a.main} />
-      </g>
-    );
-  } else if (t?.layer === "window") {
-    body = (
-      <g>
-        <rect x={30} y={22} width={40} height={52} fill="#cfe0e8" />
-        <path d="M14,16H86" stroke={b.main} strokeWidth={4} strokeLinecap="round" />
-        <path d="M16,16H38C34,40 30,52 36,84H16Z" fill={a.main} />
-        <path d="M84,16H62C66,40 70,52 64,84H84Z" fill={a.shade} />
-      </g>
-    );
-  }
-  return (
-    <svg viewBox={box} className={cn("size-11 shrink-0 overflow-visible", className)} aria-hidden>
-      {body}
-    </svg>
   );
 }
 

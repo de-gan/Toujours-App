@@ -182,6 +182,22 @@ export class Pix {
     }
   }
 
+  /** Another picture laid in whole, colours and light (an overlay's frames onto its strip). */
+  paste(src: Pix, x: number, y: number) {
+    for (let j = 0; j < src.h; j += 1) {
+      for (let k = 0; k < src.w; k += 1) {
+        const tx = x + k;
+        const ty = y + j;
+        if (tx < 0 || ty < 0 || tx >= this.w || ty >= this.h) continue;
+        const o = ty * this.w + tx;
+        const q = j * src.w + k;
+        this.c[o] = src.c[q];
+        this.light[o] = src.light[q];
+        this.kind[o] = src.kind[q];
+      }
+    }
+  }
+
   /** A copy of a region (colours and light), for an overlay's frames. */
   crop(x: number, y: number, w: number, h: number): Pix {
     const out = new Pix(w, h);

@@ -60,9 +60,24 @@ export function EditorStage({
   const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
   const chosen = useRef<HTMLButtonElement>(null);
   // On a phone the room pans: bring a newly chosen piece into view.
+  // The room re-fits (whole art pixels) when arranging starts on a phone, so
+  // centre it again whenever the stage changes size.
   useEffect(() => {
+    if (!selected) return;
     chosen.current?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  }, [selected]);
+    const el = stage.current;
+    if (!el) return;
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      if (first) {
+        first = false;
+        return;
+      }
+      chosen.current?.scrollIntoView({ inline: "center", block: "nearest" });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [selected, stage]);
 
   const options = useMemo(() => (piece && t && ctx ? targetsFor(piece, t, draft, ctx) : []), [piece, t, ctx, draft]);
 

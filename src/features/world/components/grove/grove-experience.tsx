@@ -4,14 +4,12 @@
  * The Moonlit Grove: the Heartwood in its clearing, and what there is to do
  * there: leaving a light, finding what the Grove hides today, the day's
  * moments and visitors (moments.tsx) and its secrets. The
- * page hands in the world as the database returned it and the fixed
- * scenery (rendered on the server); what grows is drawn here from the
- * world's heartwood: its stage and the milestones reached.
+ * page hands in the world as the database returned it; what grows is drawn
+ * from the world's heartwood: its stage and the milestones reached.
  *
- * Layers, back to front: the sky; the backdrop; what stands behind the tree
- * (by base y), the tree, what stands in front, falling leaves; creatures
- * that move about (HTML); the tap areas; the light shafts; the foreground;
- * the night tint; the moon and stars; what glows. Then rain, the HUD, the
+ * The scene is one pixel-art picture (grove-picture.tsx, pixel/scenes/grove.ts;
+ * migration phase 3), shown at a whole number of device pixels per art
+ * pixel; over it, the tap areas on the same geometry. Then the HUD, the
  * notes and the panel.
  *
  * Nothing here decides anything: growth, stages, milestones and rewards are
@@ -20,27 +18,25 @@
 import { AnimatePresence } from "motion/react";
 import { Sparkles, Trees } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 import { interpolate, plural } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { findGroveSecret, findInGrove, lightHeartwood, shareGroveMoment } from "../../actions";
 import { DiscoveryArt } from "../../art/discoveries";
-import { GroveShafts } from "../../art/heartwood/backdrop";
-import { FallingLeaves, GroveButterflies, GroveFireflies, GroveLights, LightMotes, groveFeatures } from "../../art/heartwood/ecosystem";
 import hw from "../../art/heartwood/heartwood.module.css";
-import { WATER } from "../../art/heartwood/looks";
-import { GroveMoonAndStars } from "../../art/heartwood/sky";
-import { SecretArt } from "../../art/heartwood/moments";
-import { HeartwoodTree } from "../../art/heartwood/tree";
 import styles from "../../art/world.module.css";
 import { WorldStore, useWorld } from "../../client/store";
 import { useWorldLive } from "../../client/use-world-live";
 import { isGroveCreatureId, isGroveMomentId, type DiscoveryId, type GroveSecretId, type HeartwoodMilestoneId } from "../../constants";
+import { cssOf } from "../../pixel/palette";
+import { ART_H, ART_W } from "../../pixel/core";
+import { secretPortrait } from "../../pixel/scenes/grove";
+import { PixPortrait, usePixelFit } from "../../pixel/stage";
 import { useWorldI18n } from "../../i18n/client";
 import type { WorldHeartwood, WorldState } from "../../model";
-import { GROVE_FOCUS_X, GROVE_SCENE, GROVE_SPOTS, TREE, TREE_TAP, type Box } from "../../scene/heartwood";
+import { GROVE_FOCUS_X, GROVE_SCENE, GROVE_SPOTS, TREE_TAP, type Box } from "../../scene/heartwood";
 import type { Person } from "../garden/garden-context";
 import { Fact, ScenePanel } from "../garden/panel";
 import { useWorldRun } from "../shared/use-world-run";
@@ -48,6 +44,7 @@ import { useClock, usePageHidden } from "../shared/world-hooks";
 import { WorldNav } from "../shared/world-nav";
 import { Arrivals } from "./arrivals";
 import { KeptInTheWood } from "./kept";
+import { GrovePicture } from "./grove-picture";
 import { GroveWelcome, rememberGroveWelcome } from "./welcome";
 import { doneByMe, GroveMoments, MomentsList, openMoments, whenText, type GroveMoment } from "./moments";
 
@@ -75,10 +72,6 @@ export function GroveExperience({
   me,
   partner,
   spaceId,
-  sky,
-  backdrop,
-  foreground,
-  nightLights,
   className,
   preview = false,
   arriving,
@@ -88,10 +81,6 @@ export function GroveExperience({
   me: Person;
   partner: Person | null;
   spaceId: string;
-  sky: ReactNode;
-  backdrop: ReactNode;
-  foreground: ReactNode;
-  nightLights: ReactNode;
   className?: string;
   /** A sample world on the design pages: never live, never sends anything. */
   preview?: boolean;
@@ -115,11 +104,21 @@ export function GroveExperience({
   );
   const hidden = usePageHidden();
   const scroller = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const heartwood = useWorld(store, selectHeartwood);
   const phase = useWorld(store, selectPhase);
   const weather = useWorld(store, selectWeather);
   const timeZone = useWorld(store, selectTimeZone);
+  // One art pixel: a whole number of device pixels; phones pan sideways, as in the Meadow.
+  const { px } = usePixelFit(frame, ART_W, ART_H, { pans: pansAt });
+  const stageStyle = useMemo<CSSProperties>(
+    () =>
+      px
+        ? ({ width: ART_W * px, height: ART_H * px, marginBlock: `max(0px, calc((100cqh - ${ART_H * px}px) / 2))`, "--px": px } as CSSProperties)
+        : { visibility: "hidden" },
+    [px],
+  );
 
   useWorldLive(spaceId, store, !preview);
   useClock(store, !preview);
@@ -230,29 +229,41 @@ export function GroveExperience({
     target.focus({ preventScroll: true });
   }, [heartwood, phase, me.id, note, w]);
 
-  // Phones: start the sideways view at the Heartwood.
+  // Phones: start the sideways view at the Heartwood (once the stage has its size).
+  const focused = useRef(false);
   useEffect(() => {
     const el = scroller.current;
     const stage = el?.firstElementChild;
-    if (!el || !(stage instanceof HTMLElement) || stage.offsetWidth <= el.clientWidth) return;
+    if (!px || focused.current || !el || !(stage instanceof HTMLElement)) return;
+    focused.current = true;
+    if (stage.offsetWidth <= el.clientWidth) return;
     el.scrollLeft = (GROVE_FOCUS_X / GROVE_SCENE.width) * stage.offsetWidth - el.clientWidth / 2;
-  }, []);
+  }, [px]);
 
   return (
     <section
+      ref={frame}
       aria-label={w.grove.sceneLabel}
       data-phase={phase}
       data-weather={weather}
       data-paused={hidden ? "" : undefined}
       className={cn(styles.frame, hw.grove, className)}
+      // the mat round the picture when it is letterboxed: the clearing's own deepest green
+      style={{ background: cssOf("grass1", phase) }}
     >
-      {sky}
-      <div ref={scroller} className={styles.scroller}>
-        <div className={styles.stage}>
-          <div aria-hidden className={hw.floorBeyond} />
-          {backdrop}
-          {heartwood ? (
-            <Growing heartwood={heartwood} arrived={arrived} />
+      <div ref={scroller} data-scroller className={styles.scroller}>
+        <div className={cn(styles.stage, styles.pixelStage)} style={stageStyle}>
+          {px ? (
+            <GrovePicture
+              heartwood={heartwood}
+              phase={phase}
+              rain={weather === "rain"}
+              me={me.id}
+              px={px}
+              paused={hidden}
+              treeSelected={selection?.kind === "tree"}
+              arrived={arrived}
+            />
           ) : null}
           <div className={styles.items}>
             {heartwood ? (
@@ -264,9 +275,7 @@ export function GroveExperience({
                   onClick={(event) => select(selection?.kind === "tree" ? null : { kind: "tree" }, event.currentTarget)}
                   className={cn(styles.thing, hw.treeTap)}
                   style={{ ...boxStyle(TREE_TAP), zIndex: TREE_TAP.y1 }}
-                >
-                  <span aria-hidden className={hw.treeRing} />
-                </button>
+                />
                 <Find
                   heartwood={heartwood}
                   phase={phase}
@@ -278,18 +287,8 @@ export function GroveExperience({
               </>
             ) : null}
           </div>
-          <GroveShafts stage={heartwood?.stage ?? 1} className={styles.fill} />
-          {foreground}
-          <div aria-hidden className={styles.tint} />
-          <GroveMoonAndStars stage={heartwood?.stage ?? 1} />
-          <div className={cn(styles.fill, styles.lights)}>
-            {nightLights}
-            {heartwood ? <GroveLights stage={heartwood.stage} has={new Set(heartwood.milestones.map((m) => m.id))} lights={heartwood.lights.length} /> : null}
-          </div>
         </div>
       </div>
-      <div aria-hidden className={styles.rainShade} />
-      <div aria-hidden className={styles.rain} />
       {weather === "rain" ? <p className="sr-only">{w.garden.hud.rain}</p> : null}
 
       {heartwood ? (
@@ -376,7 +375,7 @@ export function GroveExperience({
             key={`secret:${selection.id}`}
             title={interpolate(w.grove.secretFound, { item: w.groveSecrets[selection.id].a })}
             onClose={() => select(null)}
-            art={<SecretArt id={selection.id} className="size-full" />}
+            art={<SecretPixel id={selection.id} />}
           >
             <p className="text-ink-soft">{w.groveSecrets[selection.id].description}</p>
             <Button variant="primary" size="sm" className="self-start" onClick={() => select(null)}>
@@ -399,53 +398,6 @@ export function GroveExperience({
         ) : null}
       </AnimatePresence>
     </section>
-  );
-}
-
-/** The tree and everything its milestones bring, in one drawing ordered by where each thing stands. */
-function Growing({ heartwood, arrived }: { heartwood: WorldHeartwood; arrived: ReturnType<Arrivals["get"]> }) {
-  const has = useMemo(() => new Set(heartwood.milestones.map((m) => m.id)), [heartwood.milestones]);
-  const { stage } = heartwood;
-  const features = useMemo(() => groveFeatures(has, stage), [has, stage]);
-  const behind = features.filter((f) => f.base < TREE.base);
-  const front = features.filter((f) => f.base >= TREE.base);
-  const wrap = (f: (typeof features)[number]) => (
-    <g key={f.id} className={arrived.fresh.has(f.id) ? hw.arrive : undefined}>
-      {f.node}
-    </g>
-  );
-  return (
-    <>
-      <svg viewBox={`0 0 ${GROVE_SCENE.width} ${GROVE_SCENE.height}`} className={styles.fill} aria-hidden focusable="false">
-        <defs>
-          <linearGradient id="tj-grove-pond" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={WATER.light} />
-            <stop offset="1" stopColor={WATER.deep} />
-          </linearGradient>
-        </defs>
-        {behind.map(wrap)}
-        <g
-          key={`tree-${stage}-${arrived.grew ? arrived.key : 0}`}
-          className={arrived.grew ? hw.grow : undefined}
-          style={{ transformOrigin: `${TREE.cx}px ${TREE.base}px` }}
-        >
-          <HeartwoodTree stage={stage} has={has} fresh={arrived.fresh} />
-        </g>
-        <LightMotes stage={stage} count={heartwood.lights.length} />
-        {front.map(wrap)}
-        <FallingLeaves stage={stage} />
-      </svg>
-      <div aria-hidden className={styles.fill}>
-        {has.has("root-flowers") ? (
-          <div className={hw.dayOnly}>
-            <GroveButterflies />
-          </div>
-        ) : null}
-        <div className={hw.nightMotion}>
-          <GroveFireflies stage={stage} many={has.has("fireflies")} />
-        </div>
-      </div>
-    </>
   );
 }
 
@@ -587,6 +539,15 @@ function TreePanel({
     </ScenePanel>
   );
 }
+
+/** A found secret in its panel, in the same pixels the scene keeps it in. */
+function SecretPixel({ id }: { id: GroveSecretId }) {
+  const pix = useMemo(() => secretPortrait(id), [id]);
+  return <PixPortrait pix={pix} className="size-full" />;
+}
+
+/** Pan exactly where the Meadow does: below 64rem, unless the frame is at least 16:9. */
+const pansAt = (width: number, height: number) => !(width >= 1024 || width / height >= 16 / 9);
 
 /** Before the Grove opens: what it will be, and where to see what opens it. */
 function Locked() {

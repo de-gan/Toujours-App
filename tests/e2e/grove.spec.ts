@@ -200,9 +200,9 @@ test.describe("on the Grove's art page", () => {
     for (const stage of [1, 2, 3, 4, 5]) {
       for (const phase of ["day", "night"]) {
         const scene = await review(page, `stage=${stage}&phase=${phase}`);
-        // As in the Meadow: the sky, then the scroller holding the stage.
+        // As in the Meadow: the scroller holding the stage.
         const metrics = await scene.evaluate((section) => {
-          const el = section.children[1] as HTMLElement;
+          const el = section.querySelector("[data-scroller]") as HTMLElement;
           const stage = el.firstElementChild as HTMLElement;
           return { page: document.documentElement.scrollWidth, wider: stage.offsetWidth > el.clientWidth };
         });
@@ -210,7 +210,7 @@ test.describe("on the Grove's art page", () => {
         expect(metrics.wider, `stage ${stage} ${phase}: the scene pans`).toBe(true);
         // Once hydrated, it starts at the Heartwood rather than the left edge.
         await expect
-          .poll(() => scene.evaluate((section) => (section.children[1] as HTMLElement).scrollLeft), { message: `stage ${stage} ${phase}: starts at the tree` })
+          .poll(() => scene.evaluate((section) => (section.querySelector("[data-scroller]") as HTMLElement).scrollLeft), { message: `stage ${stage} ${phase}: starts at the tree` })
           .toBeGreaterThan(0);
         // The tree's button stays reachable.
         await expect(scene.getByRole("button", { name: /^The Heartwood: / })).toBeAttached();

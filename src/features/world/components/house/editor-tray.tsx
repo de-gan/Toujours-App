@@ -21,11 +21,12 @@ import { FINISH_SLOTS, MATERIAL_PARTS, type FurnishingCategory, type FurnishingI
 import { metSets } from "../../house/look";
 import type { WorldState } from "../../model";
 import { PRESETS } from "../../scene/house-presets";
-import { SWATCHES } from "../../art/house/materials";
+import { SWATCH_RAMPS } from "../../pixel/furniture";
+import { cssOf } from "../../pixel/palette";
 import { requirementText } from "../garden/format";
 import { FinishPicker } from "./house-panels";
 import { useHouse } from "./house-context";
-import { PieceIcon } from "./furnishings-layer";
+import { PiecePixel } from "./piece-pixel";
 import { DewAmount } from "./step-row";
 import type { EditorTab, RoomEditor } from "./use-room-editor";
 
@@ -216,7 +217,7 @@ function InRoom({ editor }: { editor: RoomEditor }) {
         return (
           <Row
             key={p.id}
-            icon={<PieceIcon type={f.type} t={t} materials={p.materials} />}
+            icon={<PiecePixel type={f.type} t={t} materials={p.materials} />}
             name={w.furnishings[f.type].name}
             detail={f.placed_by ? interpolate(w.house.editor.placedBy, { actor: nameOf(f.placed_by) }) : null}
             onClick={() => editor.select(p.id)}
@@ -241,7 +242,7 @@ function Stored({ editor }: { editor: RoomEditor }) {
         return (
           <Row
             key={f.id}
-            icon={<PieceIcon type={f.type} t={t} materials={f.materials} className={cn(!fits && "opacity-50")} />}
+            icon={<PiecePixel type={f.type} t={t} materials={f.materials} className={cn(!fits && "opacity-50")} />}
             name={w.furnishings[f.type].name}
             detail={fits ? interpolate(w.house.editor.boughtBy, { actor: nameOf(f.by) }) : w.house.editor.notHere}
             action={fits ? <span className="shrink-0 text-caption font-semibold text-[#3f5f47]">{w.house.editor.place}</span> : null}
@@ -308,7 +309,7 @@ function Shop({ editor }: { editor: RoomEditor }) {
           return (
             <Row
               key={t.id}
-              icon={<PieceIcon type={t.id} t={t} className={cn(!isOpen && "opacity-50 grayscale")} />}
+              icon={<PiecePixel type={t.id} t={t} className={cn(!isOpen && "opacity-50 grayscale")} />}
               name={w.furnishings[t.id].name}
               detail={
                 isOpen ? (
@@ -413,7 +414,7 @@ function PieceTools({ editor, id }: { editor: RoomEditor; id: string }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <PieceIcon type={f.type} t={t} materials={p.materials} />
+        <PiecePixel type={f.type} t={t} materials={p.materials} />
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="text-small font-semibold">{name}</p>
           <p className="text-caption text-ink-soft">{spotty ? w.house.editor.chooseSpot : w.house.editor.choose}</p>
@@ -518,7 +519,7 @@ function Colours({ parts, t, p, editor }: { parts: MaterialPart[]; t: Furnishing
                       "relative grid size-9 cursor-pointer place-items-center rounded-full ring-1 ring-black/10 transition-transform duration-150 hover:scale-105 disabled:cursor-default disabled:hover:scale-100",
                       chosen === s.id && "ring-2 ring-[#526d58] ring-offset-2 ring-offset-paper",
                     )}
-                    style={{ background: `linear-gradient(135deg, ${SWATCHES[s.id].light} 0%, ${SWATCHES[s.id].main} 45%, ${SWATCHES[s.id].shade} 100%)` }}
+                    style={{ background: swatchChip(s.id) }}
                   >
                     {!available ? <Lock aria-hidden className="size-3.5 text-paper drop-shadow" /> : null}
                   </button>
@@ -546,7 +547,7 @@ function ReplaceList({ editor, t }: { editor: RoomEditor; t: FurnishingInfo }) {
       {options.map((f) => (
         <Row
           key={f.id}
-          icon={<PieceIcon type={f.type} t={catalog.furnishingById[f.type]} materials={f.materials} />}
+          icon={<PiecePixel type={f.type} t={catalog.furnishingById[f.type]} materials={f.materials} />}
           name={w.furnishings[f.type].name}
           action={<span className="shrink-0 text-caption font-semibold text-[#3f5f47]">{w.house.editor.replaceWith}</span>}
           onClick={() => editor.replaceWith(f.id)}
@@ -555,4 +556,10 @@ function ReplaceList({ editor, t }: { editor: RoomEditor; t: FurnishingInfo }) {
       ))}
     </ul>
   );
+}
+
+/** A swatch's chip in the room's own pixel colours: its ramp's light, middle and shade tones, in hard bands. */
+function swatchChip(id: SwatchId): string {
+  const [, shade, main, light] = SWATCH_RAMPS[id].map((c) => cssOf(c));
+  return `linear-gradient(135deg, ${light} 0 30%, ${main} 30% 70%, ${shade} 70% 100%)`;
 }

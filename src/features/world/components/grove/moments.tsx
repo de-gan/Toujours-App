@@ -9,14 +9,14 @@
  * A moment you haven't done yet, while it is out, is a button at its place.
  * Once you have done it, it stays drawn done for the rest of the day (your
  * partner still sees it waiting until they do it too). A secret waiting is a
- * glimmer; once found, it stays in the scene for good.
+ * glimmer; once found, it stays in the scene for good. The drawing itself is
+ * the Grove's pixel picture (grove-picture.tsx): these are its tap areas.
  */
 import type { CSSProperties } from "react";
 import { useI18n } from "@/i18n/client";
 import { intlLocale } from "@/i18n/config";
 import { interpolate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
-import { CreatureArt, MomentArt, SecretArt, SecretGlimmer } from "../../art/heartwood/moments";
 import hw from "../../art/heartwood/heartwood.module.css";
 import styles from "../../art/world.module.css";
 import { isGroveCreatureId, isGroveMomentId, PHASES, type GroveSecretId, type Phase } from "../../constants";
@@ -74,19 +74,8 @@ export function GroveMoments({
     <>
       {heartwood.moments.map((m, i) => {
         const box = layout[i];
-        const done = doneByMe(m, me);
-        const art =
-          m.kind === "visitor" && isGroveCreatureId(m.id) ? (
-            <CreatureArt id={m.id} className="size-full overflow-visible" />
-          ) : isGroveMomentId(m.id) ? (
-            <MomentArt id={m.id} done={done} className="size-full overflow-visible" />
-          ) : null;
-        if (done) {
-          return (
-            <div key={m.id} aria-hidden className={cn(styles.thing, "pointer-events-none")} style={boxStyle(box)} data-moment={m.id} data-done="">
-              <span className={styles.art}>{art}</span>
-            </div>
-          );
+        if (doneByMe(m, me)) {
+          return <div key={m.id} aria-hidden className={cn(styles.thing, "pointer-events-none")} style={boxStyle(box)} data-moment={m.id} data-done="" />;
         }
         if (!m.phases.includes(phase)) return null;
         return (
@@ -95,12 +84,11 @@ export function GroveMoments({
             type="button"
             aria-label={momentText(w, m).prompt}
             data-moment={m.id}
+            aria-busy={pending === m.id || undefined}
             onClick={(event) => onMoment(m, event.currentTarget)}
             className={cn(styles.thing, hw.moment)}
             style={boxStyle(box)}
           >
-            <span className={cn(styles.art, pending === m.id && hw.momentPending)}>{art}</span>
-            <span aria-hidden className={hw.momentRing} />
             <span aria-hidden className={styles.glint} />
           </button>
         );
@@ -108,13 +96,7 @@ export function GroveMoments({
       {heartwood.secrets.map((s, i) => {
         const box = layout[count + i];
         if (s.found) {
-          return (
-            <div key={s.id} aria-hidden className={cn(styles.thing, "pointer-events-none")} style={boxStyle(box)} data-secret={s.id} data-done="">
-              <span className={styles.art}>
-                <SecretArt id={s.id} className="size-full overflow-visible" />
-              </span>
-            </div>
-          );
+          return <div key={s.id} aria-hidden className={cn(styles.thing, "pointer-events-none")} style={boxStyle(box)} data-secret={s.id} data-done="" />;
         }
         if (!s.phases.includes(phase)) return null;
         return (
@@ -123,13 +105,11 @@ export function GroveMoments({
             type="button"
             aria-label={w.grove.secret}
             data-secret={s.id}
+            aria-busy={pending === s.id || undefined}
             onClick={(event) => onSecret(s.id, event.currentTarget)}
             className={cn(styles.thing, hw.moment)}
             style={boxStyle(box)}
           >
-            <span className={cn(styles.art, pending === s.id && hw.momentPending)}>
-              <SecretGlimmer className="size-full overflow-visible" />
-            </span>
           </button>
         );
       })}

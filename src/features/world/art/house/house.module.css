@@ -224,7 +224,7 @@
 .spot {
   position: absolute;
   cursor: pointer;
-  border-radius: 14px;
+  border-radius: 2px;
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -265,9 +265,7 @@
   top: -4px;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
   background: #ffe6a8;
-  box-shadow: 0 0 10px #ffd98f;
   animation: spark 1s ease-out forwards;
 }
 .spark i:nth-child(1) {
@@ -381,7 +379,7 @@
 .keepsake {
   position: absolute;
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: 2px;
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -395,7 +393,6 @@
   width: 6px;
   height: 6px;
   margin: -3px;
-  border-radius: 999px;
   background: #fff6dc;
   box-shadow: 0 0 8px 3px rgb(255 240 200 / 0.75);
   opacity: 0.25;
@@ -463,7 +460,7 @@
 /* ------------------------------------------------------------ furnishing */
 
 .piece {
-  border-radius: 10px;
+  border-radius: 2px;
 }
 
 /* The editor: cells a piece can go to (lit), and those it can't (faint). */
@@ -476,6 +473,13 @@
 }
 .cell:focus-visible {
   z-index: 1;
+}
+/* Pixel rooms: the editor's floor cells and footprints keep hard edges. */
+.target,
+.blocked,
+.footprint,
+.spotTarget {
+  shape-rendering: crispEdges;
 }
 .target {
   fill: rgb(255 244 214 / 0.2);
@@ -513,7 +517,7 @@
 }
 .chosen {
   position: absolute;
-  border-radius: 12px;
+  border-radius: 2px;
   box-shadow:
     0 0 0 2px rgb(255 250 235 / 0.95),
     0 0 0 5px rgb(82 109 88 / 0.75);

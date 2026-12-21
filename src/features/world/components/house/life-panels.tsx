@@ -36,7 +36,7 @@ import type { WorldFurnishing, WorldNote, WorldState } from "../../model";
 import { relativeTime, sentence } from "../garden/format";
 import { ScenePanel } from "../garden/panel";
 import { useHouse } from "./house-context";
-import { PieceIcon } from "./furnishings-layer";
+import { PiecePixel } from "./piece-pixel";
 import { KeepsakeArt } from "../../art/house/keepsakes";
 
 const selectState = (s: WorldState) => s;
@@ -173,7 +173,7 @@ export function FlowersSection({ f, t }: { f: WorldFurnishing; t: FurnishingInfo
     <section className="flex flex-col gap-2" aria-label={w.house.flowers.title}>
       <h3 className="type-label text-ink-soft">{w.house.flowers.title}</h3>
       <div className="flex items-center gap-3">
-        {draft ? <PieceIcon type={f.type} t={t} materials={f.materials} flowers={stems} className="size-20" /> : null}
+        {draft ? <PiecePixel type={f.type} t={t} materials={f.materials} flowers={stems} className="size-20" /> : null}
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-small">
             {stems.length ? interpolate(w.house.flowers.inIt, { flowers: list(stems.map((s) => w.species[s].name.toLowerCase()), locale) }) : w.house.flowers.emptyNow}

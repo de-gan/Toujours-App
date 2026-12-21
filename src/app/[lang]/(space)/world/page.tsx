@@ -4,9 +4,6 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
-import { MeadowBackdrop, MeadowForeground, MeadowNightLights } from "@/features/world/art/backdrop";
-import { MeadowSky, MoonAndStars } from "@/features/world/art/sky";
-import styles from "@/features/world/art/world.module.css";
 import { GardenExperience } from "@/features/world/components/garden/garden-experience";
 import { WorldI18nProvider } from "@/features/world/i18n/client";
 import { getWorldI18n } from "@/features/world/i18n/server";
@@ -58,11 +55,6 @@ async function WorldContent() {
         me={person(people.me, t.together.you)}
         partner={people.partner ? person(people.partner, w.garden.partner) : null}
         spaceId={member.spaceId}
-        sky={<MeadowSky />}
-        moonAndStars={<MoonAndStars />}
-        backdrop={<MeadowBackdrop className={styles.fill} />}
-        foreground={<MeadowForeground className={styles.fill} />}
-        nightLights={<MeadowNightLights className={styles.fill} />}
         className={frame}
       />
     </WorldI18nProvider>

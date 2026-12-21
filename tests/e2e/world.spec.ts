@@ -66,7 +66,7 @@ test("the meadow fits a phone and pans sideways", async ({ browser }, testInfo) 
   await expect(scene).toBeVisible({ timeout: 30_000 });
   // The scene is wider than the phone, starts mid-garden, and never pans past its edges.
   const metrics = await scene.evaluate((section) => {
-    const el = section.children[1] as HTMLElement;
+    const el = section.querySelector("[data-scroller]") as HTMLElement;
     return { left: el.scrollLeft, width: el.scrollWidth, client: el.clientWidth, stage: (el.firstElementChild as HTMLElement).offsetWidth };
   });
   expect(metrics.stage).toBeGreaterThan(metrics.client);

@@ -3,9 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { GroveBackdrop, GroveForeground, GroveNightLights } from "@/features/world/art/heartwood/backdrop";
-import { MeadowSky } from "@/features/world/art/sky";
-import styles from "@/features/world/art/world.module.css";
 import { GroveExperience } from "@/features/world/components/grove/grove-experience";
 import {
   GROVE_SPOT_IDS,
@@ -89,10 +86,6 @@ async function Review({ searchParams }: { searchParams: Search }) {
       me={{ id: SAMPLE_ME, name: "Robin", ink: 1 }}
       partner={{ id: PARTNER, name: "Camille", ink: 2 }}
       spaceId="00000000-0000-4000-8000-000000000000"
-      sky={<MeadowSky />}
-      backdrop={<GroveBackdrop className={styles.fill} />}
-      foreground={<GroveForeground className={styles.fill} />}
-      nightLights={<GroveNightLights className={styles.fill} />}
       className={className}
       welcome={q.welcome === "1"}
       arriving={

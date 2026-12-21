@@ -25,7 +25,7 @@ import { CreatureArt, SecretArt } from "../../art/heartwood/moments";
 import { PlantPortrait } from "../../art/plants";
 import { KeepsakeArt } from "../../art/house/keepsakes";
 import { bouquetSample } from "../../house/life";
-import { PieceIcon } from "../house/furnishings-layer";
+import { PiecePixel } from "../house/piece-pixel";
 import { isFurnishingId } from "../../constants";
 import type { AchievementInfo, Requirement, Reward, WorldCatalog } from "../../catalog";
 import { WorldStore, useWorld } from "../../client/store";
@@ -425,7 +425,7 @@ function buildEntries(w: WorldDictionary, state: WorldState, catalog: WorldCatal
       found: !!found,
       name: hidden ? w.collection.notYet : text.name,
       art: (
-        <PieceIcon
+        <PiecePixel
           type={vessel}
           t={catalog.furnishingById[vessel]}
           flowers={sample.stems}

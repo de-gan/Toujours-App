@@ -182,17 +182,17 @@ A private, shared, asynchronous little world: grow a garden, restore and furnish
 - The database decides everything that matters: growth, prices, rewards, unlocks, completion. The client sends only choices.
 - Rules live in catalog tables, changed by migration. Strings live in the world dictionary. Never hardcode either in components.
 - Art is hand-authored SVG and CSS in code. There are no raster images except optional star photos (ordinary private media). No game engine.
-- **Pixel art (approved direction, 2026-12-20, not yet in production):**
+- **Pixel art (approved direction, 2026-12-20; the Meadow (phase 1), the house (phase 2) and the Grove (phase 3) migrated on `dev`, awaiting review):**
   - Follow `docs/PIXEL_ART_STYLE_GUIDE.md`.
   - Draw in OpenPixel with the locked "Toujours world" style, then import with `tools/import-sprites.mts`, which refuses off-palette or stale exports.
   - Claude draws every sprite and animation; the user reviews.
-  - The rendering foundation (phase 0, built 2026-12-20, used by no production page yet) is `src/features/world/pixel/`:
+  - The rendering foundation (phase 0, built 2026-12-20) is `src/features/world/pixel/`. The live garden draws it through `components/garden/meadow-picture.tsx` (phase 1), the house's rooms through `components/house/room-picture.tsx` (phase 2: `scenes/house.ts`, furniture forms and swatch ramps in `furniture.ts`), and the Grove through `components/grove/grove-picture.tsx` (phase 3: `scenes/grove.ts`, the tree in `scenes/heartwood-tree.ts`, creatures drawn in OpenPixel); every other world surface is still SVG. The constellation (`/world/sky`) stays vector by decision (phase 3, brief §5):
     - `scene.ts` `compose()` sorts layers and depth by foot row;
     - `registry.ts` is the only way to reach art: `loadAssets(categories)` → `book.get(category, id)`;
     - `stage.tsx` provides `PixelStage` and `PixelTarget`;
     - `scenes/meadow.ts` takes `WorldState` data as it is.
   - The art lives in `art/world/<category>/`; the tools are `npm run art:import`, `art:check` and `art:palette` (`scripts/world-art/`).
-  - Don't replace `features/world/art/**` until a phase of `docs/our-little-world/pixel-art-migration.md` is approved. Rendering never decides gameplay.
+  - Don't delete `features/world/art/**` (still used by the Collection, mini-games, Home widget, Explore, the Grove, keepsakes and `/design/house`) or migrate another area until a phase of `docs/our-little-world/pixel-art-migration.md` is approved. Rendering never decides gameplay.
 
 ---
 

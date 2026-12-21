@@ -13,9 +13,8 @@
  * is its own chunk, loaded when it is opened.
  */
 import { Hourglass } from "lucide-react";
-import dynamic from "next/dynamic";
 import { AnimatePresence } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
@@ -31,7 +30,6 @@ import { KEEPSAKE_SPOTS, ROOM, ROOMS, spotAnchor } from "../../scene/house";
 import { keepsakeShown, noteText, pieceLife, roomLife } from "../../house/life";
 import { HouseMusic, storedVolume, type Voice } from "../../house/music";
 import type { FurnishingInfo } from "../../catalog";
-import type { RoomArtProps } from "../../art/house/parts";
 import worldStyles from "../../art/world.module.css";
 import styles from "../../art/house/house.module.css";
 import type { Person } from "../garden/garden-context";
@@ -41,28 +39,17 @@ import { HouseProvider, useHouse, type HouseAction, type HouseMusicControl, type
 import { moveTo } from "../../house/grid";
 import { EditorStage } from "./editor-stage";
 import { EditorTray } from "./editor-tray";
-import { FurnishingArt, FurnishingGlows, PieceButtons, pieceLabel, roomPlacements, typeLookup, useLaidOut } from "./furnishings-layer";
+import { PieceButtons, pieceLabel, roomPlacements, typeLookup, useLaidOut } from "./furnishings-layer";
+import { RoomPicture } from "./room-picture";
+import { ART_H, ART_W } from "../../pixel/core";
+import { cssOf } from "../../pixel/palette";
+import { usePixelFit } from "../../pixel/stage";
 import { HouseHud, RoomNav } from "./house-hud";
 import { HousePanel } from "./house-panels";
 import { useRoomEditor } from "./use-room-editor";
 
-type Art = ComponentType<RoomArtProps>;
-
-/** Each room, and its lights, as its own chunk. */
-const ROOM_ART: Record<RoomId, { Scene: Art; Lights: Art }> = {
-  living: {
-    Scene: dynamic(() => import("../../art/house/living").then((m) => m.LivingRoom)),
-    Lights: dynamic(() => import("../../art/house/living").then((m) => m.LivingLights)),
-  },
-  kitchen: {
-    Scene: dynamic(() => import("../../art/house/kitchen").then((m) => m.Kitchen)),
-    Lights: dynamic(() => import("../../art/house/kitchen").then((m) => m.KitchenLights)),
-  },
-  bedroom: {
-    Scene: dynamic(() => import("../../art/house/bedroom").then((m) => m.Bedroom)),
-    Lights: dynamic(() => import("../../art/house/bedroom").then((m) => m.BedroomLights)),
-  },
-};
+/** The room pans where the garden does: unless the frame is wide (≥ 1024) or at least 16:9. */
+const pansAt = (w: number, h: number) => !(w >= 1024 || w / h >= 16 / 9);
 
 const selectHouse = (s: WorldState) => s.house;
 const NO_FRESH: ReadonlySet<HouseCategory> = new Set();
@@ -217,22 +204,31 @@ export function HouseExperience({
     return () => window.removeEventListener("beforeunload", warn);
   }, [editing, changes]);
 
+  // One art pixel: a whole number of device pixels, fitted to the scroller
+  // (which leaves room for the arranging sheet on phones).
+  const { px, h: frameH } = usePixelFit(scroller, ART_W, ART_H, { pans: pansAt });
+  const stageStyle = useMemo<CSSProperties>(
+    () =>
+      px
+        ? ({ width: ART_W * px, height: ART_H * px, marginBlock: Math.max(0, Math.floor((frameH - ART_H * px) / 2)), "--px": px } as CSSProperties)
+        : { visibility: "hidden" },
+    [px, frameH],
+  );
+
   // Phones: start the sideways view where the room's heart is.
   useEffect(() => {
     const el = scroller.current;
     const stage = el?.firstElementChild;
-    if (!el || !(stage instanceof HTMLElement) || stage.offsetWidth <= el.clientWidth) return;
+    if (!px || !el || !(stage instanceof HTMLElement) || stage.offsetWidth <= el.clientWidth) return;
     el.scrollLeft = (ROOMS[room].focusX / ROOM.width) * stage.offsetWidth - el.clientWidth / 2;
-  }, [room]);
+  }, [room, px]);
 
   const value = useMemo<HouseValue>(
     () => ({ store, catalog, w, locale, me, partner, room, selection, select, pending, error, run, nameOf, note, kettle, preview, canArrange: editor.canArrange, arrange, music }),
     [store, catalog, w, locale, me, partner, room, selection, select, pending, error, run, nameOf, note, kettle, preview, editor.canArrange, arrange, music],
   );
 
-  const { Scene, Lights } = ROOM_ART[room];
   const windowOpen = fixtures.windowOpen && look.steps.window >= 1;
-  const art: RoomArtProps = { look, burning, kettle: kettleOn, fresh, windowOpen };
 
   return (
     <HouseProvider value={value}>
@@ -245,17 +241,31 @@ export function HouseExperience({
         data-mood={fixtures.mood}
         data-lamp={look.lampOn ? "" : undefined}
         className={cn(worldStyles.frame, styles.room, className)}
+        // the mat round the picture when it is letterboxed: a dark frame of old wood
+        style={{ background: cssOf("bark1", phase) }}
       >
-        <div ref={scroller} className={worldStyles.scroller}>
-          <div ref={stageRef} className={worldStyles.stage}>
-            <Scene {...art} />
-            {grid ? <FurnishingArt room={room} grid={grid} laid={laid} lifeOf={lifeOf} ghost={editor.hover ? editor.selected : null} /> : null}
-            <div aria-hidden className={styles.tint} />
-            {look.steps.window >= 1 ? <WindowLight room={room} open={windowOpen} phase={phase} /> : null}
-            <div className={cn(worldStyles.fill, styles.lights)}>
-              <Lights {...art} />
-              <FurnishingGlows laid={laid} lifeOf={lifeOf} uid={room} />
-            </div>
+        <div ref={scroller} data-scroller className={worldStyles.scroller}>
+          <div ref={stageRef} className={cn(worldStyles.stage, worldStyles.pixelStage)} style={stageStyle}>
+            {px ? (
+              <RoomPicture
+                px={px}
+                room={room}
+                phase={phase}
+                rain={weather === "rain"}
+                look={look}
+                burning={burning}
+                kettle={kettleOn}
+                windowOpen={windowOpen}
+                mood={fixtures.mood}
+                grid={grid}
+                laid={laid}
+                lifeOf={lifeOf}
+                ghost={editor.hover ? editor.selected : null}
+                selected={selection?.kind === "piece" ? selection.id : null}
+                arranging={editing ? editor.selected : null}
+                paused={hidden}
+              />
+            ) : null}
             {open && !editing ? <Spots room={room} selection={selection} select={select} /> : null}
             {open && !editing ? (
               <PieceButtons
@@ -357,34 +367,6 @@ function useHouseMusic(hidden: boolean, room: RoomId): HouseMusicControl {
 }
 
 const noSubscribe = () => () => {};
-
-/** Light through the window onto the floor: by the time of day; wider when the window is open. */
-function WindowLight({ room, open, phase }: { room: RoomId; open: boolean; phase: string }) {
-  const box = ROOMS[room].spots.window[0];
-  if (!box) return null;
-  const spread = open ? 1.25 : 1;
-  // A patch of light on the floor just in front of the window, leaning with the sun.
-  const x0 = box.x0 + 30;
-  const x1 = box.x1 - 30;
-  const slant = phase === "evening" ? 150 : phase === "night" ? 40 : 90;
-  const top = 584;
-  const floor = 740;
-  const colour = phase === "evening" ? "#ffb86b" : phase === "night" ? "#b9c8f0" : "#fff3d6";
-  const id = `beam-${room}`;
-  const w = (x1 - x0) * spread * 1.15;
-  return (
-    <svg aria-hidden viewBox={`0 0 ${ROOM.width} ${ROOM.height}`} preserveAspectRatio="none" className={cn(worldStyles.fill, styles.beam)}>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={colour} stopOpacity={0.85} />
-          <stop offset="0.7" stopColor={colour} stopOpacity={0.3} />
-          <stop offset="1" stopColor={colour} stopOpacity={0} />
-        </linearGradient>
-      </defs>
-      <path d={`M${x0},${top}H${x1}L${x0 - slant + w},${floor}H${x0 - slant}Z`} fill={`url(#${id})`} />
-    </svg>
-  );
-}
 
 /** Small things hidden in the room, once their corner is restored: a glint to tap. */
 function Keepsakes({ room, phase }: { room: RoomId; phase: string }) {

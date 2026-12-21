@@ -8,7 +8,7 @@
  */
 import { Flame, Lamp, Lock } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { intlLocale } from "@/i18n/config";
 import { interpolate, plural } from "@/i18n/format";
@@ -18,11 +18,12 @@ import { useWorld } from "../../client/store";
 import { FINISH_SLOTS, type FinishId, type FinishSlot, type HouseArea, type HouseCategory, type RoomId } from "../../constants";
 import { areaCount, isBurning, metSets, stepsOf, surfaceProject, surfaceReady, type StepView } from "../../house/look";
 import type { WorldState } from "../../model";
-import { FLOOR_FINISHES, GLASS_FINISHES, ROOM_DEFAULTS, TEXTILE_FINISHES, WALL_FINISHES } from "../../art/house/looks";
+import { finishSample } from "../../pixel/scenes/house";
+import { PixPortrait } from "../../pixel/stage";
 import { relativeTime, requirementText, sentence } from "../garden/format";
 import { ScenePanel } from "../garden/panel";
 import { useHouse, type HouseSelection } from "./house-context";
-import { PieceIcon } from "./furnishings-layer";
+import { PiecePixel } from "./piece-pixel";
 import { DewAmount, StepRow } from "./step-row";
 import { BooksSection, FlowersSection, KeepsakePanel, MoodControl, MusicSection, NotesSection, PieceActions, PutOutFire, WindowControl } from "./life-panels";
 
@@ -292,7 +293,7 @@ function PiecePanel({ id, now }: { id: string; now: number }) {
       eyebrow={t ? w.furnishingCategories[t.category] : undefined}
       onClose={() => select(null)}
       error={error}
-      art={<PieceIcon type={f.type} t={t} materials={f.materials} flowers={t?.vessel ? f.flowers : undefined} className="size-16" />}
+      art={<PiecePixel type={f.type} t={t} materials={f.materials} flowers={t?.vessel ? f.flowers : undefined} className="size-16" />}
     >
       <p className="text-small text-ink-soft">{w.furnishings[f.type].description}</p>
       {t ? <PieceActions f={f} t={t} now={now} /> : null}
@@ -433,51 +434,13 @@ function FinishRow({
   );
 }
 
-/** A small sample of a finish: a patch of wall, a few boards, a fold of cloth, a pane. */
+/** A small sample of a finish, in the room's own pixels: a patch of wall, a few boards, a fold of cloth, a pane. */
 function FinishSwatch({ room, slot, id }: { room: RoomId; slot: FinishSlot; id: FinishId | null }) {
-  const d = ROOM_DEFAULTS[room];
-  let a = "#ddd";
-  let b = "#ccc";
-  let mark: ReactNode = null;
-  if (slot === "wall") {
-    const look = (id && WALL_FINISHES[id]) || d.wall;
-    a = look.base;
-    b = look.shade;
-    if (look.pattern) mark = <circle cx={18} cy={18} r={5} fill={look.ink} />;
-  } else if (slot === "floor") {
-    const look = (id && FLOOR_FINISHES[id]) || d.floor;
-    a = look.a;
-    b = look.kind === "chequer" ? look.b : look.line;
-    mark =
-      look.kind === "chequer" ? (
-        <path d="M0,0h18v18h-18ZM18,18h18v18h-18Z" fill={look.b} />
-      ) : (
-        <path d="M0,12H36M0,24H36" stroke={look.line} strokeWidth={1.5} />
-      );
-  } else if (slot === "textile") {
-    const look = (id && TEXTILE_FINISHES[id]) || d.textile;
-    a = look.main;
-    b = look.shade;
-    mark = look.pattern ? <path d="M0,12H36M0,24H36M12,0V36M24,0V36" stroke={look.accent} strokeWidth={3} opacity={0.6} /> : <path d="M6,30C14,20 22,18 30,6" stroke={look.accent} strokeWidth={4} fill="none" />;
-  } else {
-    const glass = (id && GLASS_FINISHES[id]) || "clear";
-    a = "#cfe0e8";
-    b = "#efe8da";
-    mark =
-      glass === "leaded" ? (
-        <path d="M0,0L36,36M36,0L0,36M18,0L36,18L18,36L0,18Z" stroke="#5b5b60" strokeWidth={1.2} fill="none" />
-      ) : glass === "butterfly" ? (
-        <path d="M18,18C12,6 4,8 6,16C8,22 14,22 18,18C22,22 28,22 30,16C32,8 24,6 18,18Z" fill="#6f9ccf" />
-      ) : (
-        <path d="M8,22l10,-10" stroke="#fff" strokeWidth={2.5} />
-      );
-  }
+  const pix = useMemo(() => finishSample(room, slot, id), [room, slot, id]);
   return (
-    <svg viewBox="0 0 36 36" className="size-9 shrink-0 overflow-hidden rounded-[8px] ring-1 ring-line" aria-hidden>
-      <rect width={36} height={36} fill={a} />
-      <path d="M36,0V36H0Z" fill={b} opacity={0.35} />
-      {mark}
-    </svg>
+    <span aria-hidden className="inline-block size-9 shrink-0 overflow-hidden rounded-[2px] ring-1 ring-line">
+      <PixPortrait pix={pix} />
+    </span>
   );
 }
 

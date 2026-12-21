@@ -3,14 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
-import { MeadowBackdrop, MeadowForeground, MeadowNightLights } from "@/features/world/art/backdrop";
 import { DecorPortrait } from "@/features/world/art/decor";
 import { DiscoveryArt } from "@/features/world/art/discoveries";
 import { COTTAGE_PAINTS } from "@/features/world/art/looks";
 import { PlacePreview } from "@/features/world/art/places";
 import { PlantPortrait } from "@/features/world/art/plants";
-import { MeadowSky, MoonAndStars } from "@/features/world/art/sky";
-import styles from "@/features/world/art/world.module.css";
 import { parseCatalog } from "@/features/world/catalog";
 import { GardenExperience } from "@/features/world/components/garden/garden-experience";
 import {
@@ -89,11 +86,6 @@ async function Library({ searchParams }: { searchParams: Search }) {
       me={{ id: SAMPLE_ME, name: "Robin", ink: 1 }}
       partner={{ id: "00000000-0000-4000-8000-000000000002", name: "Camille", ink: 2 }}
       spaceId="00000000-0000-4000-8000-000000000000"
-      sky={<MeadowSky />}
-      moonAndStars={<MoonAndStars />}
-      backdrop={<MeadowBackdrop className={styles.fill} />}
-      foreground={<MeadowForeground className={styles.fill} />}
-      nightLights={<MeadowNightLights className={styles.fill} />}
       className={query.only === "garden" ? "h-dvh" : "h-[min(56.25vw,52rem)] min-h-[32rem] rounded-sheet"}
     />
   );

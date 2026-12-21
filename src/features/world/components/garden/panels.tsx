@@ -26,9 +26,7 @@ import { useWorld } from "../../client/store";
 import { LIMITS, type DecorId, type PlotId, type SpeciesId } from "../../constants";
 import type { WorldEvent, WorldState } from "../../model";
 import { PLOTS, type PlaceId } from "../../scene/meadow";
-import { DecorPortrait } from "../../art/decor";
 import { DiscoveryArt } from "../../art/discoveries";
-import { PlantPortrait } from "../../art/plants";
 import { metSets, stepsOf } from "../../house/look";
 import { StepRow } from "../house/step-row";
 import { capitalized, groupEvents, historyLine, relativeTime, requirementText, stageName } from "./format";
@@ -36,6 +34,7 @@ import { useEditor } from "./editor";
 import { CottagePaints, DewPanel, LevelPanel, PastWeeks, PuzzlePanel } from "./progress-panels";
 import { useGarden } from "./garden-context";
 import { Fact, Progress, ScenePanel } from "./panel";
+import { DecorPixel, PlantPixel } from "./pixel-portraits";
 
 const selectState = (s: WorldState) => s;
 
@@ -76,7 +75,7 @@ function PlantPanel({ id }: { id: string }) {
     <ScenePanel
       title={species.name}
       eyebrow={`${info ? w.rarities[info.rarity] : ""}${info ? " · " : ""}${stageName(w, plant.stage)}`}
-      art={<PlantPortrait species={plant.species_id} stage={plant.stage} className="size-full" />}
+      art={<PlantPixel species={plant.species_id} stage={plant.stage} className="size-full" />}
       onClose={close}
       error={error}
     >
@@ -212,7 +211,7 @@ function SeedPanel({ plot, slot }: { plot: PlotId; slot: number }) {
                 )}
               >
                 <span className={cn("size-12 shrink-0", !unlocked && "opacity-40 grayscale")}>
-                  <PlantPortrait species={info.id} stage={2} className="size-full" />
+                  <PlantPixel species={info.id} stage={2} className="size-full" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className={cn("text-small font-medium", !unlocked && "text-ink-soft")}>{w.species[info.id].name}</span>
@@ -404,7 +403,7 @@ function DecorPanel({ id }: { id: string }) {
   if (!decoration) return null;
   const text = w.decorations[decoration.decor_id];
   return (
-    <ScenePanel title={text.name} art={<DecorPortrait id={decoration.decor_id} className="size-full" />} onClose={close}>
+    <ScenePanel title={text.name} art={<DecorPixel id={decoration.decor_id} className="size-full" />} onClose={close}>
       <p className="text-small text-ink-soft">{text.description}</p>
       {decoration.placed_by ? (
         <p className="text-caption text-ink-soft">{decoration.placed_by === me.id ? w.garden.decor.placedYou : interpolate(w.garden.decor.placedBy, { name: nameOf(decoration.placed_by) })}</p>
@@ -477,7 +476,7 @@ function ShopPanel({ bought }: { bought?: string }) {
                 className="flex w-full cursor-pointer items-center gap-3 rounded-control px-2 py-2 text-left transition-colors duration-200 hover:bg-ivory disabled:cursor-not-allowed disabled:hover:bg-transparent"
               >
                 <span className={cn("size-12 shrink-0", !unlocked && "opacity-40 grayscale")}>
-                  <DecorPortrait id={info.id} className="size-full" />
+                  <DecorPixel id={info.id} className="size-full" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className={cn("text-small font-medium", !unlocked && "text-ink-soft")}>{w.decorations[info.id].name}</span>

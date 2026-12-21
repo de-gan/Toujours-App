@@ -116,6 +116,22 @@ export function shadow(p: Pix, cx: number, cy: number, rx: number, ry: number, s
 }
 
 
+/**
+ * The outline rule (guide §8): a closed 1 px ring in `ink1` around what
+ * stands and can be placed or touched. Call it last, on the piece's own
+ * buffer (never on a scene), with a pixel of room on every side.
+ */
+export function outline(p: Pix, colour: ColorName = "ink1") {
+  const ring: number[] = [];
+  for (let y = 0; y < p.h; y += 1) {
+    for (let x = 0; x < p.w; x += 1) {
+      if (p.get(x, y)) continue;
+      if (p.get(x - 1, y) || p.get(x + 1, y) || p.get(x, y - 1) || p.get(x, y + 1)) ring.push(x, y);
+    }
+  }
+  for (let i = 0; i < ring.length; i += 2) p.set(ring[i], ring[i + 1], colour);
+}
+
 export const GRASS_SHADE: Record<string, ColorName> = {
   grass1: "grass0", grass2: "grass1", grass3: "grass1", grass4: "grass2", grass5: "grass3",
   stone2: "stone1", stone3: "stone2", stone4: "stone3", stone5: "stone4", stone1: "stone0",

@@ -4,9 +4,6 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
-import { GroveBackdrop, GroveForeground, GroveNightLights } from "@/features/world/art/heartwood/backdrop";
-import { MeadowSky } from "@/features/world/art/sky";
-import styles from "@/features/world/art/world.module.css";
 import { GroveExperience } from "@/features/world/components/grove/grove-experience";
 import { WorldI18nProvider } from "@/features/world/i18n/client";
 import { getWorldI18n } from "@/features/world/i18n/server";
@@ -54,10 +51,6 @@ async function GroveContent() {
         me={person(people.me, t.together.you)}
         partner={people.partner ? person(people.partner, w.garden.partner) : null}
         spaceId={member.spaceId}
-        sky={<MeadowSky />}
-        backdrop={<GroveBackdrop className={styles.fill} />}
-        foreground={<GroveForeground className={styles.fill} />}
-        nightLights={<GroveNightLights className={styles.fill} />}
         className={frame}
         // On a failed read, don't welcome again.
         welcome={!visited.error && visited.data.length === 0}

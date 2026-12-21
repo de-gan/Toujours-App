@@ -14,9 +14,9 @@ import { cn } from "@/lib/utils";
 import { arrangeDecorations } from "../../actions";
 import { useWorld } from "../../client/store";
 import type { WorldState } from "../../model";
-import { DecorPortrait } from "../../art/decor";
 import { useEditor } from "./editor";
 import { useGarden } from "./garden-context";
+import { DecorPixel } from "./pixel-portraits";
 
 const chip = "pointer-events-auto flex items-center gap-2 rounded-control bg-paper/90 text-ink shadow-[0_1px_2px_rgb(41_39_36/0.12),0_4px_14px_rgb(41_39_36/0.10)] backdrop-blur-sm";
 
@@ -267,7 +267,7 @@ function EditBar() {
                         chosen && "bg-paper shadow-[inset_0_0_0_2px_#526d58]",
                       )}
                     >
-                      <DecorPortrait id={d.decor_id} className="size-full" />
+                      <DecorPixel id={d.decor_id} className="size-full" />
                     </button>
                   </li>
                 );

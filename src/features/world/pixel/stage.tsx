@@ -18,17 +18,18 @@
  *   things are real buttons beside it (PixelTarget), placed in art pixels
  *   and never smaller than a 44 px touch target.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { LAYERS, fitScale, minTouchArt, shouldPan as panFor, type Layer } from "./core";
 import { NAMES, PHASES, cssOf, type Phase } from "./palette";
-import { Pix, type Mote, type Overlay } from "./pix";
+import { Pix, rng, type Mote, type Overlay } from "./pix";
 import type { Box, ComposedScene } from "./scene";
 import styles from "./pixel.module.css";
 
 export type StageScene = Pick<ComposedScene, "base" | "overlays" | "motes"> & Partial<Pick<ComposedScene, "stars" | "moon" | "boxes">>;
 
-type StageValue = { px: number; phase: Phase };
-const StageContext = createContext<StageValue>({ px: 1, phase: "day" });
+/** `paused`: the picture is still (a hidden tab, or its owner paused it); motes stop with it. */
+type StageValue = { px: number; phase: Phase; paused: boolean };
+const StageContext = createContext<StageValue>({ px: 1, phase: "day", paused: false });
 export const useStage = () => useContext(StageContext);
 
 function paint(canvas: HTMLCanvasElement | null, pix: Pix, phase: Phase) {
@@ -66,31 +67,10 @@ export function PixelStage({
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const [px, setPx] = useState(0);
-  const [pan, setPan] = useState(false);
   const [hidden, setHidden] = useState(false);
-
-  useLayoutEffect(() => {
-    const el = frame.current;
-    if (!el) return;
-    const measure = () => {
-      const dpr = window.devicePixelRatio || 1;
-      const r = el.getBoundingClientRect();
-      // Phones (portrait, narrow): fit the height and pan, as the Meadow does.
-      const pans = panFor(r.width, r.height, width, height);
-      setPan(pans);
-      setPx(native ? 1 / dpr : fitScale(r.width, r.height, width, height, dpr, pans));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-    mq.addEventListener("change", measure);
-    return () => {
-      ro.disconnect();
-      mq.removeEventListener("change", measure);
-    };
-  }, [width, height, native]);
+  const fit = usePixelFit(frame, width, height, { native });
+  const { pan } = fit;
+  const px = fit.px;
 
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -105,7 +85,7 @@ export function PixelStage({
     el.scrollLeft = focusX * px - el.clientWidth / 2;
   }, [pan, px, focusX]);
 
-  const value = useMemo(() => ({ px, phase }), [px, phase]);
+  const value = useMemo(() => ({ px, phase, paused: hidden }), [px, phase, hidden]);
 
   return (
     <div
@@ -197,7 +177,8 @@ function Sheet({ overlay, phase }: { overlay: Overlay; phase: Phase }) {
   const fh = frames[0].h;
   useEffect(() => {
     const sheet = new Pix(fw * frames.length, fh);
-    frames.forEach((f, i) => sheet.blit(f, i * fw, 0));
+    // paste, not blit: each frame keeps the light it was composed in (lamps, the fire, a room after dark)
+    frames.forEach((f, i) => sheet.paste(f, i * fw, 0));
     paint(ref.current, sheet, phase);
   }, [frames, fw, fh, phase]);
   return (
@@ -213,8 +194,9 @@ function Sheet({ overlay, phase }: { overlay: Overlay; phase: Phase }) {
 
 /** A firefly or a wisp: one bright pixel and a faint halo, moving a pixel at a time. */
 function MoteDot({ mote, phase }: { mote: Mote; phase: Phase }) {
-  const { px } = useStage();
+  const { px, paused } = useStage();
   const ref = useRef<HTMLSpanElement>(null);
+  const anim = useRef<Animation | null>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el || !px || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -227,17 +209,26 @@ function MoteDot({ mote, phase }: { mote: Mote; phase: Phase }) {
       const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1);
       for (let k = 0; k < n; k += 1) pts.push([Math.round(ax + ((bx - ax) * k) / n), Math.round(ay + ((by - ay) * k) / n)]);
     }
-    const anim = el.animate(
+    const a = el.animate(
       pts.map(([x, y]) => ({ transform: `translate(${x * px}px, ${y * px}px)`, easing: "steps(1, end)" })),
       { duration: mote.duration * 1000, delay: mote.delay * 1000, iterations: Infinity },
     );
-    const onVis = () => (document.hidden ? anim.pause() : anim.play());
-    document.addEventListener("visibilitychange", onVis);
+    anim.current = a;
     return () => {
-      document.removeEventListener("visibilitychange", onVis);
-      anim.cancel();
+      a.cancel();
+      anim.current = null;
     };
   }, [mote, px]);
+  // still with its picture (a hidden tab, or paused by its owner)
+  useEffect(() => {
+    const a = anim.current;
+    if (!a) return;
+    if (paused || document.hidden) a.pause();
+    else a.play();
+    const onVis = () => (paused || document.hidden ? a.pause() : a.play());
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [paused, mote, px]);
   const colour = useMemo(() => {
     const t = new Pix(1, 1);
     t.set(0, 0, mote.colour);
@@ -249,6 +240,162 @@ function MoteDot({ mote, phase }: { mote: Mote; phase: Phase }) {
       <span ref={ref} className={styles.moteDot} />
     </span>
   );
+}
+
+/**
+ * The size of one art pixel for a frame: a whole number of device pixels,
+ * re-measured on resize and on a change of screen density. `pans` decides
+ * whether the frame fits the height and pans (default: core.shouldPan).
+ */
+export function usePixelFit(
+  frame: RefObject<HTMLElement | null>,
+  width: number,
+  height: number,
+  opts: { native?: boolean; pans?: (frameW: number, frameH: number) => boolean } = {},
+): { px: number; pan: boolean; h: number } {
+  const [fit, setFit] = useState({ px: 0, pan: false, h: 0 });
+  const { native = false, pans } = opts;
+  const pansRef = useRef(pans);
+  useLayoutEffect(() => {
+    pansRef.current = pans;
+  });
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const measure = () => {
+      const dpr = window.devicePixelRatio || 1;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const pan = pansRef.current ? pansRef.current(r.width, r.height) : panFor(r.width, r.height, width, height);
+      const px = native ? 1 / dpr : fitScale(r.width, r.height, width, height, dpr, pan);
+      setFit((f) => (f.px === px && f.pan === pan && f.h === r.height ? f : { px, pan, h: r.height }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    mq.addEventListener("change", measure);
+    return () => {
+      ro.disconnect();
+      mq.removeEventListener("change", measure);
+    };
+  }, [frame, width, height, native]);
+  return fit;
+}
+
+/**
+ * A composed scene inside a box someone else sized (the live Meadow's
+ * stage): it fills its parent, which must be the scene's size times `px`.
+ * Decorative (aria-hidden): the caller's buttons carry the words.
+ */
+export function PixelPicture({ scene, phase, px, paused, children }: { scene: StageScene | null; phase: Phase; px: number; paused?: boolean; children?: ReactNode }) {
+  const value = useMemo(() => ({ px, phase, paused: !!paused }), [px, phase, paused]);
+  return (
+    <div className={styles.picture} aria-hidden data-paused={paused ? "" : undefined} style={{ "--px": px, "--pixel-select": cssOf("cream2") } as CSSProperties}>
+      <StageContext.Provider value={value}>
+        {scene && px ? <Scene scene={scene} phase={phase} /> : null}
+        {px ? children : null}
+      </StageContext.Provider>
+    </div>
+  );
+}
+
+/**
+ * Selection (guide §12): a 1 art-pixel ring round a drawable's silhouette, in
+ * the selection cream, the same in every phase. `ring` is silhouetteRing().
+ */
+export function PixelRing({ ring, x, y, tone = "select" }: { ring: { pix: Pix; x: number; y: number }; x: number; y: number; tone?: "select" | "target" }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const { pix } = ring;
+    c.width = pix.w;
+    c.height = pix.h;
+    const img = new ImageData(pix.w, pix.h);
+    for (let i = 0; i < pix.c.length; i += 1) {
+      if (!pix.c[i]) continue;
+      img.data.set([251, 246, 234, 242], i * 4);
+    }
+    c.getContext("2d")?.putImageData(img, 0, 0);
+  }, [ring]);
+  return (
+    <canvas
+      ref={ref}
+      className={`${styles.sprite} ${tone === "target" ? styles.ringTarget : styles.ringSelect}`}
+      style={{ "--x": x + ring.x, "--y": y + ring.y, "--w": ring.pix.w, "--h": ring.pix.h } as CSSProperties}
+    />
+  );
+}
+
+/**
+ * A portrait of one piece of art (panels, lists): drawn at the largest whole
+ * number of device pixels per art pixel that fits its parent, centred, in
+ * the day's colours. Decorative: the caller gives the words.
+ */
+export function PixPortrait({ pix, className }: { pix: Pix | null; className?: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [scale, setScale] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !pix) return;
+    const measure = () => {
+      const dpr = window.devicePixelRatio || 1;
+      const r = el.getBoundingClientRect();
+      const device = Math.max(1, Math.floor(Math.min((r.width * dpr) / pix.w, (r.height * dpr) / pix.h)));
+      setScale(device / dpr);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pix]);
+  useEffect(() => {
+    if (pix) paint(ref.current, pix, "day");
+  }, [pix, scale]);
+  return (
+    <span ref={box} aria-hidden className={`${styles.portrait} ${className ?? ""}`}>
+      {pix && scale ? <canvas ref={ref} style={{ width: pix.w * scale, height: pix.h * scale }} /> : null}
+    </span>
+  );
+}
+
+/** A still sprite in fixed colours (day), whatever the phase: marks and signs that must stay legible. */
+export function PixMark({ pix, x, y, className }: { pix: Pix; x: number; y: number; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => paint(ref.current, pix, "day"), [pix]);
+  return <canvas ref={ref} className={`${styles.sprite} ${className ?? ""}`} style={{ "--x": x, "--y": y, "--w": pix.w, "--h": pix.h } as CSSProperties} />;
+}
+
+const RAIN_W = 40;
+const RAIN_H = 60;
+
+/**
+ * Cosmetic rain: short streaks a pixel wide, falling in whole pixels, tiled
+ * over the scene (one small canvas, a CSS steps() loop; still under reduced
+ * motion, paused with the scene).
+ */
+export function PixelRain({ phase }: { phase: Phase }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const tile = new Pix(RAIN_W, RAIN_H);
+    const r = rng(7);
+    for (let i = 0; i < 11; i += 1) {
+      const x = Math.floor(r() * RAIN_W);
+      const y = Math.floor(r() * RAIN_H);
+      const len = 2 + Math.floor(r() * 2);
+      for (let k = 0; k < len; k += 1) tile.set(x, (y + k) % RAIN_H, k === 0 ? "white1" : "water4");
+    }
+    const c = document.createElement("canvas");
+    c.width = RAIN_W;
+    c.height = RAIN_H;
+    c.getContext("2d")?.putImageData(tile.render(phase), 0, 0);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the tile is drawn in the browser
+    setUrl(c.toDataURL());
+  }, [phase]);
+  if (!url) return null;
+  return <div className={styles.rain} style={{ backgroundImage: `url(${url})`, "--rw": RAIN_W, "--rh": RAIN_H } as CSSProperties} />;
 }
 
 /** A still sprite placed in art pixels (furniture, a creature), in the stage's current phase. */
