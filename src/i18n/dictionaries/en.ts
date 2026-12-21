@@ -38,6 +38,55 @@ const en = {
     notBuiltTitle: "Not open yet",
     notBuiltBody: "This part of Toujours is still being built.",
   },
+  /**
+   * THE WELCOME LETTER, shown once to each person on their first visit.
+   * Edit the words here (and their French in fr.ts). `{name}` is the
+   * person's first name. `intro` is a list: one string per paragraph.
+   * `pages` follow the navigation order; the page titles should match nav.
+   */
+  welcome: {
+    label: "A letter for you",
+    greeting: "Dear {name},",
+    greetingNoName: "Welcome,",
+    intro: [
+      "Welcome to Toujours, a private place for us and no one else.",
+      "The advent calendar you made has been incredibly special to me and it inspired me to create something just for you. It can be like our personal journal.",
+      "Everything here is shared between you and me, and nothing is ever counted, scored or rushed. Here is a short tour of the pages, so you know where things live.",
+    ],
+    pages: {
+      home: {
+        title: "Home",
+        body: "Today at a glance: our countdowns, daily affirmations, and how each of us is feeling. Arrange it your own way.",
+      },
+      together: {
+        title: "Together",
+        body: "Share how you feel with a mood check-in, see how far apart we are, answer a daily question, and keep a bucket list of things we hope to do one day.",
+      },
+      letters: {
+        title: "Letters",
+        body: "Write to each other, now or for later. A letter can be scheduled, or sealed until a day you choose. Small notes wait in a jar to be drawn one at a time. I left a few for you to discover.",
+      },
+      memories: {
+        title: "Canvas",
+        body: "A shared board of photos, videos, drawings and notes. Either of us can arrange it.",
+      },
+      world: {
+        title: "World",
+        body: "Our little world: a garden to tend, a cottage to restore, a sky of stars to arrange. It grows with care, and nothing in it is ever lost.",
+      },
+      surprises: {
+        title: "Surprises",
+        body: "Of course, it can't be Christmas without some presents. I left you some small gifts to represent a fraction of the love and appreciation I have for you.",
+      },
+    },
+    settings: "Your name, language and theme live in Settings, the round icon at the top right.",
+    closing: "Visit as often as you like. I hope it makes you smile and it brings us closer even when we’re apart.",
+    signoff: "Love,",
+    signature: "Coochie Man",
+    begin: "Begin",
+    /** The button on Home that opens the letter again. */
+    reread: "Read the welcome note again",
+  },
   errors: {
     title: "This page didn’t load",
     body: "Check your connection, then try again.",

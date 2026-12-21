@@ -34,6 +34,52 @@ const fr: Dictionary = {
     notBuiltTitle: "Pas encore ouvert",
     notBuiltBody: "Cette partie de Toujours est encore en construction.",
   },
+  /**
+   * LA LETTRE DE BIENVENUE, montrée une fois à chaque personne lors de sa
+   * première visite. Modifiez les mots ici (l’anglais est dans en.ts).
+   * `{name}` est le prénom. `intro` est une liste : un paragraphe par ligne.
+   */
+  welcome: {
+    label: "Une lettre pour toi",
+    greeting: "Bonjour {name},",
+    greetingNoName: "Bienvenue,",
+    intro: [
+      "Bienvenue dans Toujours, un endroit privé, rien que pour nous deux.",
+      "Le calendrier de l’Avent que tu as fait a été incroyablement précieux pour moi, et il m’a donné envie de créer quelque chose rien que pour toi. Tout ce qui s’y trouve est partagé entre toi et moi, et rien n’y est compté, noté ni précipité. Voici un petit tour des pages, pour savoir où chaque chose se trouve.",
+    ],
+    pages: {
+      home: {
+        title: "Accueil",
+        body: "Notre journée en un coup d’œil : nos comptes à rebours, les affirmations du jour et l’humeur de chacun de nous. Arrange-le à ta façon.",
+      },
+      together: {
+        title: "Ensemble",
+        body: "Dis comment tu te sens avec un bilan d’humeur, vois la distance qui nous sépare, réponds à une question du jour et garde une liste de ce que nous espérons vivre un jour.",
+      },
+      letters: {
+        title: "Lettres",
+        body: "Écrivons-nous, maintenant ou pour plus tard. Une lettre peut être programmée, ou scellée jusqu’à un jour de ton choix. De petits mots attendent dans un bocal, à tirer un à un.",
+      },
+      memories: {
+        title: "Toile",
+        body: "Un tableau partagé de photos, de vidéos, de dessins et de notes. Chacun de nous peut l’arranger.",
+      },
+      world: {
+        title: "Monde",
+        body: "Notre petit monde : un jardin à soigner, une maison à restaurer, un ciel d’étoiles à arranger. Il grandit avec les soins, et rien n’y est jamais perdu.",
+      },
+      surprises: {
+        title: "Surprises",
+        body: "Bien sûr, ce ne serait pas Noël sans quelques cadeaux. Je t’en ai laissé quelques petits, pour représenter une fraction de l’amour et de l’appréciation que j’ai pour toi.",
+      },
+    },
+    settings: "Ton nom, ta langue et ton thème se trouvent dans Réglages, la petite icône ronde en haut à droite.",
+    closing: "Reviens aussi souvent que tu le veux. J’espère que cela te fait sourire, et que cela nous rapproche même quand nous sommes séparés.",
+    signoff: "Je t’embrasse,",
+    signature: "Coochie Man",
+    begin: "Commencer",
+    reread: "Relire la lettre de bienvenue",
+  },
   errors: {
     title: "Cette page ne s’est pas chargée",
     body: "Vérifiez votre connexion, puis réessayez.",

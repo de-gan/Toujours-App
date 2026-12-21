@@ -263,6 +263,7 @@ async function Dashboard() {
     <HomeDashboard
       key={member.id}
       userId={member.id}
+      userName={member.displayName}
       partnerName={everyone.partner?.name ?? null}
       initial={saved.layout}
       updatedAt={saved.updatedAt}

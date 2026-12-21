@@ -22,6 +22,7 @@ import { MEDIA_BUCKET } from "@/features/media/constants";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { requireSupabaseEnv } from "@/lib/supabase/env";
 import type { Database } from "@/lib/supabase/database.types";
+import { saveDisplayPreferences } from "./server/display-preferences";
 import { rememberTheme } from "./server/theme";
 import {
   deleteAccountSchema,
@@ -89,12 +90,9 @@ export async function saveTheme(input: unknown): Promise<ActionResult> {
   if (!ctx) return fail("notSignedIn");
   const parsed = themeSchema.safeParse(input);
   if (!parsed.success) return fail("invalidInput");
-  const { data, error } = await ctx.supabase
-    .from("user_preferences")
-    .update({ display_preferences: { theme: parsed.data } })
-    .eq("user_id", ctx.member.id)
-    .select("user_id");
-  if (error || !data?.length) return fail("failed", error);
+  // Merged, not replaced: display_preferences also remembers the welcome letter.
+  const saved = await saveDisplayPreferences(ctx.supabase, ctx.member.id, { theme: parsed.data });
+  if (!saved.ok) return fail("failed", saved.error);
   await rememberTheme(parsed.data);
   return done;
 }

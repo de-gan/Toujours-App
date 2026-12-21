@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { getLocale } from "@/i18n/server";
 import { requireMember } from "../session";
+import { WelcomeGate } from "@/features/welcome/components/welcome-gate";
 import { SessionGuard } from "./session-guard";
 
 /**
@@ -16,6 +17,9 @@ export async function MemberGate({ children }: { children: ReactNode }) {
   return (
     <>
       <SessionGuard userId={member.id} />
+      <Suspense fallback={null}>
+        <WelcomeGate />
+      </Suspense>
       {children}
     </>
   );
