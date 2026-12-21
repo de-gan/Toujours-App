@@ -1,0 +1,647 @@
+/*
+ * The Moonlit Grove's own motion and light, on top of world.module.css
+ * (the frame, the stage, the tint, the lights, rain, pausing and reduced
+ * motion all come from there: `.frame[data-paused] *` pauses everything
+ * here too, and `prefers-reduced-motion` stops it).
+ *
+ * Budget: the canopy (one group), three falling leaves, two creatures, the
+ * stream's two glints, the lanterns, and at night up to a dozen fireflies.
+ * Transform and opacity only. Things inside the SVG turn about a point in
+ * scene units (transform-box: view-box, origin set inline) or about their
+ * own box (fill-box).
+ */
+
+/* ------------------------------------------------------------ the frame */
+
+.grove {
+  background: #6f8a5f;
+}
+
+/* The wood's floor runs on below and beside the drawing on wide screens. */
+.floorBeyond {
+  position: absolute;
+  top: 46%;
+  bottom: -100vh;
+  left: -100vw;
+  right: -100vw;
+  background: linear-gradient(180deg, #7b9566 0, #6f8a5c 30%, #5f7b4f 70%);
+  pointer-events: none;
+}
+
+/* Under the trees the sky is softer than the Meadow's. */
+.canopySky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(70 96 74 / 0.18), rgb(70 96 74 / 0) 40%);
+}
+
+/* ------------------------------------------------------- light shafts */
+
+.shafts {
+  opacity: 0.9;
+  transition: opacity var(--phase-fade) ease;
+}
+:global([data-phase="evening"]) .shafts {
+  opacity: 0.45;
+}
+:global([data-phase="night"]) .shafts,
+:global([data-weather="rain"]) .shafts {
+  opacity: 0;
+}
+.shaft {
+  animation: shaft 14s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+@keyframes shaft {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------ the tree */
+
+/* The crown sways from where the trunk divides, very little. */
+.canopy {
+  transform-box: view-box;
+  animation: canopy 11s ease-in-out infinite;
+}
+@keyframes canopy {
+  0%,
+  100% {
+    transform: rotate(-0.45deg);
+  }
+  50% {
+    transform: rotate(0.5deg);
+  }
+}
+
+/* The fifth stage's hanging fronds stir a little later than the crown. */
+.fronds {
+  transform-box: view-box;
+  transform-origin: 460px 330px;
+  animation: canopy 9s ease-in-out -3s infinite;
+}
+
+/* A new stage: the tree eases up from its roots, and a light passes over it. */
+.grow {
+  transform-box: view-box;
+  animation: grow 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+@keyframes grow {
+  0% {
+    transform: scale(0.93, 0.9);
+    opacity: 0.35;
+    filter: brightness(1.35);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+/* A milestone's change arriving: it rises into place and glows a moment. */
+.arrive {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: arrive 1.8s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+@keyframes arrive {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+    filter: brightness(1.6);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+/* A light left today: a warm mote that settles on the bark. */
+.mote {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: mote 4.6s ease-in-out infinite;
+}
+@keyframes mote {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateY(-4px) scale(1.12);
+    opacity: 1;
+  }
+}
+
+/* Lanterns and ribbons move in the air, a few degrees. */
+.lanternSwing,
+.ribbon {
+  transform-box: view-box;
+  animation: swing 6.5s ease-in-out infinite;
+}
+@keyframes swing {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+/* The birds in the nest look about now and then. */
+.peek {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: peek 7s ease-in-out infinite;
+}
+@keyframes peek {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  70% {
+    transform: translateY(-2px) rotate(-8deg);
+  }
+  82% {
+    transform: translateY(-1px) rotate(6deg);
+  }
+}
+
+/* A glint in a hollow, or on a stone. */
+.glint {
+  animation: glint 5.5s ease-in-out infinite;
+}
+@keyframes glint {
+  0%,
+  70%,
+  100% {
+    opacity: 0.2;
+  }
+  82% {
+    opacity: 1;
+  }
+}
+
+.breathe {
+  animation: breathe 6s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.twinkle {
+  animation: breathe 4.2s ease-in-out infinite;
+}
+
+/* ----------------------------------------------------- falling leaves */
+
+/* Three leaves, now and then: most of each cycle they are on the ground. */
+.leaf {
+  transform-box: fill-box;
+  animation: leafFall var(--fall, 19s) linear var(--delay, 0s) infinite;
+  opacity: 0;
+}
+@keyframes leafFall {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  12% {
+    transform: translate(18px, 60px) rotate(70deg);
+  }
+  20% {
+    transform: translate(-8px, 120px) rotate(160deg);
+  }
+  28% {
+    transform: translate(14px, 180px) rotate(230deg);
+  }
+  34% {
+    transform: translate(2px, var(--drop, 240px)) rotate(300deg);
+    opacity: 1;
+  }
+  40%,
+  100% {
+    transform: translate(2px, var(--drop, 240px)) rotate(300deg);
+    opacity: 0;
+  }
+}
+:global([data-weather="rain"]) .leaf {
+  display: none;
+}
+
+/* ----------------------------------------------------------- creatures */
+
+/* The rabbit nibbles, twitches an ear, and once in a while hops a little. */
+.rabbit {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hop 16s ease-in-out infinite;
+}
+@keyframes hop {
+  0%,
+  70%,
+  100% {
+    transform: translate(0, 0);
+  }
+  74% {
+    transform: translate(-10px, -10px);
+  }
+  78% {
+    transform: translate(-20px, 0);
+  }
+  88% {
+    transform: translate(-20px, 0);
+  }
+  92% {
+    transform: translate(-10px, -8px);
+  }
+  96% {
+    transform: translate(0, 0);
+  }
+}
+.ear {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ear 5s ease-in-out infinite;
+}
+@keyframes ear {
+  0%,
+  86%,
+  100% {
+    transform: rotate(0);
+  }
+  90% {
+    transform: rotate(-14deg);
+  }
+  94% {
+    transform: rotate(4deg);
+  }
+}
+
+/* The squirrel's tail flicks. */
+.tail {
+  transform-box: fill-box;
+  transform-origin: 20% 90%;
+  animation: tail 4s ease-in-out infinite;
+}
+@keyframes tail {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  78% {
+    transform: rotate(10deg);
+  }
+  86% {
+    transform: rotate(-4deg);
+  }
+}
+
+/* The white stag lowers its head to drink, and looks up. */
+.stagHead {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  animation: drink 12s ease-in-out infinite;
+}
+@keyframes drink {
+  0%,
+  30%,
+  100% {
+    transform: rotate(0);
+  }
+  40%,
+  70% {
+    transform: rotate(-34deg);
+  }
+}
+/* By day it is rarely seen; at dusk it comes; at night it is gone. */
+.stag {
+  transition: opacity var(--phase-fade) ease;
+  opacity: 0.85;
+}
+:global([data-phase="evening"]) .stag {
+  opacity: 1;
+}
+:global([data-phase="night"]) .stag {
+  opacity: 0;
+}
+
+/* Daytime only (butterflies, light on the water). */
+.dayOnly {
+  transition: opacity var(--phase-fade) ease;
+}
+:global([data-phase="night"]) .dayOnly {
+  opacity: 0;
+}
+
+/*
+ * What can't be seen doesn't move: butterflies at night, the shafts at
+ * night and in the rain, fireflies before dark.
+ */
+:global([data-phase="night"]) .dayOnly *,
+:global([data-phase="night"]) .shafts *,
+:global([data-weather="rain"]) .shafts *,
+.grove:not([data-phase="night"]) .nightMotion * {
+  animation-play-state: paused;
+}
+
+/* -------------------------------------------------------------- water */
+
+/* Two highlights travel down the stream. */
+.flow {
+  stroke-dasharray: 18 70;
+  animation: flow 6s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -176;
+  }
+}
+
+/* A ring spreading on the pond. */
+.pondRipple {
+  transform-box: view-box;
+  animation: pondRipple 7s ease-out infinite;
+}
+@keyframes pondRipple {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* A rising mote over the heart of the wood, at night. */
+.rise {
+  transform-box: fill-box;
+  animation: riseUp 9s ease-in-out var(--delay, 0s) infinite;
+  opacity: 0;
+}
+@keyframes riseUp {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-90px);
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------- tap: the tree */
+
+/* The tree's tap area shows a soft ring at its foot when hovered or focused. */
+.treeRing {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 130%;
+  aspect-ratio: 4 / 1;
+  translate: -50% 30%;
+  border-radius: 50%;
+  border: 2px solid rgb(251 246 232 / 0.85);
+  background: rgb(251 246 232 / 0.14);
+  opacity: 0;
+  transition: opacity 200ms ease;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .treeTap:hover .treeRing {
+    opacity: 1;
+  }
+}
+.treeTap:focus-visible .treeRing,
+.treeTap[aria-expanded="true"] .treeRing {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------ reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .leaf,
+  .rise {
+    display: none;
+  }
+  .grow,
+  .arrive {
+    filter: none;
+  }
+}
+
+/* ------------------------------------------- moments, visitors, secrets */
+
+/* A moment changes once, when you do it: the bud gives way to the flower,
+   the drops to a sparkle, the curled leaf to an open one. A transition, so
+   nothing runs while it waits. */
+.momentBud,
+.momentDrops {
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.momentBud[data-done],
+.momentDrops[data-done] {
+  opacity: 0;
+  transform: scale(0.6);
+}
+.momentDrops[data-done] {
+  transform: translateY(-6px) scale(0.6);
+}
+.momentOpen {
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 520ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+}
+.momentOpen[data-done] {
+  opacity: 1;
+  transform: none;
+}
+
+/* A drop of glowing dew catches the light now and then. */
+.dewDrop {
+  animation: dewGlow 3.6s ease-in-out infinite;
+}
+@keyframes dewGlow {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 3px #dff4f7);
+  }
+}
+
+/* While it is on its way to the server: a soft pulse (immediate feedback). */
+.momentPending {
+  animation: momentPulse 900ms ease-in-out infinite;
+}
+@keyframes momentPulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+/* Visitors move a little: wings, a hop, a breath, a blink. */
+.flap {
+  animation: flap 0.9s ease-in-out infinite alternate;
+  transform-box: view-box;
+}
+.flap[data-wing="right"] {
+  animation-name: flapRight;
+}
+@keyframes flap {
+  to {
+    transform: scaleX(0.45);
+  }
+}
+@keyframes flapRight {
+  to {
+    transform: scaleX(0.45);
+  }
+}
+.creatureFloat {
+  animation: creatureFloat 4.8s ease-in-out infinite;
+}
+@keyframes creatureFloat {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(3px, -5px);
+  }
+}
+.creatureHop {
+  animation: creatureHop 5.4s ease-in-out infinite;
+}
+@keyframes creatureHop {
+  0%,
+  86%,
+  100% {
+    transform: translateY(0);
+  }
+  92% {
+    transform: translateY(-4px);
+  }
+}
+.creatureBreathe {
+  animation: creatureBreathe 3.2s ease-in-out infinite;
+}
+@keyframes creatureBreathe {
+  50% {
+    transform: scale(1.04, 0.97);
+  }
+}
+.blink {
+  animation: blink 6s ease-in-out infinite;
+  transform-box: view-box;
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* A secret waiting: a slow glimmer, never what it is. */
+.glimmer {
+  animation: glimmer 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+@keyframes glimmer {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+/* The moment's tap area: the drawing, and a soft ring when it can be tapped. */
+.moment {
+  filter: drop-shadow(0 2px 3px rgb(30 40 25 / 0.3));
+}
+.momentRing {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  width: 70%;
+  aspect-ratio: 3 / 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  border: 1.5px dashed rgb(251 246 232 / 0.8);
+  opacity: 0.55;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .moment:hover .momentRing {
+    opacity: 1;
+    border-style: solid;
+  }
+}
+.moment:focus-visible .momentRing {
+  opacity: 1;
+  border-style: solid;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .momentBud,
+  .momentDrops,
+  .momentOpen {
+    transition: none;
+  }
+}
+
+/* A still picture (Home's Heartwood): the Grove's drawings, nothing moving. */
+.still,
+.still * {
+  animation: none !important;
+  transition: none !important;
+}

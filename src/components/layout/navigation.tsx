@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Primary navigation. Five sections; Settings deliberately sits outside the
+ * Primary navigation. Six sections (the sixth, Our world: decision W-1); Settings deliberately sits outside the
  * primary set (CLAUDE.md §3).
  *
  * Desktop (lg+) — a publication masthead: wordmark left, the five sections
@@ -18,7 +18,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleUserRound, Gift, House, Images, Infinity as InfinityIcon, Mail } from "lucide-react";
+import { CircleUserRound, Gift, House, Images, Infinity as InfinityIcon, Mail, Sprout } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -30,7 +30,7 @@ import { formatDate } from "@/i18n/format";
 import { springSoft } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-type SectionKey = "home" | "memories" | "letters" | "together" | "surprises";
+type SectionKey = "home" | "memories" | "letters" | "together" | "surprises" | "world";
 
 const sections: ReadonlyArray<{ key: SectionKey; path: string; icon: LucideIcon }> = [
   { key: "home", path: "", icon: House },
@@ -38,6 +38,7 @@ const sections: ReadonlyArray<{ key: SectionKey; path: string; icon: LucideIcon 
   { key: "letters", path: "/letters", icon: Mail },
   { key: "memories", path: "/canvas", icon: Images },
   { key: "surprises", path: "/surprises", icon: Gift },
+  { key: "world", path: "/world", icon: Sprout },
 ];
 
 function href(locale: Locale, path: string) {
@@ -94,7 +95,7 @@ function MastheadView({ pathname }: { pathname: Pathname }) {
         </Link>
 
         <nav aria-label={t.nav.label}>
-          <ul className="flex items-center gap-10">
+          <ul className="flex items-center gap-8 xl:gap-10">
             {sections.map(({ key, path }) => {
               const current = isCurrent(path);
               return (
@@ -164,7 +165,7 @@ function TabBarView({ pathname }: { pathname: Pathname }) {
       aria-label={t.nav.label}
       className="fixed inset-x-0 bottom-0 z-40 bg-paper/94 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--color-line)] backdrop-blur-md lg:hidden"
     >
-      <ul className="mx-auto grid h-nav max-w-lg grid-cols-5">
+      <ul className="mx-auto grid h-nav max-w-lg grid-cols-6">
         {sections.map(({ key, path, icon: Icon }) => {
           const current = isCurrent(path);
           return (

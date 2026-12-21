@@ -1,0 +1,116 @@
+{
+  "$comment": "Every hand-finished sprite, filed by category (src/features/world/pixel/core.ts CATEGORIES) as art/world/<category>/<id>.openpixel + .png. Read by scripts/world-art/import-sprites.mts; see docs/PIXEL_ART_STYLE_GUIDE.md §10. Frames and their durations come from the .openpixel source; the PNG is the checked export. `scenery`: ids for pieces no catalog has.",
+  "scenery": [
+    "oak",
+    "orchard-tree",
+    "hedge",
+    "cottage",
+    "hearth-fire",
+    "heartwood-stage-5"
+  ],
+  "assets": [
+    {
+      "id": "armchair-wingback",
+      "category": "furniture",
+      "catalog": "FURNISHING_IDS",
+      "scale": "interior",
+      "kind": "still",
+      "swaps": [
+        "fabric",
+        "wood"
+      ]
+    },
+    {
+      "id": "lamp-floor",
+      "category": "furniture",
+      "catalog": "FURNISHING_IDS",
+      "scale": "interior",
+      "kind": "states",
+      "states": [
+        "off",
+        "on"
+      ],
+      "swaps": [
+        "fabric"
+      ]
+    },
+    {
+      "id": "lantern-brass",
+      "category": "decorations",
+      "catalog": "DECOR_IDS",
+      "scale": "exterior",
+      "kind": "loop",
+      "phases": [
+        "evening",
+        "night"
+      ]
+    },
+    {
+      "id": "songbird",
+      "category": "creatures",
+      "catalog": "GROVE_CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "states",
+      "states": [
+        "idle",
+        "peck"
+      ]
+    },
+    {
+      "id": "rabbit",
+      "category": "creatures",
+      "catalog": "GROVE_CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "squirrel",
+      "category": "creatures",
+      "catalog": "GROVE_CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "stag",
+      "category": "creatures",
+      "catalog": "GROVE_CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "wren",
+      "category": "creatures",
+      "catalog": "GROVE_CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "frog",
+      "category": "creatures",
+      "catalog": "GROVE_CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "owl",
+      "category": "creatures",
+      "catalog": "GROVE_CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "moth",
+      "category": "creatures",
+      "catalog": "GROVE_CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "butterfly",
+      "category": "creatures",
+      "catalog": "GROVE_CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    }
+  ]
+}

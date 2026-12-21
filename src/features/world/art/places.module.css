@@ -1,0 +1,65 @@
+/*
+ * The map's previews: almost still. The Grove's fireflies and mushrooms
+ * breathe slowly; the Sanctuary's stars twinkle. A few elements at a time,
+ * paused while the page is hidden ([data-paused]) and still under
+ * prefers-reduced-motion.
+ */
+.glow {
+  animation: glow 5.5s ease-in-out infinite alternate;
+}
+
+.firefly {
+  animation: firefly 3.8s ease-in-out infinite alternate;
+}
+
+.twinkle {
+  animation: twinkle 4.6s ease-in-out infinite alternate;
+}
+
+[data-paused] .glow,
+[data-paused] .firefly,
+[data-paused] .twinkle {
+  animation-play-state: paused;
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes firefly {
+  from {
+    opacity: 0.15;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate(2px, -3px);
+  }
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .firefly,
+  .twinkle {
+    animation: none;
+  }
+}
+
+/* A place not open yet: the same drawing, quieter. */
+.locked {
+  filter: saturate(0.35) brightness(0.92);
+}
