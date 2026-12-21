@@ -2,7 +2,7 @@
 
 /**
  * The shared collection: every flower, decoration, find and sky visitor the
- * world has, and every achievement, each found or not yet. Found things show
+ * world has, the Grove's visitors and secrets, and every achievement, each found or not yet. Found things show
  * who found them first and when; things not yet found show how they come
  * (a shop, a level, an achievement), and finds keep their surprise: until
  * one of you finds it, a find is a silhouette with a hint, never its name.
@@ -21,6 +21,7 @@ import { formatDate, interpolate, plural } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { DecorPortrait } from "../../art/decor";
 import { DiscoveryArt } from "../../art/discoveries";
+import { CreatureArt, SecretArt } from "../../art/heartwood/moments";
 import { PlantPortrait } from "../../art/plants";
 import { KeepsakeArt } from "../../art/house/keepsakes";
 import { bouquetSample } from "../../house/life";
@@ -29,7 +30,7 @@ import { isFurnishingId } from "../../constants";
 import type { AchievementInfo, Requirement, Reward, WorldCatalog } from "../../catalog";
 import { WorldStore, useWorld } from "../../client/store";
 import { useWorldLive } from "../../client/use-world-live";
-import { ACHIEVEMENT_CATEGORIES, type Rarity } from "../../constants";
+import { ACHIEVEMENT_CATEGORIES, GROVE_CREATURE_IDS, GROVE_SECRET_IDS, type Rarity } from "../../constants";
 import { useWorldI18n } from "../../i18n/client";
 import type { WorldDictionary } from "../../i18n/en";
 import type { WorldState } from "../../model";
@@ -40,7 +41,7 @@ import { Fact, Progress } from "../garden/panel";
 import { useClock } from "../shared/world-hooks";
 import { WorldNav } from "../shared/world-nav";
 
-const TABS = ["flowers", "decorations", "finds", "home", "sky", "achievements"] as const;
+const TABS = ["flowers", "decorations", "finds", "home", "grove", "sky", "achievements"] as const;
 type Tab = (typeof TABS)[number];
 const FILTERS = ["all", "found", "missing"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -450,6 +451,38 @@ function buildEntries(w: WorldDictionary, state: WorldState, catalog: WorldCatal
       description: found ? text.description : undefined,
       how: `${w.collection.keepsakeHow} · ${text.hint}`,
       facts: [{ label: w.collection.where, value: keepsake.room ? w.rooms[keepsake.room].name : w.house.books.volumes.herbarium.name }],
+    });
+  }
+
+  // The Grove: visitors once met, secrets once found. Until then a silhouette and a hint.
+  for (const id of GROVE_CREATURE_IDS) {
+    const found = first("creature", id);
+    const text = w.groveCreatures[id];
+    list.push({
+      key: `creature:${id}`,
+      tab: "grove",
+      found: !!found,
+      name: found ? text.name : w.collection.notYet,
+      art: <CreatureArt id={id} portrait className={cn("size-14", !found && "brightness-0 opacity-40")} />,
+      first: found,
+      description: found ? text.description : undefined,
+      how: w.collection.visitorHow,
+      facts: [{ label: w.collection.where, value: w.locations.grove.name }],
+    });
+  }
+  for (const id of GROVE_SECRET_IDS) {
+    const found = first("secret", id);
+    const text = w.groveSecrets[id];
+    list.push({
+      key: `secret:${id}`,
+      tab: "grove",
+      found: !!found,
+      name: found ? text.name : w.collection.notYet,
+      art: <SecretArt id={id} className={cn("size-14", !found && "brightness-0 opacity-40")} />,
+      first: found,
+      description: found ? text.description : undefined,
+      how: `${w.collection.secretHow} · ${text.hint}`,
+      facts: [{ label: w.collection.where, value: w.locations.grove.name }],
     });
   }
 

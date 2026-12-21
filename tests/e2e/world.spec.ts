@@ -225,6 +225,11 @@ test("the map and the collection, on a phone and in French", async ({ browser },
   await page.getByRole("tab", { name: /Ciel/ }).click();
   await page.getByRole("tabpanel").getByRole("button").nth(3).click();
   await expect(page.getByRole("dialog")).toContainText("Rareté");
+  await page.keyboard.press("Escape");
+  // The Grove: ten visitors and four secrets, each a silhouette with a hint until it is found.
+  await page.getByRole("tab", { name: /Bosquet/ }).click();
+  await expect(page.getByRole("tabpanel").getByRole("listitem")).toHaveCount(14);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.context().close();
 });
 
@@ -245,4 +250,45 @@ test("Home's world widget leads into the world", async ({ browser }, testInfo) =
   await expect(page).toHaveURL(/\/en\/world$/);
   await expect(page.locator('[data-hud="dew"]')).toBeVisible({ timeout: 30_000 });
   await page.context().close();
+});
+
+test("the Heartwood widget: added from the library, never by default, then removed", async ({ browser }, testInfo) => {
+  test.skip(!worldCredentials, "needs the world test couple in .env.local");
+  test.skip(testInfo.project.name !== "desktop", "one run at a time on the world test couple's Home");
+  test.setTimeout(120_000);
+  // Camille's Home (the world test couple's partner): Robin's is the world widget's test.
+  const page = await open(browser, worldCredentials!.b, "en");
+  const card = page.locator("section[aria-labelledby=home-heartwood]");
+  const bar = page.getByRole("region", { name: "Editing your Home" });
+  let added = false;
+  try {
+    await page.goto("/en");
+    await expect(page.getByRole("button", { name: "Edit Home" })).toBeVisible({ timeout: 30_000 });
+    test.skip((await card.count()) > 0, "the Heartwood widget is already on this Home");
+    await page.getByRole("button", { name: "Edit Home" }).click();
+    await bar.getByRole("button", { name: "Add widget" }).click();
+    const library = page.getByRole("dialog", { name: "Add a widget" });
+    await expect(library).toContainText("The tree in the Moonlit Grove");
+    await library.getByRole("button", { name: "Add The Heartwood" }).click();
+    added = true;
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await bar.getByRole("button", { name: "Done" }).click();
+    await expect(bar).toBeHidden();
+
+    // Their world has no Heartwood yet: the card says so and leads to the map; once it has one, to the Grove.
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await expect(card.getByRole("link", { name: "See what opens it" }).or(card.getByRole("link", { name: "Visit the Heartwood" }))).toBeVisible();
+    await page.reload();
+    await expect(card).toBeVisible({ timeout: 30_000 });
+  } finally {
+    if (added) {
+      await page.goto("/en");
+      await page.getByRole("button", { name: "Edit Home" }).click();
+      await page.getByRole("button", { name: "Options for The Heartwood" }).click();
+      await page.getByRole("dialog", { name: "The Heartwood" }).getByRole("button", { name: "Remove from Home" }).click();
+      await bar.getByRole("button", { name: "Done" }).click();
+      await expect(card).toHaveCount(0);
+    }
+    await page.context().close();
+  }
 });

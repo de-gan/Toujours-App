@@ -118,6 +118,18 @@ export const ACHIEVEMENT_IDS = [
   "night-explorer",
   "puzzle-lovers",
   "weekly-explorer",
+  "a-little-beginning",
+  "taking-root",
+  "coming-to-life",
+  "flourishing",
+  "a-world-of-its-own",
+  "kindled",
+  "evergreen",
+  "little-wonders",
+  "tending",
+  "old-friends",
+  "naturalist",
+  "secrets-of-the-wood",
 ] as const;
 export type AchievementId = (typeof ACHIEVEMENT_IDS)[number];
 
@@ -129,10 +141,14 @@ export const CHALLENGE_IDS = [
   "daily-rhythm",
   "little-finds",
   "puzzle-week",
+  "heartwood-lights",
+  "grove-finds",
+  "grove-moments",
+  "grove-visitors",
 ] as const;
 export type ChallengeId = (typeof CHALLENGE_IDS)[number];
 
-/** The day's discoveries (migration 20261224120000_world_discoveries.sql). */
+/** The day's discoveries (migration 20261224120000_world_discoveries.sql; the Grove's daytime ones, 20261231130000). */
 export const DISCOVERY_IDS = [
   "four-leaf-clover",
   "robin-feather",
@@ -147,13 +163,15 @@ export const DISCOVERY_IDS = [
   "glow-mushroom",
   "firefly-jar",
   "moonstone",
+  "heart-leaf",
+  "dragonfly",
   "star-chart",
   "meteorite",
 ] as const;
 export type DiscoveryId = (typeof DISCOVERY_IDS)[number];
 
 /** Achievements by theme (migration 20261226120000_world_progress.sql). */
-export const ACHIEVEMENT_CATEGORIES = ["garden", "care", "discovery", "sky", "together", "world", "home"] as const;
+export const ACHIEVEMENT_CATEGORIES = ["garden", "care", "discovery", "sky", "together", "world", "home", "heartwood"] as const;
 export type AchievementCategory = (typeof ACHIEVEMENT_CATEGORIES)[number];
 
 /** The daily puzzles. */
@@ -336,7 +354,7 @@ export const WEATHER = ["clear", "rain"] as const;
 export type Weather = (typeof WEATHER)[number];
 
 /** Why dewdrops came or went (world_ledger.reason). */
-export const LEDGER_REASONS = ["starter", "daily", "bloom", "achievement", "challenge", "purchase", "seed", "level", "renovation", "house"] as const;
+export const LEDGER_REASONS = ["starter", "daily", "bloom", "achievement", "challenge", "purchase", "seed", "level", "renovation", "house", "heartwood"] as const;
 export type LedgerReason = (typeof LEDGER_REASONS)[number];
 
 /** What may cross the sky on a given day (migration 20261225120000_world_sky.sql). */
@@ -350,15 +368,17 @@ export type SpotId = (typeof SPOT_IDS)[number];
 export const RARITIES = ["common", "uncommon", "rare", "legendary"] as const;
 export type Rarity = (typeof RARITIES)[number];
 
-export const DAILY_ACTIVITIES = ["water", "care", "discovery", "challenge"] as const;
+/** The day's activities; `grove` is the Grove's own find, once the Heartwood is open. */
+export const DAILY_ACTIVITIES = ["water", "care", "discovery", "challenge", "grove"] as const;
 export type DailyActivity = (typeof DAILY_ACTIVITIES)[number];
 
 export const PHASES = ["day", "evening", "night"] as const;
 export type Phase = (typeof PHASES)[number];
 
-export const STAR_STYLES = ["ordinary", "binary", "nova", "comet", "crowned", "moon", "bloom", "aurora"] as const;
+export const STAR_STYLES = ["ordinary", "binary", "nova", "comet", "crowned", "moon", "bloom", "aurora", "heartwood"] as const;
 export type StarStyle = (typeof STAR_STYLES)[number];
 /** The looks a special star may take (never "ordinary"). */
+/** The looks a special star can be given. The heartwood look is only its own star's (stage 5). */
 export const SPECIAL_STYLES = ["binary", "nova", "comet", "crowned", "moon", "bloom", "aurora"] as const;
 export type SpecialStyle = (typeof SPECIAL_STYLES)[number];
 
@@ -410,12 +430,151 @@ export const EVENT_KINDS = [
   "tea_made",
   "table_set",
   "keepsake_found",
+  "heartwood_opened",
+  "heartwood_lit",
+  "heartwood_milestone",
+  "heartwood_stage",
+  "grove_moment",
+  "grove_secret",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 /** Growth stages: 0 seedling … 3 special (some species stop at mature). */
 export const STAGES = ["seedling", "growing", "mature", "special"] as const;
 export type Stage = (typeof STAGES)[number];
+
+/**
+ * The Heartwood (migration 20261231120000_world_heartwood.sql): its five
+ * stages, the smaller permanent changes within them (the scene draws each
+ * under its id), and what feeds its growth (for the history of who helped).
+ */
+export const HEARTWOOD_STAGES = [1, 2, 3, 4, 5] as const;
+export type HeartwoodStage = (typeof HEARTWOOD_STAGES)[number];
+
+export const HEARTWOOD_MILESTONE_IDS = [
+  "first-leaves",
+  "glowing-stone",
+  "grass-tufts",
+  "wild-violets",
+  "second-branch",
+  "sturdy-trunk",
+  "root-flowers",
+  "first-visitors",
+  "moss-carpet",
+  "reaching-branches",
+  "little-pond",
+  "mushroom-ring",
+  "nesting-birds",
+  "night-glow",
+  "reed-bank",
+  "full-canopy",
+  "fireflies",
+  "rare-blooms",
+  "stone-bench",
+  "hanging-lanterns",
+  "golden-crown",
+  "branch-hollows",
+  "rare-visitors",
+  "starlit-roots",
+  "heart-of-the-wood",
+  "wishing-ribbons",
+  "cottage-lanterns",
+  "moonflowers",
+  "star-blossoms",
+  "rose-arbour",
+] as const;
+export type HeartwoodMilestoneId = (typeof HEARTWOOD_MILESTONE_IDS)[number];
+
+/**
+ * Each milestone's stage, as in world_heartwood_milestones (the unit tests
+ * check it). The first of each stage arrives with the stage; the last five
+ * are the special ones, which wait for achievements.
+ */
+export const HEARTWOOD_MILESTONE_STAGE: Record<HeartwoodMilestoneId, HeartwoodStage> = {
+  "first-leaves": 1, "glowing-stone": 1, "grass-tufts": 1, "wild-violets": 1, "second-branch": 1,
+  "sturdy-trunk": 2, "root-flowers": 2, "first-visitors": 2, "moss-carpet": 2, "reaching-branches": 2,
+  "little-pond": 3, "mushroom-ring": 3, "nesting-birds": 3, "night-glow": 3, "reed-bank": 3,
+  "full-canopy": 4, fireflies: 4, "rare-blooms": 4, "stone-bench": 4, "hanging-lanterns": 4,
+  "golden-crown": 5, "branch-hollows": 5, "rare-visitors": 5, "starlit-roots": 5, "heart-of-the-wood": 5,
+  "wishing-ribbons": 2, "cottage-lanterns": 2, moonflowers: 3, "star-blossoms": 3, "rose-arbour": 4,
+};
+export const HEARTWOOD_SPECIAL_MILESTONES: readonly HeartwoodMilestoneId[] = HEARTWOOD_MILESTONE_IDS.slice(25);
+
+export const HEARTWOOD_SOURCE_IDS = [
+  "light",
+  "grove-find",
+  "water",
+  "dew",
+  "discovery",
+  "puzzle",
+  "planting",
+  "bloom",
+  "sky-visitor",
+  "achievement",
+  "level",
+  "room",
+  "challenge",
+  "moment",
+  "secret",
+] as const;
+export type HeartwoodSourceId = (typeof HEARTWOOD_SOURCE_IDS)[number];
+
+/** Where the Grove's daily find can be (the Grove's discoveries' spots). */
+export const GROVE_SPOT_IDS = ["roots", "stump", "stream"] as const;
+export type GroveSpotId = (typeof GROVE_SPOT_IDS)[number];
+
+/**
+ * The Grove's moments, visitors and secrets (migration
+ * 20261231150000_world_grove_moments.sql). A visitor is a moment whose id is
+ * a creature's. Each is drawn at one of the places below.
+ */
+export const GROVE_MOMENT_IDS = [
+  "glowing-dew",
+  "new-leaf",
+  "new-bud",
+  "violet-bud",
+  "root-flower-bud",
+  "moss-sprout",
+  "mushroom-cap",
+  "reed-shoot",
+  "rare-bloom-bud",
+] as const;
+export type GroveMomentId = (typeof GROVE_MOMENT_IDS)[number];
+
+export const GROVE_MOMENT_KINDS = ["dew", "bloom", "sprig", "visitor"] as const;
+export type GroveMomentKind = (typeof GROVE_MOMENT_KINDS)[number];
+
+export const GROVE_CREATURE_IDS = ["butterfly", "rabbit", "squirrel", "wren", "frog", "songbird", "owl", "firefly", "moth", "stag"] as const;
+export type GroveCreatureId = (typeof GROVE_CREATURE_IDS)[number];
+
+export const GROVE_SECRET_IDS = ["stone-constellation", "nest-feather", "moonflower-open", "hollow-acorn"] as const;
+export type GroveSecretId = (typeof GROVE_SECRET_IDS)[number];
+
+/** Every place a moment, visitor or secret can be in the Grove. */
+export const GROVE_PLACE_IDS = [
+  "ferns",
+  "grass",
+  "roots",
+  "low-branch",
+  "high-branch",
+  "violets",
+  "root-flowers",
+  "moss",
+  "mushrooms",
+  "reeds",
+  "rare-blooms",
+  "glade",
+  "pond",
+  "pond-edge",
+  "nest",
+  "nest-rim",
+  "crown",
+  "moonflowers",
+  "clearing",
+  "stone",
+  "hollow",
+] as const;
+export type GrovePlaceId = (typeof GROVE_PLACE_IDS)[number];
 
 /** The sky's coordinate space (database checks 0–10,000 on both axes). */
 export const SKY_SIZE = 10_000;
@@ -471,6 +630,9 @@ export const isChallengeId = (value: unknown): value is ChallengeId => includes(
 export const isDiscoveryId = (value: unknown): value is DiscoveryId => includes(DISCOVERY_IDS, value);
 export const isSpotId = (value: unknown): value is SpotId => includes(SPOT_IDS, value);
 export const isMinigameId = (value: unknown): value is MinigameId => includes(MINIGAME_IDS, value);
+export const isGroveMomentId = (value: unknown): value is GroveMomentId => includes(GROVE_MOMENT_IDS, value);
+export const isGroveCreatureId = (value: unknown): value is GroveCreatureId => includes(GROVE_CREATURE_IDS, value);
+export const isGroveSecretId = (value: unknown): value is GroveSecretId => includes(GROVE_SECRET_IDS, value);
 export const isFinishId = (value: unknown): value is FinishId => includes(FINISH_IDS, value);
 export const isCottageColourId = (value: unknown): value is CottageColourId => includes(COTTAGE_COLOUR_IDS, value);
 export const isCosmeticId = (value: unknown): value is CosmeticId => includes(COSMETIC_IDS, value);
@@ -482,4 +644,5 @@ export const isSwatchId = (value: unknown): value is SwatchId => includes(SWATCH
 export const isWorldRefusal = (value: unknown): value is WorldRefusal => includes(WORLD_ERRORS, value);
 export const isSpeciesList = (value: unknown): value is SpeciesId[] => Array.isArray(value) && value.every(isSpeciesId);
 export const isBouquetId = (value: unknown): value is BouquetId => includes(BOUQUET_IDS, value);
+export const isHeartwoodMilestoneId = (value: unknown): value is HeartwoodMilestoneId => includes(HEARTWOOD_MILESTONE_IDS, value);
 export const isKeepsakeId = (value: unknown): value is KeepsakeId => includes(KEEPSAKE_IDS, value);

@@ -19,6 +19,7 @@ import {
   Quote,
   Smile,
   Timer,
+  TreeDeciduous,
   type LucideIcon,
 } from "lucide-react";
 import type { Tone } from "@/components/brand/character";
@@ -38,6 +39,7 @@ export const WIDGET_IDS = [
   "calendar",
   "upcoming",
   "world",
+  "heartwood",
 ] as const;
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
@@ -62,6 +64,8 @@ export const WIDGETS: Record<WidgetId, WidgetDefinition> = {
   calendar: { sizes: ["large"], defaultSize: "large", icon: CalendarDays, tone: "gold" },
   upcoming: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: CalendarClock, tone: "plum", ornament: "lotus" },
   world: { sizes: ["small", "medium", "large"], defaultSize: "medium", icon: Sprout, tone: "sage", ornament: "sprig" },
+  // Only from the widget library: never on a Home by default (F-3).
+  heartwood: { sizes: ["small", "medium"], defaultSize: "medium", icon: TreeDeciduous, tone: "sage", ornament: "phases" },
 };
 
 export const isWidgetId = (value: unknown): value is WidgetId =>

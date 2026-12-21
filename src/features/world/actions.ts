@@ -37,6 +37,9 @@ import {
   celestialSchema,
   cosmeticSchema,
   discoverSchema,
+  groveFindSchema,
+  groveMomentSchema,
+  groveSecretSchema,
   editConstellationSchema,
   editStarSchema,
   finishSchema,
@@ -166,6 +169,44 @@ export async function discover(spot: string): Promise<WorldResult<WorldState>> {
   const parsed = discoverSchema.safeParse({ spot });
   if (!parsed.success) return refused("invalid_input");
   const { data, error } = await ctx.supabase.rpc("world_discover", { p_spot: parsed.data.spot });
+  return toWorldResult(data, error);
+}
+
+/** Leaves your light at the Heartwood: once a day for each of you. */
+export async function lightHeartwood(): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const { data, error } = await ctx.supabase.rpc("heartwood_light");
+  return toWorldResult(data, error);
+}
+
+/** Picks up the Grove's find of the day at its spot (once a day for the world, while it is out). */
+export async function findInGrove(spot: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = groveFindSchema.safeParse({ spot });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("heartwood_find", { p_spot: parsed.data.spot });
+  return toWorldResult(data, error);
+}
+
+/** Shares one of today's moments in the Grove (each of you once a day, while it is out). */
+export async function shareGroveMoment(id: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = groveMomentSchema.safeParse({ id });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("heartwood_moment", { p_moment: parsed.data.id });
+  return toWorldResult(data, error);
+}
+
+/** Finds one of the Grove's secrets (once, by either of you, while it is out). */
+export async function findGroveSecret(id: string): Promise<WorldResult<WorldState>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return refused("notSignedIn");
+  const parsed = groveSecretSchema.safeParse({ id });
+  if (!parsed.success) return refused("invalid_input");
+  const { data, error } = await ctx.supabase.rpc("heartwood_secret", { p_secret: parsed.data.id });
   return toWorldResult(data, error);
 }
 

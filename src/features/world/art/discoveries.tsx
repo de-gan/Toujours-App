@@ -184,6 +184,38 @@ function Moonstone() {
   );
 }
 
+function HeartLeaf() {
+  return (
+    <g transform="rotate(-14)">
+      <path d="M0,14C-10,6 -16,-2 -14,-8C-12,-14 -4,-15 0,-8C4,-15 12,-14 14,-8C16,-2 10,6 0,14Z" fill="#6f9a52" />
+      <path d="M0,14C-6,8 -11,1 -11,-5C-10,-10 -5,-11 -2,-7Z" fill="#8db270" />
+      <path d="M0,-6L0,13M0,0L-6,-5M0,5L6,-1M0,8L-5,4" stroke="#4f7346" strokeWidth={1} strokeLinecap="round" fill="none" />
+      <path d="M0,13L1,18" stroke="#5b4632" strokeWidth={1.6} strokeLinecap="round" />
+      <circle cx={-7} cy={-8} r={1.4} fill="#e2cf86" opacity={0.9} />
+    </g>
+  );
+}
+
+function Dragonfly() {
+  return (
+    <g transform="rotate(-10)">
+      <g data-wing="left">
+        <ellipse cx={-10} cy={-4} rx={10} ry={3.4} fill="#f2fafb" stroke="#5f8f99" strokeWidth={0.7} opacity={0.9} transform="rotate(-12 -10 -4)" />
+        <ellipse cx={-9} cy={3} rx={9} ry={3} fill="#e6f3f5" stroke="#5f8f99" strokeWidth={0.7} opacity={0.85} transform="rotate(10 -9 3)" />
+      </g>
+      <g data-wing="right">
+        <ellipse cx={10} cy={-4} rx={10} ry={3.4} fill="#f2fafb" stroke="#5f8f99" strokeWidth={0.7} opacity={0.9} transform="rotate(12 10 -4)" />
+        <ellipse cx={9} cy={3} rx={9} ry={3} fill="#e6f3f5" stroke="#5f8f99" strokeWidth={0.7} opacity={0.85} transform="rotate(-10 9 3)" />
+      </g>
+      <rect x={-1.4} y={-2} width={2.8} height={22} rx={1.4} fill="#3f8a8f" />
+      <path d="M-1.4,6L1.4,6M-1.4,11L1.4,11M-1.4,16L1.4,16" stroke="#2f6c70" strokeWidth={0.8} />
+      <ellipse cy={-1} rx={2.6} ry={3.4} fill="#4a9da1" />
+      <circle cx={-1.6} cy={-5.4} r={1.9} fill="#2f6c70" />
+      <circle cx={1.6} cy={-5.4} r={1.9} fill="#2f6c70" />
+    </g>
+  );
+}
+
 function StarChart() {
   return (
     <g transform="rotate(-8)">
@@ -224,6 +256,8 @@ const DRAWINGS: Record<DiscoveryId, () => ReactNode> = {
   "glow-mushroom": GlowMushroom,
   "firefly-jar": FireflyJar,
   moonstone: Moonstone,
+  "heart-leaf": HeartLeaf,
+  dragonfly: Dragonfly,
   "star-chart": StarChart,
   meteorite: Meteorite,
 };

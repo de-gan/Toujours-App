@@ -181,7 +181,9 @@ function StarForm({ star, onDone }: { star: WorldStar; onDone: () => void }) {
   const [date, setDate] = useState(star.star_date ?? "");
   const [message, setMessage] = useState(star.message ?? "");
   const [category, setCategory] = useState<StarCategory | "">(star.category ?? "");
-  const [style, setStyle] = useState<SpecialStyle | null>(star.special ? (star.style as SpecialStyle) : null);
+  // The Heartwood's star can keep its own look, which no other star can take.
+  const looks: (SpecialStyle | "heartwood")[] = star.style === "heartwood" ? ["heartwood", ...SPECIAL_STYLES] : [...SPECIAL_STYLES];
+  const [style, setStyle] = useState<SpecialStyle | "heartwood" | null>(star.special ? (star.style as SpecialStyle | "heartwood") : null);
   // What the form was opened on; after a conflict, what it re-read.
   const [expected, setExpected] = useState(star.updated_at);
   const saving = pending === "star";
@@ -248,8 +250,8 @@ function StarForm({ star, onDone }: { star: WorldStar; onDone: () => void }) {
           </Field>
           <Swatches
             legend={w.sky.form.look}
-            value={style ?? SPECIAL_STYLES[0]}
-            options={SPECIAL_STYLES.map((s) => ({
+            value={style ?? looks[0]}
+            options={looks.map((s) => ({
               value: s,
               label: w.starStyles[s],
               art: (

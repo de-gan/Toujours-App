@@ -2014,6 +2014,7 @@ export type Database = {
         Row: {
           id: string
           metric: string
+          requirement: NonNullable<Json>
           reward: NonNullable<Json>
           target: number
           weight: number
@@ -2022,6 +2023,7 @@ export type Database = {
         Insert: {
           id: string
           metric: string
+          requirement?: NonNullable<Json>
           reward?: NonNullable<Json>
           target: number
           weight?: number
@@ -2029,6 +2031,7 @@ export type Database = {
         Update: {
           id?: string
           metric?: string
+          requirement?: NonNullable<Json>
           reward?: NonNullable<Json>
           target?: number
           weight?: number
@@ -2620,6 +2623,423 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      world_grove_creatures: {
+        Row: {
+          id: string
+          milestone: string | null
+          phases: string[]
+          reward: NonNullable<Json>
+          sort: number
+          spots: string[]
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          milestone?: string | null
+          phases: string[]
+          reward?: NonNullable<Json>
+          sort: number
+          spots: string[]
+          weight: number
+        }
+        Update: {
+          id?: string
+          milestone?: string | null
+          phases?: string[]
+          reward?: NonNullable<Json>
+          sort?: number
+          spots?: string[]
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_grove_creatures_milestone_fkey"
+            columns: ["milestone"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood_milestones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_grove_moment_log: {
+        Row: {
+          day: string
+          done_at: string
+          kind: string
+          moment_id: string
+          space_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          done_at?: string
+          kind: string
+          moment_id: string
+          space_id: string
+          user_id: string
+        }
+        Update: {
+          day?: string
+          done_at?: string
+          kind?: string
+          moment_id?: string
+          space_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_grove_moment_log_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_grove_moments: {
+        Row: {
+          id: string
+          kind: string
+          milestone: string | null
+          phases: string[]
+          reward: NonNullable<Json>
+          sort: number
+          spots: string[]
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          kind: string
+          milestone?: string | null
+          phases: string[]
+          reward?: NonNullable<Json>
+          sort: number
+          spots: string[]
+          weight: number
+        }
+        Update: {
+          id?: string
+          kind?: string
+          milestone?: string | null
+          phases?: string[]
+          reward?: NonNullable<Json>
+          sort?: number
+          spots?: string[]
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_grove_moments_milestone_fkey"
+            columns: ["milestone"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood_milestones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_grove_secrets: {
+        Row: {
+          id: string
+          milestone: string
+          phases: string[]
+          requirement: NonNullable<Json>
+          reward: NonNullable<Json>
+          sort: number
+          spot: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          milestone: string
+          phases: string[]
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          sort: number
+          spot: string
+        }
+        Update: {
+          id?: string
+          milestone?: string
+          phases?: string[]
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          sort?: number
+          spot?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_grove_secrets_milestone_fkey"
+            columns: ["milestone"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood_milestones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_grove_secrets_found: {
+        Row: {
+          found_at: string
+          found_by: string | null
+          secret_id: string
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          found_at?: string
+          found_by?: string | null
+          secret_id: string
+          space_id: string
+        }
+        Update: {
+          found_at?: string
+          found_by?: string | null
+          secret_id?: string
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_grove_secrets_found_secret_id_fkey"
+            columns: ["secret_id"]
+            isOneToOne: false
+            referencedRelation: "world_grove_secrets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_grove_secrets_found_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_heartwood: {
+        Row: {
+          growth: number
+          opened_at: string
+          opened_by: string | null
+          opened_on: string
+          space_id: string
+          stage: number
+          stage_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          growth?: number
+          opened_at?: string
+          opened_by?: string | null
+          opened_on: string
+          space_id: string
+          stage?: number
+          stage_at?: string
+          updated_at?: string
+        }
+        Update: {
+          growth?: number
+          opened_at?: string
+          opened_by?: string | null
+          opened_on?: string
+          space_id?: string
+          stage?: number
+          stage_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_heartwood_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: true
+            referencedRelation: "worlds"
+            referencedColumns: ["space_id"]
+          },
+          {
+            foreignKeyName: "world_heartwood_stage_fkey"
+            columns: ["stage"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood_stages"
+            referencedColumns: ["stage"]
+          },
+        ]
+      }
+      world_heartwood_growth: {
+        Row: {
+          amount: number
+          claim_key: string
+          created_at: string
+          day: string
+          id: number
+          source: string
+          space_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          claim_key: string
+          created_at?: string
+          day: string
+          id?: never
+          source: string
+          space_id: string
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          claim_key?: string
+          created_at?: string
+          day?: string
+          id?: never
+          source?: string
+          space_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_heartwood_growth_source_fkey"
+            columns: ["source"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_heartwood_growth_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_heartwood_milestones: {
+        Row: {
+          growth: number
+          id: string
+          min_days: number
+          requirement: NonNullable<Json>
+          reward: NonNullable<Json>
+          sort: number
+          stage: number
+        }
+        ComputedFields: never
+        Insert: {
+          growth: number
+          id: string
+          min_days?: number
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          sort: number
+          stage: number
+        }
+        Update: {
+          growth?: number
+          id?: string
+          min_days?: number
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          sort?: number
+          stage?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_heartwood_milestones_stage_fkey"
+            columns: ["stage"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood_stages"
+            referencedColumns: ["stage"]
+          },
+        ]
+      }
+      world_heartwood_reached: {
+        Row: {
+          milestone_id: string
+          reached_at: string
+          reached_by: string | null
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          milestone_id: string
+          reached_at?: string
+          reached_by?: string | null
+          space_id: string
+        }
+        Update: {
+          milestone_id?: string
+          reached_at?: string
+          reached_by?: string | null
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_heartwood_reached_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood_milestones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "world_heartwood_reached_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "world_heartwood"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      world_heartwood_sources: {
+        Row: {
+          amount: number
+          capped: boolean
+          id: string
+          per_day: number
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          capped: boolean
+          id: string
+          per_day: number
+          sort: number
+        }
+        Update: {
+          amount?: number
+          capped?: boolean
+          id?: string
+          per_day?: number
+          sort?: number
+        }
+        Relationships: []
+      }
+      world_heartwood_stages: {
+        Row: {
+          growth: number
+          min_days: number
+          requirement: NonNullable<Json>
+          reward: NonNullable<Json>
+          stage: number
+        }
+        ComputedFields: never
+        Insert: {
+          growth: number
+          min_days: number
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          stage: number
+        }
+        Update: {
+          growth?: number
+          min_days?: number
+          requirement?: NonNullable<Json>
+          reward?: NonNullable<Json>
+          stage?: number
+        }
+        Relationships: []
       }
       world_house_finishes: {
         Row: {
@@ -3578,6 +3998,10 @@ export type Database = {
           partner_timezone: string
         }[]
       }
+      heartwood_find: { Args: { p_spot: string }; Returns: Json }
+      heartwood_light: { Args: Record<PropertyKey, never>; Returns: Json }
+      heartwood_moment: { Args: { p_moment: string }; Returns: Json }
+      heartwood_secret: { Args: { p_secret: string }; Returns: Json }
       home_layout_valid: { Args: { p: Json }; Returns: boolean }
       house_arrange: {
         Args: { p_items: Json; p_room: string; p_version: number }
@@ -3821,6 +4245,20 @@ export type Database = {
         Returns: number
       }
       world_hash_unit: { Args: { p: string }; Returns: number }
+      world_heartwood_add: {
+        Args: {
+          p_actor: string
+          p_claim: string
+          p_source: string
+          p_space: string
+        }
+        Returns: number
+      }
+      world_heartwood_effective: { Args: { p_space: string }; Returns: number }
+      world_heartwood_settle: {
+        Args: { p_actor: string; p_space: string }
+        Returns: undefined
+      }
       world_history: {
         Args: { p_before?: number; p_limit?: number }
         Returns: Json
@@ -3934,6 +4372,7 @@ export type Database = {
       world_settle: { Args: { p_space: string }; Returns: undefined }
       world_snapshot: { Args: { p_space: string }; Returns: Json }
       world_snapshot_base: { Args: { p_space: string }; Returns: Json }
+      world_snapshot_heartwood: { Args: { p_space: string }; Returns: Json }
       world_snapshot_house: { Args: { p_space: string }; Returns: Json }
       world_snapshot_meadow: { Args: { p_space: string }; Returns: Json }
       world_snapshot_progress: { Args: { p_space: string }; Returns: Json }
@@ -3972,6 +4411,26 @@ export type Database = {
           phases: string[]
           reward: Json
           seed: string
+          spot: string
+        }[]
+      }
+      world_today_grove_find: {
+        Args: { p_space: string }
+        Returns: {
+          id: string
+          phases: string[]
+          reward: Json
+          seed: string
+          spot: string
+        }[]
+      }
+      world_today_grove_moments: {
+        Args: { p_space: string }
+        Returns: {
+          id: string
+          kind: string
+          phases: string[]
+          rank: number
           spot: string
         }[]
       }

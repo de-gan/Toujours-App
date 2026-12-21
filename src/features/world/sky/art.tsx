@@ -26,6 +26,7 @@ const LIGHT: Record<StarStyle, { core: string; glow: string }> = {
   moon: { core: "#f1f4ff", glow: "url(#sky-glow-cool)" },
   bloom: { core: "#fff1f3", glow: "url(#sky-glow-rose)" },
   aurora: { core: "#f0fffb", glow: "url(#sky-glow-aurora)" },
+  heartwood: { core: "#fff6dc", glow: "url(#sky-glow-heartwood)" },
 };
 
 /** Gradients the glyphs refer to: render once per page, anywhere. */
@@ -58,6 +59,11 @@ export function SkyDefs() {
           <stop offset="0.45" stopColor="#7fd3c0" stopOpacity="0.3" />
           <stop offset="0.75" stopColor="#8f7fd6" stopOpacity="0.14" />
           <stop offset="1" stopColor="#8f7fd6" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="sky-glow-heartwood">
+          <stop offset="0" stopColor="#fff0c2" stopOpacity="0.9" />
+          <stop offset="0.4" stopColor="#a9c98a" stopOpacity="0.32" />
+          <stop offset="1" stopColor="#7fa86b" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="sky-comet-tail" x1="1" y1="1" x2="0" y2="0">
           <stop offset="0" stopColor="#eef6ff" stopOpacity="0.85" />
@@ -150,6 +156,18 @@ export function StarGlyph({ style, size, twinkle, delay }: { style: StarStyle; s
           {glow}
           <path d={`M${-r * 3},${r * 0.6}Q0,${-r * 2.6} ${r * 3},${r * 0.6}`} fill="none" stroke="#8fe3cf" strokeOpacity={0.55} strokeWidth={1.2} />
           <path d={`M${-r * 2.4},${r * 1.4}Q0,${-r * 1.4} ${r * 2.4},${r * 1.4}`} fill="none" stroke="#a99be8" strokeOpacity={0.5} strokeWidth={1} />
+          <circle r={r * 0.9} fill={light.core} {...anim} />
+        </g>
+      );
+    case "heartwood":
+      // A small crown of leaves around a warm light: the tree's own star.
+      return (
+        <g>
+          {glow}
+          {[-50, -25, 0, 25, 50].map((angle) => (
+            <ellipse key={angle} cy={-r * 1.5} rx={r * 0.42} ry={r * 0.95} fill="#b9d49a" opacity={0.7} transform={`rotate(${angle})`} />
+          ))}
+          <path d={`M0,${r * 0.6}L0,${r * 2.2}`} stroke="#d8bb76" strokeOpacity={0.6} strokeWidth={1} />
           <circle r={r * 0.9} fill={light.core} {...anim} />
         </g>
       );

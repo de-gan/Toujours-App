@@ -91,6 +91,8 @@ export const DISCOVERY_SIZE: Record<DiscoveryId, number> = {
   "glow-mushroom": 36,
   "firefly-jar": 38,
   moonstone: 30,
+  "heart-leaf": 34,
+  dragonfly: 34,
   "star-chart": 44,
   meteorite: 36,
 };

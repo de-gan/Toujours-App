@@ -38,7 +38,17 @@ import {
   MATERIAL_PARTS,
   BOUQUET_IDS,
   KEEPSAKE_IDS,
+  GROVE_SPOT_IDS,
+  GROVE_CREATURE_IDS,
+  GROVE_MOMENT_IDS,
+  GROVE_MOMENT_KINDS,
+  GROVE_PLACE_IDS,
+  GROVE_SECRET_IDS,
+  HEARTWOOD_MILESTONE_IDS,
+  HEARTWOOD_SOURCE_IDS,
+  HEARTWOOD_STAGES,
   isSpeciesId,
+  type HeartwoodStage,
 } from "./constants";
 
 /** Items that fail their schema (an unknown id, a newer shape) are dropped. */
@@ -238,6 +248,73 @@ const house = z
   })
   .catch(EMPTY_HOUSE);
 
+/**
+ * The Heartwood, once it has opened (null before). Its growth is the
+ * database's and never sent: only the stage, the changes reached (each
+ * permanent, with whose action it came with), whether the next stage is
+ * near, today's lights, the Grove's find and who helped lately.
+ */
+const heartwood = z
+  .object({
+    opened_at: timestamp,
+    opened_by: userId,
+    /** Days since it opened, on the space's calendar. */
+    days: count,
+    stage: z
+      .number()
+      .int()
+      .refine((value): value is HeartwoodStage => (HEARTWOOD_STAGES as readonly number[]).includes(value))
+      .transform((value) => value as HeartwoodStage),
+    stage_at: timestamp,
+    near: z.boolean(),
+    milestones: lenientArray(z.object({ id: z.enum(HEARTWOOD_MILESTONE_IDS), by: userId, at: timestamp })),
+    lights: lenientArray(z.object({ by: userId, at: timestamp })),
+    /** Like the Meadow's: what and where, while it is out, and whether one of you found it. */
+    find: z
+      .object({
+        id: z.enum(DISCOVERY_IDS),
+        spot: z.enum(GROVE_SPOT_IDS),
+        phases: knownIds(PHASES),
+        found: z.boolean(),
+        found_by: userId,
+        found_at: timestamp.nullable(),
+      })
+      .nullable()
+      .catch(null),
+    recent: lenientArray(z.object({ source: z.enum(HEARTWOOD_SOURCE_IDS), by: userId, at: timestamp })),
+    /** Today's moments, the same for both of you; `done`: who did each (each of you once). A visitor's id is its creature's. */
+    moments: lenientArray(
+      z.object({
+        id: z.enum([...GROVE_MOMENT_IDS, ...GROVE_CREATURE_IDS]),
+        kind: z.enum(GROVE_MOMENT_KINDS),
+        spot: z.enum(GROVE_PLACE_IDS),
+        phases: knownIds(PHASES),
+        done: lenientArray(z.object({ by: userId, at: timestamp })),
+      }),
+    )
+      .optional()
+      .transform((value) => value ?? []),
+    /** The creatures you have met: who first, and how often between you. */
+    creatures: lenientArray(z.object({ id: z.enum(GROVE_CREATURE_IDS), by: userId, at: timestamp, count }))
+      .optional()
+      .transform((value) => value ?? []),
+    /** Secrets waiting (their milestone reached) or found. */
+    secrets: lenientArray(
+      z.object({
+        id: z.enum(GROVE_SECRET_IDS),
+        spot: z.enum(GROVE_PLACE_IDS),
+        phases: knownIds(PHASES),
+        found: z.boolean(),
+        found_by: userId,
+        found_at: timestamp.nullable(),
+      }),
+    )
+      .optional()
+      .transform((value) => value ?? []),
+  })
+  .nullable()
+  .catch(null);
+
 export const worldEventSchema = z.object({
   id: z.number().int(),
   kind: z.enum(EVENT_KINDS),
@@ -385,6 +462,8 @@ export const worldStateSchema = z.object({
       z.object({ kind: z.literal("celestial"), item_id: z.enum(CELESTIAL_IDS), first_at: timestamp, first_by: userId, count }),
       z.object({ kind: z.literal("bouquet"), item_id: z.enum(BOUQUET_IDS), first_at: timestamp, first_by: userId, count }),
       z.object({ kind: z.literal("keepsake"), item_id: z.enum(KEEPSAKE_IDS), first_at: timestamp, first_by: userId, count }),
+      z.object({ kind: z.literal("creature"), item_id: z.enum(GROVE_CREATURE_IDS), first_at: timestamp, first_by: userId, count }),
+      z.object({ kind: z.literal("secret"), item_id: z.enum(GROVE_SECRET_IDS), first_at: timestamp, first_by: userId, count }),
     ]),
   ),
   stars: lenientArray(star),
@@ -393,6 +472,7 @@ export const worldStateSchema = z.object({
   events: lenientArray(worldEventSchema),
   cosmetics_owned: knownIds(COSMETIC_IDS).optional().transform((value) => value ?? []),
   house: house.optional().transform((value) => value ?? EMPTY_HOUSE),
+  heartwood: heartwood.optional().transform((value) => value ?? null),
 });
 
 export type WorldState = z.output<typeof worldStateSchema>;
@@ -412,6 +492,7 @@ export type WorldProgress = WorldHouse["progress"][number];
 export type WorldFurnishing = WorldHouse["furnishings"][number];
 export type WorldPlacement = z.output<typeof placement>;
 export type WorldNote = WorldHouse["notes"][number];
+export type WorldHeartwood = NonNullable<WorldState["heartwood"]>;
 
 /** A row of the dewdrop ledger, as members can read it. */
 export const ledgerEntrySchema = z.object({

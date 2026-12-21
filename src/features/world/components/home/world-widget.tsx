@@ -49,7 +49,7 @@ export function WorldWidget({ summary, w, locale }: { summary: WorldSummary | nu
   }
 
   const activities = summary.today.puzzle ? 4 : 3;
-  const done = Math.min(activities, summary.today.done.filter((a) => summary.today.puzzle || a !== "challenge").length);
+  const done = Math.min(activities, summary.today.done.filter((a) => a !== "grove" && (summary.today.puzzle || a !== "challenge")).length);
   const ratio = summary.next_level_xp === null ? 1 : (summary.xp - summary.level_xp) / Math.max(1, summary.next_level_xp - summary.level_xp);
   const progress =
     summary.next_level_xp === null

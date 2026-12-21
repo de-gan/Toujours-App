@@ -193,6 +193,7 @@ const fr: Dictionary = {
         calendar: { name: "Notre calendrier", description: "Votre mois partagé, et ce qui est prévu le jour choisi." },
         upcoming: { name: "À venir", description: "Les prochaines dates de votre calendrier." },
         world: { name: "Notre petit monde", description: "Votre jardin, votre niveau et ce qui vous attend aujourd’hui." },
+        heartwood: { name: "Le Cœur-du-Bois", description: "L’arbre du Bosquet au clair de lune : comme il a grandi, et ce qui a changé en dernier." },
       },
     },
     moods: {

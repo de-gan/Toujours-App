@@ -46,6 +46,11 @@ const tables = {
   world_cosmetics: catalog.COSMETIC_IDS,
   world_rooms: catalog.ROOM_IDS,
   world_house_projects: catalog.PROJECT_IDS,
+  world_heartwood_milestones: catalog.HEARTWOOD_MILESTONE_IDS,
+  world_heartwood_sources: catalog.HEARTWOOD_SOURCE_IDS,
+  world_grove_moments: catalog.GROVE_MOMENT_IDS,
+  world_grove_creatures: catalog.GROVE_CREATURE_IDS,
+  world_grove_secrets: catalog.GROVE_SECRET_IDS,
 };
 
 for (const [table, ids] of Object.entries(tables)) {
@@ -53,6 +58,38 @@ for (const [table, ids] of Object.entries(tables)) {
     assert.deepEqual([...seededIds(table)].sort(), [...ids].sort());
   });
 }
+
+test("world_heartwood_stages: the app knows the five stages", () => {
+  const rows = migrations.match(/insert into public\.world_heartwood_stages \([^)]*\) values([\s\S]*?);\n/)[1];
+  assert.deepEqual([...rows.matchAll(/^\s*\((\d+),/gm)].map(([, n]) => Number(n)), [...catalog.HEARTWOOD_STAGES]);
+});
+
+test("the Grove's finds sit at spots the app knows, and some come out by day", () => {
+  const inserts = [...migrations.matchAll(/insert into public\.world_discoveries \([^)]*\) values[\s\S]*?;\n/g)].map(([text]) => text).join("\n");
+  const groveRows = [...inserts.matchAll(/\('([a-z-]+)',\s*'grove',\s*'[a-z]+',\s*array\[([^\]]*)\],\s*array\[([^\]]*)\]/g)];
+  assert.equal(groveRows.length, 5);
+  for (const [, id, spots] of groveRows) {
+    for (const [, spot] of spots.matchAll(/'([a-z-]+)'/g)) assert.ok(catalog.GROVE_SPOT_IDS.includes(spot), `${id}: ${spot}`);
+  }
+  assert.ok(groveRows.some(([, , , phases]) => phases.includes("'day'")), "no Grove find comes out by day");
+});
+
+test("the Grove's moments, visitors and secrets sit at places the app draws", () => {
+  for (const table of ["world_grove_moments", "world_grove_creatures"]) {
+    const rows = migrations.match(new RegExp(`insert into public\\.${table} \\([^)]*\\) values([\\s\\S]*?);\\n`))[1];
+    const found = [...rows.matchAll(/^\s*\('([a-z-]+)',[^\n]*?array\[([^\]]*)\]/gm)];
+    assert.ok(found.length >= 9, table);
+    for (const [, id, spots] of found) {
+      for (const [, spot] of spots.matchAll(/'([a-z-]+)'/g)) assert.ok(catalog.GROVE_PLACE_IDS.includes(spot), `${table} ${id}: ${spot}`);
+    }
+  }
+  const secrets = migrations.match(/insert into public\.world_grove_secrets \([^)]*\) values([\s\S]*?);\n/)[1];
+  for (const [, id, spot] of secrets.matchAll(/^\s*\('([a-z-]+)',\s*'[a-z-]+',\s*'[^']*',\s*'([a-z-]+)'/gm)) {
+    assert.ok(catalog.GROVE_PLACE_IDS.includes(spot), `secret ${id}: ${spot}`);
+  }
+  // A creature and a moment never share an id (a visitor's moment id is its creature's).
+  assert.equal(catalog.GROVE_CREATURE_IDS.filter((id) => catalog.GROVE_MOMENT_IDS.includes(id)).length, 0);
+});
 
 test("the spec's mandatory flowers are in the catalog", () => {
   for (const id of ["rose-white", "rose-blue", "lotus-white", "lotus-pink", "tulip-red", "tulip-pink", "tulip-yellow", "tulip-white", "tulip-purple"]) {
@@ -85,6 +122,12 @@ const named = {
   stages: catalog.STAGES,
   starStyles: catalog.STAR_STYLES,
   events: catalog.EVENT_KINDS,
+  heartwoodStages: catalog.HEARTWOOD_STAGES.map(String),
+  heartwoodMilestones: catalog.HEARTWOOD_MILESTONE_IDS,
+  heartwoodSources: catalog.HEARTWOOD_SOURCE_IDS,
+  groveMoments: catalog.GROVE_MOMENT_IDS,
+  groveCreatures: catalog.GROVE_CREATURE_IDS,
+  groveSecrets: catalog.GROVE_SECRET_IDS,
 };
 
 for (const [dictionary, name] of [[en, "en"], [fr, "fr"]]) {

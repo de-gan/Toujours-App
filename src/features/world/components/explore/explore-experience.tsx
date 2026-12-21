@@ -7,9 +7,9 @@
  * open is the database's answer (world_state's unlocked.locations), the
  * requirements are the catalog's, the finds are the collection's.
  *
- * Only the Meadow can be walked in for now. The Grove and the Sanctuary are
- * shown, with their requirements, and say so when they open; their scenes
- * come with a later phase. The constellation has its own tab.
+ * The Meadow and, once it opens (with the Heartwood in it), the Grove can be
+ * walked in. The Sanctuary is shown with its requirements; its scene comes
+ * with a later phase. The constellation has its own tab.
  */
 import { Check, Circle, Lock, Moon } from "lucide-react";
 import Link from "next/link";
@@ -204,6 +204,10 @@ function Place({
           ) : location.id === "sanctuary" && open ? (
             <Link href={`/${locale}/world/sky`} className={buttonVariants({ variant: "primary", size: "sm" })}>
               {w.explore.sky}
+            </Link>
+          ) : location.id === "grove" && open && state.heartwood ? (
+            <Link href={`/${locale}/world/grove`} className={buttonVariants({ variant: "primary", size: "sm" })}>
+              {w.explore.enter}
             </Link>
           ) : open ? (
             <p className="rounded-control bg-ivory px-3 py-2 text-small text-ink-soft">{w.explore.soon}</p>

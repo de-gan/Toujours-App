@@ -18,12 +18,20 @@ import {
   isMinigameId,
   isProjectId,
   isRoomId,
+  isHeartwoodMilestoneId,
+  isGroveCreatureId,
+  isGroveMomentId,
+  isGroveSecretId,
+  HEARTWOOD_STAGES,
   isSpeciesId,
   LEDGER_REASONS,
   STAGES,
 } from "../../constants";
 import type { WorldDictionary } from "../../i18n/en";
 import type { LedgerEntry, WorldEvent } from "../../model";
+
+const isHeartwoodStage = (value: string): value is `${(typeof HEARTWOOD_STAGES)[number]}` =>
+  (HEARTWOOD_STAGES as readonly number[]).map(String).includes(value);
 
 const capitalize = (text: string) => (text ? text[0].toLocaleUpperCase() + text.slice(1) : text);
 
@@ -32,6 +40,11 @@ function subjectOf(w: WorldDictionary, event: WorldEvent): string {
   const subject = event.subject ?? "";
   if (event.kind === "level_up") return subject;
   if (event.kind === "achievement" && isAchievementId(subject)) return w.achievements[subject].name;
+  if (event.kind === "heartwood_milestone" && isHeartwoodMilestoneId(subject)) return w.heartwoodMilestones[subject].news;
+  if (event.kind === "heartwood_stage" && isHeartwoodStage(subject)) return w.heartwoodStages[subject].name;
+  if (event.kind === "grove_moment" && isGroveMomentId(subject)) return w.groveMoments[subject].did;
+  if (event.kind === "grove_moment" && isGroveCreatureId(subject)) return w.groveCreatures[subject].did;
+  if (event.kind === "grove_secret" && isGroveSecretId(subject)) return w.groveSecrets[subject].a;
   if (event.kind === "challenge_completed" && isChallengeId(subject)) return w.challenges[subject].name;
   if (isProjectId(subject)) {
     const project = w.projects[subject] as { done: string; started?: string };
@@ -51,7 +64,7 @@ function subjectOf(w: WorldDictionary, event: WorldEvent): string {
 }
 
 /** Actions that repeat (watering every plant, planting a bed) read as one line, with a count. */
-const GROUPED = ["watered", "planted", "bloomed"] as const;
+const GROUPED = ["watered", "planted", "bloomed", "grove_moment"] as const;
 type Grouped = (typeof GROUPED)[number];
 const isGrouped = (kind: string): kind is Grouped => (GROUPED as readonly string[]).includes(kind);
 
@@ -131,6 +144,12 @@ export function ledgerLine(w: WorldDictionary, entry: LedgerEntry): string {
                       ? w.rooms[ref].name
                       : isFurnishingId(ref)
                         ? w.furnishings[ref].name
+                        : isGroveMomentId(ref)
+                          ? w.groveMoments[ref].name
+                          : isGroveCreatureId(ref)
+                            ? w.groveCreatures[ref].name
+                            : isGroveSecretId(ref)
+                              ? w.groveSecrets[ref].name
                   : entry.reason === "level" && /^\d+$/.test(ref)
                     ? interpolate(w.units.level, { level: ref })
                     : "";

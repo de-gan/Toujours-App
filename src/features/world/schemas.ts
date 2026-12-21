@@ -20,6 +20,10 @@ import {
   SKY_SIZE,
   SLOT_IDS,
   SPECIAL_STYLES,
+  GROVE_SPOT_IDS,
+  GROVE_CREATURE_IDS,
+  GROVE_MOMENT_IDS,
+  GROVE_SECRET_IDS,
   SPECIES_IDS,
   SPOT_IDS,
   STAR_CATEGORIES,
@@ -54,6 +58,12 @@ export const moveSchema = z.object({ plant: z.uuid(), plot: z.enum(PLOT_IDS), sl
 export const buySchema = z.object({ decor: z.enum(DECOR_IDS) });
 export const discoverSchema = z.object({ spot: z.enum(SPOT_IDS) });
 
+/** The Grove’s find of the day, at one of its spots. */
+export const groveFindSchema = z.object({ spot: z.enum(GROVE_SPOT_IDS) });
+/** One of today's moments (a visitor's id is its creature's); the server decides whether it is today's and out now. */
+export const groveMomentSchema = z.object({ id: z.enum([...GROVE_MOMENT_IDS, ...GROVE_CREATURE_IDS]) });
+export const groveSecretSchema = z.object({ id: z.enum(GROVE_SECRET_IDS) });
+
 export const arrangeSchema = z.object({
   version: z.number().int().nonnegative(),
   changes: z
@@ -78,7 +88,8 @@ export const editStarSchema = z.object({
   message: optionalText(LIMITS.starMessage),
   /** Special stars only (the database refuses them on ordinary ones). */
   category: z.enum(STAR_CATEGORIES).nullable(),
-  style: z.enum(SPECIAL_STYLES).nullable(),
+  /** heartwood: only its own star keeps it (the database refuses it for another). */
+  style: z.enum([...SPECIAL_STYLES, "heartwood"]).nullable(),
   expected,
 });
 

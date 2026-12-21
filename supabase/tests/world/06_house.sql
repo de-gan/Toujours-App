@@ -42,10 +42,12 @@ begin
       where (select count(distinct category) from public.world_house_projects p where p.area = r.id) <> 8) then f := f || text 'cat.categories'; end if;
   k := k + 1; if (select count(*) from public.world_cosmetics where slot <> 'cottage') <> 18 then f := f || text 'cat.finishes'; end if;
   k := k + 1; if (select count(*) from public.world_achievements where category = 'home') <> 9 then f := f || text 'cat.achievements'; end if;
-  -- Renovation pays no XP while the Grove isn't built (H-9).
-  k := k + 1; if exists (select 1 from public.world_house_projects where coalesce((reward ->> 'xp')::int, 0) > 0)
+  -- The house pays XP now the Grove is built (H-9): every step 10–40 (965 in all),
+  -- the home achievements 600; rooms pay dew only.
+  k := k + 1; if (select sum((reward ->> 'xp')::int) from public.world_house_projects) <> 965
+                 or exists (select 1 from public.world_house_projects where coalesce((reward ->> 'xp')::int, 0) not between 10 and 40)
                  or exists (select 1 from public.world_rooms where coalesce((reward ->> 'xp')::int, 0) > 0)
-                 or exists (select 1 from public.world_achievements where category = 'home' and coalesce((reward ->> 'xp')::int, 0) > 0) then f := f || text 'cat.no-xp'; end if;
+                 or (select sum((reward ->> 'xp')::int) from public.world_achievements where category = 'home') <> 600 then f := f || text 'cat.xp'; end if;
   -- Every step after the first names what comes before it.
   k := k + 1; if exists (
       select 1 from public.world_house_projects p
@@ -112,7 +114,10 @@ begin
   k := k + 1; if (st -> 'counters' ->> 'projects_done')::int <> 1 then f := f || text 'door.counter'; end if;
   k := k + 1; if not exists (select 1 from jsonb_array_elements(st -> 'achievements') x where x ->> 'id' = 'first-renovation') then f := f || text 'door.achievement'; end if;
   k := k + 1; if (st -> 'world' ->> 'dewdrops')::int <> dew0 + 10 then f := f || ('door.dew:' || (st -> 'world' ->> 'dewdrops')); end if;
-  k := k + 1; if (st -> 'world' ->> 'xp')::int <> 0 then f := f || text 'door.no-xp'; end if;
+  -- 10 XP for the door, 20 for first-renovation: still level 1, the kitchen still closed.
+  k := k + 1; if (st -> 'world' ->> 'xp')::int <> 30 or (st -> 'world' ->> 'level')::int <> 1 then f := f || ('door.xp:' || (st -> 'world' ->> 'xp')); end if;
+  k := k + 1; if (st -> 'house' -> 'rooms' -> 1 ->> 'open')::boolean then f := f || text 'kitchen.closed-at-1'; end if;
+  k := k + 1; if (select xp from public.world_ledger where space_id = s and claim_key = 'renovation:living-door') <> 10 then f := f || text 'door.claim-xp'; end if;
   -- Never twice, by either of you.
   begin perform public.house_restore('living-door'); e := 'ok'; exception when others then e := sqlerrm; end;
   k := k + 1; if e <> 'world:already_done' then f := f || ('door.twice:' || e); end if;
@@ -269,8 +274,8 @@ begin
   k := k + 1; if (select dewdrops from public.worlds where space_id = s) <> dew0 + 100 then f := f || ('room.dew:' || ((select dewdrops from public.worlds where space_id = s) - dew0)); end if;
 
   ---------------------------------------------------------------- the kitchen opens with the level
-  k := k + 1; if (st -> 'house' -> 'rooms' -> 1 ->> 'open')::boolean then f := f || text 'kitchen.closed-at-1'; end if;
-  perform public.world_grant(s, a, 0, 100, 'level', 'test:xp', null);
+  -- The living room's own XP has passed level 2, which opens the kitchen.
+  k := k + 1; if (select level from public.worlds where space_id = s) < 2 then f := f || text 'kitchen.house-levels'; end if;
   execute 'set local role authenticated';
   st := public.world_state();
   k := k + 1; if not (st -> 'house' -> 'rooms' -> 1 ->> 'open')::boolean or not (st -> 'house' -> 'available') ? 'kitchen-door' then f := f || text 'kitchen.opens'; end if;
