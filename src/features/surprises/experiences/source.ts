@@ -20,9 +20,13 @@ export const serverSource: ContentsSource = {
     return result?.ok ? result.data : null;
   },
   checker: (contents) => ({
-    quiz: async (question, option) => {
+    quiz: async (question, answer) => {
       if (!contents.itemId) return null;
-      const result = await checkPresentAnswer({ type: "quiz", itemId: contents.itemId, question, option }).catch(() => null);
+      const input =
+        typeof answer === "string"
+          ? ({ type: "typed", itemId: contents.itemId, question, answer } as const)
+          : ({ type: "quiz", itemId: contents.itemId, question, option: answer } as const);
+      const result = await checkPresentAnswer(input).catch(() => null);
       return result?.ok ? (result.data as QuizCheck) : null;
     },
     mystery: async (answer) => {

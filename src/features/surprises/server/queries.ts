@@ -324,10 +324,10 @@ export async function loadPresentDraft(
   const item = type ? await mainItem(supabase, data.id) : null;
   const base = item ? toContent(type, item.config) : null;
   let content: EditorContent | null = base;
-  if (base && item && (base.type === "quiz" || base.type === "mystery")) {
+  if (base && item && (base.type === "quiz" || base.type === "lesson" || base.type === "mystery")) {
     // Owner only (RLS): the answers, for editing.
     const { data: row } = await supabase.from("surprise_item_secrets").select("secret").eq("item_id", item.id).maybeSingle();
-    const parsed = (base.type === "quiz" ? quizSecret : mysterySecret).safeParse(row?.secret);
+    const parsed = (base.type === "mystery" ? mysterySecret : quizSecret).safeParse(row?.secret);
     content = { ...base, secret: parsed.success ? parsed.data : undefined };
   }
   const [media, openings] = await Promise.all([

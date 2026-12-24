@@ -10,7 +10,7 @@
  * the server and recorded as hidden media (readable by the partner only
  * once the present is open).
  */
-import { CircleHelp, Coins, Cookie, FerrisWheel, Film, Image as ImageIcon, KeyRound, Mail, Puzzle, type LucideIcon } from "lucide-react";
+import { BookOpen, CircleHelp, Coins, FerrisWheel, Film, Image as ImageIcon, KeyRound, Mail, Puzzle, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -38,7 +38,7 @@ import { PRESENT_TYPES, mediaRule, type MediaRule, type PresentType } from "../.
 import type { MediaChange } from "../../schemas";
 import type { PresentContentsView, MediaView } from "../../experiences/types";
 import type { PresentDraft } from "../../types";
-import { FortuneForm, LetterForm, MediaForm, MysteryForm, PhotoForm, PuzzleForm, QuizForm, ScratchForm, WheelForm } from "./content-forms";
+import { LessonForm, LetterForm, MediaForm, MysteryForm, PhotoForm, PuzzleForm, QuizForm, ScratchForm, WheelForm } from "./content-forms";
 
 export const TYPE_ICONS: Record<PresentType, LucideIcon> = {
   letter: Mail,
@@ -49,7 +49,7 @@ export const TYPE_ICONS: Record<PresentType, LucideIcon> = {
   scratch: Coins,
   wheel: FerrisWheel,
   mystery: KeyRound,
-  fortune: Cookie,
+  lesson: BookOpen,
 };
 
 const ACCEPT: Record<"photo" | "video" | "audio", string> = {
@@ -272,7 +272,7 @@ function ruleProbe(draft: Draft) {
     case "mystery":
       return { type: "mystery" as const, config: { intro: null, prompt: null, clues: [] } };
     default:
-      return { type: "fortune" as const, config: { fortunes: [], ending: null } };
+      return { type: "letter" as const, config: { date: null, body: "" } };
   }
 }
 
@@ -294,8 +294,8 @@ function TypeForm({ draft, update, issues }: { draft: Draft; update: (draft: Dra
       return <WheelForm value={draft.wheel} onChange={(wheel) => update({ ...draft, wheel })} issues={issues} />;
     case "mystery":
       return <MysteryForm value={draft.mystery} onChange={(mystery) => update({ ...draft, mystery })} issues={issues} />;
-    case "fortune":
-      return <FortuneForm value={draft.fortune} onChange={(fortune) => update({ ...draft, fortune })} issues={issues} />;
+    case "lesson":
+      return <LessonForm value={draft.lesson} onChange={(lesson) => update({ ...draft, lesson })} issues={issues} />;
     default:
       return null;
   }

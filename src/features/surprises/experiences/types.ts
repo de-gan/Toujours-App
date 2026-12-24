@@ -1,6 +1,6 @@
 import type { MediaUrls } from "@/features/media/types";
 import type {
-  FortuneConfig,
+  LessonConfig,
   LetterConfig,
   MediaConfig,
   MysteryConfig,
@@ -30,7 +30,7 @@ export type ExperienceContent =
   | { type: "scratch"; config: ScratchConfig }
   | { type: "wheel"; config: WheelConfig }
   | { type: "mystery"; config: MysteryConfig }
-  | { type: "fortune"; config: FortuneConfig };
+  | { type: "lesson"; config: LessonConfig };
 
 /**
  * What an opened present shows, fetched only when it is opened. `content`
@@ -46,7 +46,11 @@ export type PresentContentsView = {
   media: MediaView | null;
 };
 
-export type QuizCheck = { correct: boolean; answer: number; explanation: string | null };
+/**
+ * A checked quiz answer: the right option (-1 for a typed question), or for
+ * a typed question the owner's first accepted answer, and the explanation.
+ */
+export type QuizCheck = { correct: boolean; answer: number; expected: string | null; explanation: string | null };
 export type MysteryCheck = { correct: boolean; reveal: string | null; media: MediaView | null };
 
 /**
@@ -55,6 +59,7 @@ export type MysteryCheck = { correct: boolean; reveal: string | null; media: Med
  * not be checked (offline, no longer open).
  */
 export type Checker = {
-  quiz: (question: number, option: number) => Promise<QuizCheck | null>;
+  /** An option's index, or the text typed for a typed question. */
+  quiz: (question: number, answer: number | string) => Promise<QuizCheck | null>;
   mystery: (answer: string) => Promise<MysteryCheck | null>;
 };

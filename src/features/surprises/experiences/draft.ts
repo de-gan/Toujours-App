@@ -10,6 +10,7 @@ import {
   type Content,
   type ContentInput,
   type PresentType,
+  type QuestionFormat,
   type MysterySecret,
   type QuizSecret,
 } from "./schemas";
@@ -17,10 +18,12 @@ import type { ExperienceContent } from "./types";
 
 export type QuestionDraft = {
   prompt: string;
-  format: "choice" | "truefalse";
+  format: QuestionFormat;
   options: string[];
-  /** Index of the right option (true/false: 0 true, 1 false). */
+  /** Index of the right option (true/false: 0 true, 1 false; typed: 0). */
   correct: number;
+  /** A typed question's accepted answers (kept while another format is chosen). */
+  accepted: string[];
   explanation: string;
 };
 
@@ -41,7 +44,7 @@ export type Draft = {
     caseSensitive: boolean;
     reveal: string;
   };
-  fortune: { fortunes: string[]; ending: string };
+  lesson: { lesson: string; questions: QuestionDraft[]; closing: string };
 };
 
 export const newQuestion = (format: QuestionDraft["format"] = "choice"): QuestionDraft => ({
@@ -49,6 +52,7 @@ export const newQuestion = (format: QuestionDraft["format"] = "choice"): Questio
   format,
   options: format === "choice" ? ["", ""] : [],
   correct: 0,
+  accepted: [""],
   explanation: "",
 });
 
@@ -63,13 +67,40 @@ export function emptyDraft(): Draft {
     scratch: { content: "message", message: "", caption: "" },
     wheel: { segments: [{ label: "", result: "" }, { label: "", result: "" }], ending: "" },
     mystery: { intro: "", prompt: "", clues: [{ text: "", hint: "" }], answers: [""], caseSensitive: false, reveal: "" },
-    fortune: { fortunes: [""], ending: "" },
+    lesson: { lesson: "", questions: [newQuestion()], closing: "" },
   };
 }
 
 const text = (value: string | null | undefined) => value ?? "";
 
-/** The working copy of what a present holds now (secret: the answers, for a quiz or a mystery). */
+/** Questions and their answers (a quiz's or a lesson's) as the editor holds them. */
+function questionDrafts(questions: { prompt: string; format: QuestionFormat; options: string[] }[], secret: QuizSecret | undefined): QuestionDraft[] {
+  return questions.map((q, i) => {
+    const accepted = secret?.answers[i]?.accepted ?? [];
+    return {
+      prompt: q.prompt,
+      format: q.format,
+      options: [...q.options],
+      correct: secret?.answers[i]?.correct ?? 0,
+      accepted: accepted.length ? [...accepted] : [""],
+      explanation: text(secret?.answers[i]?.explanation),
+    };
+  });
+}
+
+/** The questions to save, and their answers apart (the secret). */
+function questionsInput(questions: QuestionDraft[]) {
+  return {
+    questions: questions.map((q) => ({ prompt: q.prompt, format: q.format, options: q.format === "choice" ? q.options : [] })),
+    answers: questions.map((q) =>
+      q.format === "typed"
+        ? { correct: 0, accepted: q.accepted.filter((answer) => answer.trim()), explanation: q.explanation }
+        : { correct: q.correct, explanation: q.explanation },
+    ),
+  };
+}
+
+/** The working copy of what a present holds now (secret: the answers, for a quiz, a lesson or a mystery). */
 export function draftFromContent(content: (ExperienceContent & { secret?: unknown }) | null): Draft {
   const draft = emptyDraft();
   if (!content) return draft;
@@ -84,21 +115,13 @@ export function draftFromContent(content: (ExperienceContent & { secret?: unknow
     case "media":
       draft.media = { kind: content.config.kind, description: text(content.config.description), peaks: content.config.peaks };
       break;
-    case "quiz": {
-      const secret = content.secret as QuizSecret | undefined;
+    case "quiz":
       draft.quiz = {
         intro: text(content.config.intro),
         ending: text(content.config.ending),
-        questions: content.config.questions.map((q, i) => ({
-          prompt: q.prompt,
-          format: q.format,
-          options: [...q.options],
-          correct: secret?.answers[i]?.correct ?? 0,
-          explanation: text(secret?.answers[i]?.explanation),
-        })),
+        questions: questionDrafts(content.config.questions, content.secret as QuizSecret | undefined),
       };
       break;
-    }
     case "puzzle":
       draft.puzzle = { difficulty: content.config.difficulty, message: text(content.config.message) };
       break;
@@ -120,8 +143,12 @@ export function draftFromContent(content: (ExperienceContent & { secret?: unknow
       };
       break;
     }
-    case "fortune":
-      draft.fortune = { fortunes: [...content.config.fortunes], ending: text(content.config.ending) };
+    case "lesson":
+      draft.lesson = {
+        lesson: content.config.lesson,
+        questions: questionDrafts(content.config.questions, content.secret as QuizSecret | undefined),
+        closing: content.config.closing,
+      };
       break;
   }
   return draft;
@@ -145,20 +172,10 @@ export function contentInput(draft: Draft): ContentInput | null {
           peaks: draft.media.kind === "audio" ? draft.media.peaks.slice(0, LIMITS.peaks) : [],
         },
       };
-    case "quiz":
-      return {
-        type: "quiz",
-        config: {
-          intro: draft.quiz.intro,
-          ending: draft.quiz.ending,
-          questions: draft.quiz.questions.map((q) => ({
-            prompt: q.prompt,
-            format: q.format,
-            options: q.format === "choice" ? q.options : [],
-          })),
-        },
-        secret: { answers: draft.quiz.questions.map((q) => ({ correct: q.correct, explanation: q.explanation })) },
-      };
+    case "quiz": {
+      const { questions, answers } = questionsInput(draft.quiz.questions);
+      return { type: "quiz", config: { intro: draft.quiz.intro, ending: draft.quiz.ending, questions }, secret: { answers } };
+    }
     case "puzzle":
       return { type: "puzzle", config: { ...draft.puzzle } };
     case "scratch":
@@ -175,15 +192,17 @@ export function contentInput(draft: Draft): ContentInput | null {
           reveal: draft.mystery.reveal,
         },
       };
-    case "fortune":
-      return { type: "fortune", config: { fortunes: draft.fortune.fortunes, ending: draft.fortune.ending } };
+    case "lesson": {
+      const { questions, answers } = questionsInput(draft.lesson.questions);
+      return { type: "lesson", config: { lesson: draft.lesson.lesson, questions, closing: draft.lesson.closing }, secret: { answers } };
+    }
   }
 }
 
 /** Problems keyed by field ("config.body", "secret.answers"), each a code from t.surprises.errors. */
 export type DraftIssues = Record<string, string>;
 
-const KNOWN = new Set(["textRequired", "questionsRequired", "optionsRequired", "segmentsRequired", "cluesRequired", "answerRequired", "fortunesRequired"]);
+const KNOWN = new Set(["textRequired", "questionsRequired", "optionsRequired", "segmentsRequired", "cluesRequired", "answerRequired"]);
 
 function issuesOf(error: z.ZodError): DraftIssues {
   const issues: DraftIssues = {};
