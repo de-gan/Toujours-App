@@ -91,13 +91,20 @@ function samples(t: ReturnType<typeof useI18n>["t"], tune: { url: string; peaks:
             questions: [
               { prompt: s.quizQ1, format: "choice", options: [s.quizQ1a, s.quizQ1b, s.quizQ1c] },
               { prompt: s.quizQ2, format: "truefalse", options: [] },
+              { prompt: s.quizQ3, format: "typed", options: [] },
             ],
             ending: s.quizEnding,
           },
         },
         media: null,
       },
-      secret: { answers: [{ correct: 1, explanation: s.quizQ1why }, { correct: 0, explanation: null }] },
+      secret: {
+        answers: [
+          { correct: 1, explanation: s.quizQ1why },
+          { correct: 0, explanation: null },
+          { correct: 0, accepted: [...s.quizQ3answers], explanation: null },
+        ],
+      },
     },
     { contents: { itemId: null, title: s.puzzle, content: { type: "puzzle", config: { difficulty: "easy", message: s.puzzleMessage } }, media: PHOTO } },
     { contents: { itemId: null, title: s.scratch, content: { type: "scratch", config: { content: "message", message: s.scratchMessage, caption: null } }, media: null } },
@@ -128,7 +135,25 @@ function samples(t: ReturnType<typeof useI18n>["t"], tune: { url: string; peaks:
       secret: { answers: s.mysteryAnswers, caseSensitive: false, reveal: s.mysteryReveal },
       secretMedia: PHOTO,
     },
-    { contents: { itemId: null, title: s.fortune, content: { type: "fortune", config: { fortunes: s.fortunes, ending: s.fortuneEnding } }, media: null } },
+    {
+      contents: {
+        itemId: null,
+        title: s.lesson,
+        content: {
+          type: "lesson",
+          config: {
+            lesson: s.lessonBody,
+            questions: [
+              { prompt: s.lessonQ1, format: "choice", options: [s.lessonQ1a, s.lessonQ1b, s.lessonQ1c] },
+              { prompt: s.lessonQ2, format: "truefalse", options: [] },
+            ],
+            closing: s.lessonClosing,
+          },
+        },
+        media: null,
+      },
+      secret: { answers: [{ correct: 0, explanation: s.lessonQ1why }, { correct: 1, explanation: null }] },
+    },
   ];
 }
 

@@ -78,5 +78,7 @@ export type MediaChange = z.input<typeof mediaChangeSchema>;
 export const answerSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("quiz"), itemId: idSchema, question: z.number().int().min(0).max(99), option: z.number().int().min(0).max(9) }),
   z.object({ type: z.literal("mystery"), itemId: idSchema, answer: z.string().trim().min(1).max(200) }),
+  /** A typed answer to a quiz or lesson question. */
+  z.object({ type: z.literal("typed"), itemId: idSchema, question: z.number().int().min(0).max(99), answer: z.string().trim().min(1).max(200) }),
 ]);
 export type AnswerInput = z.input<typeof answerSchema>;

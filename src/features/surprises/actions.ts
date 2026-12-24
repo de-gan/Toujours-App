@@ -362,7 +362,7 @@ export async function loadPresentContents(presentId: string): Promise<ActionResu
 }
 
 /**
- * A guess at a quiz question or a mystery, checked by the database against
+ * A guess at a quiz or lesson question, or a mystery, checked by the database against
  * the owner's answers (check_present_answer): the answers never reach the
  * browser. A solved mystery brings its reveal and photo.
  */
@@ -374,19 +374,20 @@ export async function checkPresentAnswer(input: AnswerInput): Promise<ActionResu
   const value = parsed.data;
   const { data, error } = await ctx.supabase.rpc("check_present_answer", {
     p_item: value.itemId,
-    p_step: value.type === "quiz" ? value.question : 0,
+    p_step: value.type === "mystery" ? 0 : value.question,
     p_answer: value.type === "quiz" ? String(value.option) : value.answer,
   });
   if (error) return fail("failed", error);
   const result = (data ?? null) as Record<string, unknown> | null;
   if (!result || typeof result.correct !== "boolean") return fail("notAllowed");
 
-  if (value.type === "quiz") {
+  if (value.type !== "mystery") {
     return {
       ok: true,
       data: {
         correct: result.correct,
         answer: typeof result.answer === "number" ? result.answer : -1,
+        expected: typeof result.expected === "string" ? result.expected : null,
         explanation: typeof result.explanation === "string" ? result.explanation : null,
       },
     };

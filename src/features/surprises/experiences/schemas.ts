@@ -3,15 +3,15 @@
  * (early feedback) and in the server action (the check that counts).
  *
  * Every type has a public `config` (stored in surprise_items.config and
- * sent to the recipient when they open it) and, for the quiz and the
- * mystery, a `secret` (surprise_item_secrets: the answers, never sent;
+ * sent to the recipient when they open it) and, for the quiz, the lesson
+ * and the mystery, a `secret` (surprise_item_secrets: the answers, never sent;
  * guesses are checked by check_present_answer()). Error messages are codes
  * translated by the UI (t.surprises.errors).
  */
 import { z } from "zod";
 import { LETTER_MAX } from "../constants";
 
-export const PRESENT_TYPES = ["letter", "photo", "media", "quiz", "puzzle", "scratch", "wheel", "mystery", "fortune"] as const;
+export const PRESENT_TYPES = ["letter", "photo", "media", "quiz", "puzzle", "scratch", "wheel", "mystery", "lesson"] as const;
 export type PresentType = (typeof PRESENT_TYPES)[number];
 export const isPresentType = (value: unknown): value is PresentType =>
   typeof value === "string" && (PRESENT_TYPES as readonly string[]).includes(value);
@@ -36,8 +36,8 @@ export const LIMITS = {
   answers: 5,
   answer: 100,
   reveal: 2000,
-  fortunes: 12,
-  fortune: 200,
+  lesson: 10000,
+  closing: 2000,
   peaks: 128,
 } as const;
 
@@ -82,29 +82,42 @@ export const mediaConfig = z.object({
   peaks: z.array(z.number().min(0).max(1)).max(LIMITS.peaks).default([]),
 });
 
+/**
+ * How a question is answered: pick one of the owner's options, true or
+ * false, or type the answer (checked against the owner's accepted answers,
+ * kept secret like the right option).
+ */
+export const QUESTION_FORMATS = ["choice", "truefalse", "typed"] as const;
+export type QuestionFormat = (typeof QUESTION_FORMATS)[number];
+
 const question = z.object({
   prompt: required(LIMITS.prompt),
-  format: z.enum(["choice", "truefalse"]),
-  /** Choice: 2–6 options. True/false: none (the labels are the interface's). */
+  format: z.enum(QUESTION_FORMATS),
+  /** Choice: 2–6 options. True/false and typed: none (true/false labels are the interface's). */
   options: z.array(required(LIMITS.option)).max(LIMITS.options),
 });
+
+const questions = z.array(question).min(1, "questionsRequired").max(LIMITS.questions);
+
+/** Choice questions need two options or more; true/false and typed ones none. */
+function checkQuestions(value: { questions: z.output<typeof question>[] }, ctx: z.RefinementCtx) {
+  value.questions.forEach((q, index) => {
+    if (q.format === "choice" && q.options.length < 2) {
+      ctx.addIssue({ code: "custom", message: "optionsRequired", path: ["questions", index, "options"] });
+    }
+    if (q.format !== "choice" && q.options.length > 0) {
+      ctx.addIssue({ code: "custom", message: "invalidInput", path: ["questions", index, "options"] });
+    }
+  });
+}
 
 export const quizConfig = z
   .object({
     intro: optional(LIMITS.intro),
-    questions: z.array(question).min(1, "questionsRequired").max(LIMITS.questions),
+    questions,
     ending: optional(LIMITS.ending),
   })
-  .superRefine((value, ctx) => {
-    value.questions.forEach((q, index) => {
-      if (q.format === "choice" && q.options.length < 2) {
-        ctx.addIssue({ code: "custom", message: "optionsRequired", path: ["questions", index, "options"] });
-      }
-      if (q.format === "truefalse" && q.options.length > 0) {
-        ctx.addIssue({ code: "custom", message: "invalidInput", path: ["questions", index, "options"] });
-      }
-    });
-  });
+  .superRefine(checkQuestions);
 
 export const PUZZLE_DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export const puzzleConfig = z.object({
@@ -142,18 +155,28 @@ export const mysteryConfig = z.object({
   prompt: optional(LIMITS.prompt),
 });
 
-export const fortuneConfig = z.object({
-  fortunes: z.array(required(LIMITS.fortune)).min(1, "fortunesRequired").max(LIMITS.fortunes),
-  ending: optional(LIMITS.ending),
-});
+/**
+ * A lesson: a long message to read (the letters' own marks), then a quiz on
+ * it, then the owner's closing words. Its answers are a quiz's (quizSecret).
+ */
+export const lessonConfig = z
+  .object({
+    lesson: required(LIMITS.lesson),
+    questions,
+    closing: required(LIMITS.closing),
+  })
+  .superRefine(checkQuestions);
 
 /* --------------------------------------------------------------- secrets */
 
+/** The right answers of a quiz or a lesson. */
 export const quizSecret = z.object({
   answers: z.array(
     z.object({
-      /** Index of the right option; for true/false, 0 is true and 1 false. */
+      /** Index of the right option; for true/false, 0 is true and 1 false; for a typed answer, 0. */
       correct: z.number().int().min(0).max(LIMITS.options - 1),
+      /** A typed answer's accepted answers (only for typed questions). */
+      accepted: z.array(required(LIMITS.answer)).max(LIMITS.answers).optional(),
       explanation: optional(LIMITS.explanation),
     }),
   ),
@@ -182,10 +205,10 @@ export const contentSchema = z
     z.object({ type: z.literal("scratch"), config: scratchConfig }),
     z.object({ type: z.literal("wheel"), config: wheelConfig }),
     z.object({ type: z.literal("mystery"), config: mysteryConfig, secret: mysterySecret }),
-    z.object({ type: z.literal("fortune"), config: fortuneConfig }),
+    z.object({ type: z.literal("lesson"), config: lessonConfig, secret: quizSecret }),
   ])
   .superRefine((value, ctx) => {
-    if (value.type !== "quiz") return;
+    if (value.type !== "quiz" && value.type !== "lesson") return;
     const { questions } = value.config;
     const { answers } = value.secret;
     if (answers.length !== questions.length) {
@@ -193,9 +216,17 @@ export const contentSchema = z
       return;
     }
     answers.forEach((answer, index) => {
-      const count = questions[index].format === "truefalse" ? 2 : questions[index].options.length;
+      const { format, options } = questions[index];
+      const count = format === "truefalse" ? 2 : format === "typed" ? 1 : options.length;
       if (answer.correct >= count) {
         ctx.addIssue({ code: "custom", message: "invalidInput", path: ["secret", "answers", index, "correct"] });
+      }
+      const accepted = answer.accepted ?? [];
+      if (format === "typed" && accepted.length === 0) {
+        ctx.addIssue({ code: "custom", message: "answerRequired", path: ["secret", "answers", index, "accepted"] });
+      }
+      if (format !== "typed" && accepted.length > 0) {
+        ctx.addIssue({ code: "custom", message: "invalidInput", path: ["secret", "answers", index, "accepted"] });
       }
     });
   });
@@ -210,7 +241,7 @@ export type PuzzleConfig = z.output<typeof puzzleConfig>;
 export type ScratchConfig = z.output<typeof scratchConfig>;
 export type WheelConfig = z.output<typeof wheelConfig>;
 export type MysteryConfig = z.output<typeof mysteryConfig>;
-export type FortuneConfig = z.output<typeof fortuneConfig>;
+export type LessonConfig = z.output<typeof lessonConfig>;
 export type QuizSecret = z.output<typeof quizSecret>;
 export type MysterySecret = z.output<typeof mysterySecret>;
 
@@ -224,7 +255,7 @@ export const CONFIG_SCHEMA = {
   scratch: scratchConfig,
   wheel: wheelConfig,
   mystery: mysteryConfig,
-  fortune: fortuneConfig,
+  lesson: lessonConfig,
 } as const;
 
 /** Just the type and its public config, narrowable by type. */

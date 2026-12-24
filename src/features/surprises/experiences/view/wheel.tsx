@@ -3,13 +3,15 @@
 /**
  * A wheel of fortune. The result is drawn fairly before the wheel moves
  * (crypto random), then the wheel turns several times and slows onto it;
- * no second spin while it turns. The result is then read out, with the
- * owner's ending under the first one.
+ * no second spin while it turns. The chosen segment opens a card with what
+ * it means; when the card is closed, the owner's closing words appear.
  */
-import { useReducedMotion } from "motion/react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
-import { cn } from "@/lib/utils";
+import { ease } from "@/lib/motion";
 import { randomIndex, wheelTarget } from "../play";
 import type { WheelConfig } from "../schemas";
 import { Caption, Celebration, Ending, PlayButton } from "./shared";
@@ -48,6 +50,7 @@ export function WheelExperience({ config }: { config: WheelConfig }) {
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<number | null>(null);
   const [spins, setSpins] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
   const pending = useRef<number | null>(null);
 
   const spin = () => {
@@ -56,6 +59,7 @@ export function WheelExperience({ config }: { config: WheelConfig }) {
     const jitter = randomIndex(1000) / 1000 - 0.5;
     pending.current = index;
     setResult(null);
+    setDismissed(false);
     setSpinning(true);
     setRotation((current) => wheelTarget(current, index, segments.length, reduce ? 1 : 5, jitter));
   };
@@ -130,19 +134,59 @@ export function WheelExperience({ config }: { config: WheelConfig }) {
       </PlayButton>
 
       <div aria-live="polite" className="relative flex min-h-20 w-full flex-col items-center gap-3 text-center">
-        {result !== null ? (
+        {result !== null && dismissed ? (
           <>
-            <Celebration />
             <p className="type-label text-[#6b5847]">{segments[result].label}</p>
-            <p className={cn("max-w-[36ch] font-serif text-[1.35rem] leading-snug whitespace-pre-line text-[#2a1b13]")}>
-              {segments[result].result}
-            </p>
-            {config.ending ? <Ending className="text-[1.05rem] text-[#6b5847]">{config.ending}</Ending> : null}
+            {config.ending ? <Ending className="text-[1.25rem] text-[#2a1b13]">{config.ending}</Ending> : null}
           </>
-        ) : !spinning ? (
+        ) : result === null && !spinning ? (
           <Caption>{tp.instructions}</Caption>
         ) : null}
       </div>
+      <DialogPrimitive.Root open={result !== null && !dismissed} onOpenChange={(open) => !open && setDismissed(true)}>
+        <AnimatePresence>
+          {result !== null && !dismissed ? (
+            <DialogPrimitive.Portal forceMount>
+              <DialogPrimitive.Overlay asChild forceMount>
+                <motion.div
+                  className="fixed inset-0 z-[60] bg-[#0f0906]/75"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                />
+              </DialogPrimitive.Overlay>
+              <DialogPrimitive.Content asChild forceMount aria-describedby="wheel-meaning">
+                <motion.div
+                  className="fixed top-1/2 left-1/2 z-[60] w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 outline-none"
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.5, ease: ease.outSoft }}
+                >
+                  <div className="relative rounded-[3px] bg-[linear-gradient(135deg,#d9b56a,#a77a32_35%,#f0d58f_55%,#94672a)] p-2 shadow-[0_30px_70px_-20px_rgb(0_0_0/0.7)]">
+                    <div className="relative flex flex-col items-center gap-4 bg-[#f8f2e6] px-7 pt-9 pb-7 text-center shadow-[inset_0_0_0_1px_rgb(120_80_30/0.4)]">
+                      <Celebration />
+                      <DialogPrimitive.Title className="type-label relative text-[#6b5847]">{segments[result].label}</DialogPrimitive.Title>
+                      <p id="wheel-meaning" className="relative max-w-[30ch] font-serif text-[1.45rem] leading-snug whitespace-pre-line text-[#2a1b13]">
+                        {segments[result].result}
+                      </p>
+                      <DialogPrimitive.Close asChild>
+                        <PlayButton className="relative mt-2">{t.surprises.reveal.close}</PlayButton>
+                      </DialogPrimitive.Close>
+                      <DialogPrimitive.Close
+                        aria-label={t.surprises.reveal.close}
+                        className="absolute top-1 right-1 grid size-11 cursor-pointer place-items-center text-[#6b5847] hover:text-[#2a1b13] focus-visible:outline-2 focus-visible:outline-[#6e1f2c]"
+                      >
+                        <X className="size-5" strokeWidth={1.5} />
+                      </DialogPrimitive.Close>
+                    </div>
+                  </div>
+                </motion.div>
+              </DialogPrimitive.Content>
+            </DialogPrimitive.Portal>
+          ) : null}
+        </AnimatePresence>
+      </DialogPrimitive.Root>
     </div>
   );
 }

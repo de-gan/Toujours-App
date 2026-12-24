@@ -13,10 +13,18 @@ export function localChecker(secret: unknown, media: MediaView | null): Checker 
   const quiz = (secret ?? {}) as Partial<QuizSecret>;
   const mystery = (secret ?? {}) as Partial<MysterySecret>;
   return {
-    quiz: async (question, option) => {
+    quiz: async (question, given) => {
       const answer = quiz.answers?.[question];
       if (!answer) return null;
-      return { correct: answer.correct === option, answer: answer.correct, explanation: answer.explanation ?? null };
+      const explanation = answer.explanation ?? null;
+      if (typeof given === "string") {
+        const accepted = answer.accepted ?? [];
+        if (accepted.length === 0 || !normalizeAnswer(given, false)) return null;
+        const correct = accepted.some((value) => normalizeAnswer(value, false) === normalizeAnswer(given, false));
+        return { correct, answer: -1, expected: accepted[0], explanation };
+      }
+      if (answer.accepted?.length) return null;
+      return { correct: answer.correct === given, answer: answer.correct, expected: null, explanation };
     },
     mystery: async (guess) => {
       const caseSensitive = mystery.caseSensitive ?? false;

@@ -121,6 +121,9 @@ test.describe("input", () => {
 
   test("a guess names its item and stays short", () => {
     expect(answerSchema.safeParse({ type: "quiz", itemId: ID, question: 0, option: 1 }).success).toBe(true);
+    expect(answerSchema.safeParse({ type: "typed", itemId: ID, question: 0, answer: "Paris" }).success).toBe(true);
+    expect(answerSchema.safeParse({ type: "typed", itemId: ID, question: 0, answer: " " }).success).toBe(false);
+    expect(answerSchema.safeParse({ type: "typed", itemId: ID, question: 0, answer: "x".repeat(201) }).success).toBe(false);
     expect(answerSchema.safeParse({ type: "mystery", itemId: ID, answer: "  " }).success).toBe(false);
     expect(answerSchema.safeParse({ type: "mystery", itemId: "nope", answer: "Paris" }).success).toBe(false);
   });
@@ -138,10 +141,17 @@ const SAMPLES: Record<(typeof PRESENT_TYPES)[number], ContentInput> = {
       questions: [
         { prompt: "Where?", format: "choice", options: ["Lyon", "Paris", "Nice"] },
         { prompt: "By train?", format: "truefalse", options: [] },
+        { prompt: "Which city?", format: "typed", options: [] },
       ],
       ending: "Well done",
     },
-    secret: { answers: [{ correct: 2, explanation: "The sea" }, { correct: 0, explanation: null }] },
+    secret: {
+      answers: [
+        { correct: 2, explanation: "The sea" },
+        { correct: 0, explanation: null },
+        { correct: 0, accepted: ["Nice", "Nizza"], explanation: null },
+      ],
+    },
   },
   puzzle: { type: "puzzle", config: { difficulty: "hard", message: null } },
   scratch: { type: "scratch", config: { content: "message", message: "Dinner, Friday", caption: null } },
@@ -151,7 +161,15 @@ const SAMPLES: Record<(typeof PRESENT_TYPES)[number], ContentInput> = {
     config: { intro: null, clues: [{ text: "Canals", hint: "Not Venice" }], prompt: "Where?" },
     secret: { answers: ["Amsterdam", "AMS"], caseSensitive: false, reveal: "Amsterdam in April" },
   },
-  fortune: { type: "fortune", config: { fortunes: ["Soon."], ending: null } },
+  lesson: {
+    type: "lesson",
+    config: {
+      lesson: "Once upon a time.\n\nA second paragraph, with **bold** words.",
+      questions: [{ prompt: "Once when?", format: "truefalse", options: [] }],
+      closing: "The end",
+    },
+    secret: { answers: [{ correct: 0, explanation: null }] },
+  },
 };
 
 test.describe("kinds of present", () => {
@@ -174,11 +192,30 @@ test.describe("kinds of present", () => {
     expect(fail({ ...quiz, secret: { answers: [{ correct: 3 }, { correct: 0 }] } })).toBe(false);
     expect(fail({ ...quiz, secret: { answers: [{ correct: 0 }, { correct: 2 }] } })).toBe(false);
     expect(fail({ ...quiz, secret: { answers: [{ correct: 0 }] } })).toBe(false);
+    // A typed question needs an accepted answer, and has no options; only typed questions have accepted answers.
+    const [q1, q2, q3] = quiz.secret.answers;
+    expect(fail({ ...quiz, secret: { answers: [q1, q2, { correct: 0, accepted: [], explanation: null }] } })).toBe(false);
+    expect(fail({ ...quiz, secret: { answers: [q1, q2, { correct: 0, explanation: null }] } })).toBe(false);
+    expect(fail({ ...quiz, secret: { answers: [q1, q2, { correct: 0, accepted: ["  "], explanation: null }] } })).toBe(false);
+    expect(fail({ ...quiz, secret: { answers: [q1, { ...q2, accepted: ["True"] }, q3] } })).toBe(false);
+    expect(
+      fail({
+        ...quiz,
+        config: { ...quiz.config, questions: quiz.config.questions.map((q, i) => (i === 2 ? { ...q, options: ["Nice"] } : q)) },
+      }),
+    ).toBe(false);
     expect(fail({ type: "scratch", config: { content: "message", message: "", caption: null } })).toBe(false);
     expect(fail({ type: "scratch", config: { content: "photo", message: "", caption: null } })).toBe(true);
     expect(fail({ type: "wheel", config: { segments: [{ label: "A", result: "B" }], ending: null } })).toBe(false);
     expect(fail({ type: "mystery", config: { intro: null, clues: [{ text: "x", hint: null }], prompt: null }, secret: { answers: [], caseSensitive: false, reveal: "x" } })).toBe(false);
-    expect(fail({ type: "fortune", config: { fortunes: [], ending: null } })).toBe(false);
+    // A lesson needs its message, a question and its closing words; its answers are checked like a quiz's.
+    const lesson = SAMPLES.lesson as Extract<ContentInput, { type: "lesson" }>;
+    expect(fail({ ...lesson, config: { ...lesson.config, lesson: "  " } })).toBe(false);
+    expect(fail({ ...lesson, config: { ...lesson.config, closing: "" } })).toBe(false);
+    expect(fail({ ...lesson, config: { ...lesson.config, questions: [] }, secret: { answers: [] } })).toBe(false);
+    expect(fail({ ...lesson, secret: { answers: [{ correct: 2 }] } })).toBe(false);
+    expect(fail({ ...lesson, secret: { answers: [] } })).toBe(false);
+    expect(fail({ type: "fortune", config: { fortunes: ["Soon."], ending: null } })).toBe(false);
     expect(fail({ type: "note", config: {} })).toBe(false);
   });
 
@@ -227,8 +264,15 @@ test.describe("kinds of present", () => {
     const strict = localChecker({ answers: ["Amsterdam"], caseSensitive: true, reveal: "April" }, null);
     expect((await strict.mystery("amsterdam"))?.correct).toBe(false);
     const quiz = localChecker({ answers: [{ correct: 1, explanation: "Because" }] }, null);
-    expect(await quiz.quiz(0, 0)).toEqual({ correct: false, answer: 1, explanation: "Because" });
+    expect(await quiz.quiz(0, 0)).toEqual({ correct: false, answer: 1, expected: null, explanation: "Because" });
     expect(await quiz.quiz(5, 0)).toBeNull();
+    // A typed answer: any accepted answer, capitals and extra spaces aside; never an option index.
+    const typed = localChecker({ answers: [{ correct: 0, accepted: ["Le Mans", "Lemans"], explanation: null }] }, null);
+    expect(await typed.quiz(0, "  le   MANS ")).toEqual({ correct: true, answer: -1, expected: "Le Mans", explanation: null });
+    expect(await typed.quiz(0, "lemans")).toMatchObject({ correct: true });
+    expect(await typed.quiz(0, "Paris")).toEqual({ correct: false, answer: -1, expected: "Le Mans", explanation: null });
+    expect(await typed.quiz(0, 0)).toBeNull();
+    expect(await quiz.quiz(0, "1")).toBeNull();
   });
 });
 
@@ -397,15 +441,23 @@ test.describe("on the design page", () => {
   test("a quiz goes one question at a time and keeps the score", async ({ page }) => {
     const dialog = await open(page, "quiz");
     await dialog.getByRole("button", { name: tp.quiz.start }).click();
-    await expect(dialog.getByText("Question 1 of 2")).toBeVisible();
+    await expect(dialog.getByText("Question 1 of 3")).toBeVisible();
     await dialog.getByRole("button", { name: s.quizQ1b }).click();
     await expect(dialog.getByText(tp.quiz.yes)).toBeVisible();
     await expect(dialog.getByText(s.quizQ1why)).toBeVisible();
     await dialog.getByRole("button", { name: tp.quiz.next }).click();
     await dialog.getByRole("button", { name: tp.quiz.false }).click();
     await expect(dialog.getByText(tp.quiz.notQuite)).toBeVisible();
+    await dialog.getByRole("button", { name: tp.quiz.next }).click();
+    // A typed answer: a wrong one shows the answer.
+    const box = dialog.getByRole("textbox", { name: s.quizQ3 });
+    await expect(dialog.getByRole("button", { name: tp.quiz.submit, exact: true })).toBeDisabled();
+    await box.fill("Paris");
+    await box.press("Enter");
+    await expect(dialog.getByText(tp.quiz.notQuite)).toBeVisible();
+    await expect(dialog.getByText(`The answer: ${s.quizQ3answers[0]}`)).toBeVisible();
     await dialog.getByRole("button", { name: tp.quiz.finish }).click();
-    await expect(dialog.getByText("1 / 2")).toBeVisible();
+    await expect(dialog.getByText("1 / 3")).toBeVisible();
     await expect(dialog.getByText(s.quizEnding)).toBeVisible();
   });
 
@@ -454,13 +506,34 @@ test.describe("on the design page", () => {
     await expect(dialog.getByText(s.scratchMessage).first()).toBeVisible();
   });
 
+  /**
+   * Once the wheel stops, its result opens in a card of its own (a dialog
+   * named after the segment): checks the card shows that segment's meaning,
+   * and returns the segment.
+   */
+  const wheelCard = async (page: import("@playwright/test").Page, timeout: number) => {
+    const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const card = page.getByRole("dialog", { name: new RegExp(`^(${s.wheelSegments.map((segment) => escape(segment.label)).join("|")})$`) });
+    await expect(card).toBeVisible({ timeout });
+    const name = (await card.getByRole("heading").textContent()) ?? "";
+    const segment = s.wheelSegments.find((candidate) => candidate.label === name);
+    expect(segment, name).toBeDefined();
+    await expect(card.getByText(segment!.result)).toBeVisible();
+    return { card, segment: segment! };
+  };
+
   test("the wheel spins once at a time and lands on a result", async ({ page }) => {
     const dialog = await open(page, "wheel");
     await dialog.getByRole("button", { name: tp.wheel.spin }).click();
     await expect(dialog.getByRole("button", { name: tp.wheel.spinning })).toBeDisabled();
-    await expect(dialog.getByRole("button", { name: tp.wheel.again })).toBeEnabled({ timeout: 8000 });
-    const results = s.wheelSegments.map((segment) => segment.result);
-    await expect(dialog.getByText(new RegExp(results.map((r) => r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")))).toBeVisible();
+    const { card, segment } = await wheelCard(page, 8000);
+    // Closing the card leaves the segment and the owner's closing words under the wheel.
+    await card.getByRole("button", { name: en.surprises.reveal.close, exact: true }).first().click();
+    await expect(card).toBeHidden();
+    await expect(dialog.getByRole("button", { name: tp.wheel.again })).toBeEnabled();
+    const below = dialog.locator("[aria-live=polite]");
+    await expect(below.getByText(segment.label, { exact: true })).toBeVisible();
+    await expect(below.getByText(s.wheelEnding)).toBeVisible();
   });
 
   test("a mystery takes clues, hints and guesses before its reveal", async ({ page }) => {
@@ -485,16 +558,43 @@ test.describe("on the design page", () => {
     await expect(dialog.getByRole("button", { name: tp.wheel.spin })).toBeVisible({ timeout: 10_000 });
     await dialog.getByRole("button", { name: tp.wheel.spin }).click();
     await expect(dialog.getByRole("button", { name: tp.wheel.spinning })).toBeDisabled();
-    await expect(dialog.getByRole("button", { name: tp.wheel.again })).toBeEnabled({ timeout: 10_000 });
+    const { card } = await wheelCard(page, 10_000);
+    // Escape closes the card too.
+    await page.keyboard.press("Escape");
+    await expect(card).toBeHidden();
+    await expect(dialog.getByRole("button", { name: tp.wheel.again })).toBeEnabled();
   });
 
-  test("a fortune cookie cracks open on a fortune", async ({ page }) => {
-    const dialog = await open(page, "fortune");
-    await dialog.getByRole("button", { name: tp.fortune.crack }).click();
-    await expect(dialog.getByText(s.fortuneEnding)).toBeVisible();
-    await expect(dialog.getByText(new RegExp(s.fortunes.map((f) => f.slice(0, 12)).join("|"))).first()).toBeVisible();
-    await dialog.getByRole("button", { name: tp.fortune.another }).click();
-    await expect(dialog.getByRole("button", { name: tp.fortune.crack })).toBeVisible();
+  test("a typed answer counts whatever its capitals and spaces", async ({ page }) => {
+    const dialog = await open(page, "quiz");
+    await dialog.getByRole("button", { name: tp.quiz.start }).click();
+    await dialog.getByRole("button", { name: s.quizQ1a }).click();
+    await dialog.getByRole("button", { name: tp.quiz.next }).click();
+    await dialog.getByRole("button", { name: tp.quiz.true }).click();
+    await dialog.getByRole("button", { name: tp.quiz.next }).click();
+    await dialog.getByRole("textbox", { name: s.quizQ3 }).fill(`  ${s.quizQ3answers[1].toUpperCase()} `);
+    await dialog.getByRole("button", { name: tp.quiz.submit, exact: true }).click();
+    await expect(dialog.getByText(tp.quiz.yes)).toBeVisible();
+    await expect(dialog.getByText(/^The answer:/)).toHaveCount(0);
+  });
+
+  test("a lesson is read, then questioned, then closed", async ({ page }) => {
+    const dialog = await open(page, "lesson");
+    await expect(dialog.getByText(s.lessonBody.split("\n")[0])).toBeVisible();
+    await expect(dialog.getByText("Then 2 questions")).toBeVisible();
+    await dialog.getByRole("button", { name: tp.lesson.continue }).click();
+    await expect(dialog.getByText("Question 1 of 2")).toBeVisible();
+    await dialog.getByRole("button", { name: s.lessonQ1a }).click();
+    await expect(dialog.getByText(tp.quiz.yes)).toBeVisible();
+    await expect(dialog.getByText(s.lessonQ1why)).toBeVisible();
+    await dialog.getByRole("button", { name: tp.quiz.next }).click();
+    await dialog.getByRole("button", { name: tp.quiz.true }).click();
+    await expect(dialog.getByText(tp.quiz.notQuite)).toBeVisible();
+    await dialog.getByRole("button", { name: tp.quiz.finish }).click();
+    await expect(dialog.getByText("1 / 2")).toBeVisible();
+    await expect(dialog.getByText(s.lessonClosing)).toBeVisible();
+    await dialog.getByRole("button", { name: tp.lesson.again }).click();
+    await expect(dialog.getByRole("button", { name: tp.lesson.continue })).toBeVisible();
   });
 });
 

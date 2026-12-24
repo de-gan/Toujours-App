@@ -15,8 +15,8 @@ import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { LETTER_MAX } from "../../constants";
-import { newQuestion, type Draft, type DraftIssues } from "../../experiences/draft";
-import { LIMITS, PHOTO_STYLES, PUZZLE_DIFFICULTIES } from "../../experiences/schemas";
+import { newQuestion, type Draft, type DraftIssues, type QuestionDraft } from "../../experiences/draft";
+import { LIMITS, PHOTO_STYLES, PUZZLE_DIFFICULTIES, QUESTION_FORMATS } from "../../experiences/schemas";
 
 type FormProps<K extends Exclude<keyof Draft, "type">> = {
   value: Draft[K];
@@ -189,10 +189,26 @@ function Rows<T>({
 
 /* ------------------------------------------------------------------ forms */
 
-export function LetterForm({ value, onChange, issues }: FormProps<"letter">) {
+/** Long text with the letters' own marks (**bold**, *italic*, paragraphs), with a small toolbar and shortcuts. */
+function MarkupField({
+  label,
+  hint,
+  value,
+  onChange,
+  max,
+  error,
+  minHeight = "min-h-72",
+}: {
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (value: string) => void;
+  max: number;
+  error?: string;
+  minHeight?: string;
+}) {
   const { t } = useI18n();
   const tf = t.surprises.editor.forms;
-  const issue = useIssue(issues);
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
   const apply = (mark: "**" | "*") => {
@@ -200,61 +216,81 @@ export function LetterForm({ value, onChange, issues }: FormProps<"letter">) {
     if (!element) return;
     const sel: Selection = { value: element.value, start: element.selectionStart, end: element.selectionEnd };
     const next = toggleWrap(sel, mark);
-    onChange({ ...value, body: next.value });
+    onChange(next.value);
     requestAnimationFrame(() => {
       element.focus();
       element.setSelectionRange(next.start, next.end);
     });
   };
-  const error = issue("config.body");
+  const described = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  return (
+    <div className="flex flex-col gap-2.5">
+      <Label htmlFor={id}>{label}</Label>
+      <div role="toolbar" aria-label={tf.formatting} className="flex items-center gap-1 border-b border-line pb-2">
+        {(
+          [
+            { label: tf.bold, icon: Bold, mark: "**" },
+            { label: tf.italic, icon: Italic, mark: "*" },
+          ] as const
+        ).map(({ label: markLabel, icon: Icon, mark }) => (
+          <button
+            key={mark}
+            type="button"
+            aria-label={markLabel}
+            title={markLabel}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => apply(mark)}
+            className="grid size-11 cursor-pointer place-items-center rounded-control text-ink-soft transition-colors hover:bg-stone hover:text-ink"
+          >
+            <Icon aria-hidden strokeWidth={1.5} className="size-4.5" />
+          </button>
+        ))}
+        <span className="ml-auto hidden text-caption text-ink-soft sm:block">{tf.letterHint}</span>
+      </div>
+      <Textarea
+        id={id}
+        ref={area}
+        value={value}
+        maxLength={max}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={described}
+        onKeyDown={(event) => {
+          const key = event.key.toLowerCase();
+          if ((event.metaKey || event.ctrlKey) && (key === "b" || key === "i")) {
+            event.preventDefault();
+            apply(key === "b" ? "**" : "*");
+          }
+        }}
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(minHeight, "font-serif text-[1.05rem] leading-relaxed")}
+      />
+      {hint && !error ? (
+        <p id={`${id}-hint`} className="text-caption text-ink-soft">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-caption text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function LetterForm({ value, onChange, issues }: FormProps<"letter">) {
+  const { t } = useI18n();
+  const tf = t.surprises.editor.forms;
+  const issue = useIssue(issues);
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2.5">
-        <Label htmlFor={id}>{tf.letterBody}</Label>
-        <div role="toolbar" aria-label={tf.formatting} className="flex items-center gap-1 border-b border-line pb-2">
-          {(
-            [
-              { label: tf.bold, icon: Bold, mark: "**" },
-              { label: tf.italic, icon: Italic, mark: "*" },
-            ] as const
-          ).map(({ label, icon: Icon, mark }) => (
-            <button
-              key={mark}
-              type="button"
-              aria-label={label}
-              title={label}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => apply(mark)}
-              className="grid size-11 cursor-pointer place-items-center rounded-control text-ink-soft transition-colors hover:bg-stone hover:text-ink"
-            >
-              <Icon aria-hidden strokeWidth={1.5} className="size-4.5" />
-            </button>
-          ))}
-          <span className="ml-auto hidden text-caption text-ink-soft sm:block">{tf.letterHint}</span>
-        </div>
-        <Textarea
-          id={id}
-          ref={area}
-          value={value.body}
-          maxLength={LETTER_MAX}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          onKeyDown={(event) => {
-            const key = event.key.toLowerCase();
-            if ((event.metaKey || event.ctrlKey) && (key === "b" || key === "i")) {
-              event.preventDefault();
-              apply(key === "b" ? "**" : "*");
-            }
-          }}
-          onChange={(event) => onChange({ ...value, body: event.target.value })}
-          className="min-h-72 font-serif text-[1.05rem] leading-relaxed"
-        />
-        {error ? (
-          <p id={`${id}-error`} role="alert" className="text-caption text-danger">
-            {error}
-          </p>
-        ) : null}
-      </div>
+      <MarkupField
+        label={tf.letterBody}
+        value={value.body}
+        max={LETTER_MAX}
+        error={issue("config.body")}
+        onChange={(body) => onChange({ ...value, body })}
+      />
       <DateField label={tf.letterDate} value={value.date} onChange={(date) => onChange({ ...value, date })} />
     </div>
   );
@@ -316,69 +352,138 @@ export function MediaForm({ value, onChange, issues }: FormProps<"media">) {
   );
 }
 
-export function QuizForm({ value, onChange, issues }: FormProps<"quiz">) {
+/** A typed question's accepted answers: any one of them counts. */
+function AcceptedAnswers({
+  answers,
+  onChange,
+  issues,
+  base,
+}: {
+  answers: string[];
+  onChange: (answers: string[]) => void;
+  issues: DraftIssues;
+  /** Where their problems are keyed ("secret.answers.0.accepted"). */
+  base: string;
+}) {
+  const { t } = useI18n();
+  const tf = t.surprises.editor.forms;
+  const issue = useIssue(issues);
+  const error = issue(base, ...answers.map((_, i) => `${base}.${i}`));
+  return (
+    <fieldset className="flex flex-col gap-2.5">
+      <legend className="mb-1 text-small text-ink-soft">{tf.answers}</legend>
+      {answers.map((answer, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <Input
+            value={answer}
+            maxLength={LIMITS.answer}
+            aria-label={interpolate(tf.answer, { n: i + 1 })}
+            aria-invalid={issues[`${base}.${i}`] || (issues[base] && !answer.trim()) ? true : undefined}
+            onChange={(event) => onChange(answers.map((a, j) => (j === i ? event.target.value : a)))}
+          />
+          <Button
+            type="button"
+            size="icon"
+            variant="quiet"
+            aria-label={interpolate(tf.removeAnswer, { n: i + 1 })}
+            disabled={answers.length <= 1}
+            onClick={() => onChange(answers.filter((_, j) => j !== i))}
+          >
+            <Trash2 strokeWidth={1.5} />
+          </Button>
+        </div>
+      ))}
+      <p className="text-caption text-ink-soft">{tf.typedHint}</p>
+      {error ? (
+        <p role="alert" className="text-caption text-danger">
+          {error}
+        </p>
+      ) : null}
+      <div>
+        <Button
+          type="button"
+          variant="quiet"
+          size="sm"
+          disabled={answers.length >= LIMITS.answers}
+          onClick={() => onChange([...answers, ""])}
+        >
+          <Plus aria-hidden strokeWidth={1.5} />
+          {tf.addAnswer}
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
+
+/** A quiz's questions (a quiz's or a lesson's): prompt, kind, options with the right one marked, explanation. */
+function QuestionsField({
+  name,
+  questions,
+  onChange,
+  issues,
+}: {
+  /** Keeps each question's radio group apart. */
+  name: string;
+  questions: QuestionDraft[];
+  onChange: (questions: QuestionDraft[]) => void;
+  issues: DraftIssues;
+}) {
   const { t } = useI18n();
   const tf = t.surprises.editor.forms;
   const tp = t.surprises.play.quiz;
   const issue = useIssue(issues);
   return (
-    <div className="flex flex-col gap-7">
-      <TextField
-        label={tf.intro}
-        hint={tf.quizIntroHint}
-        value={value.intro}
-        max={LIMITS.intro}
-        multiline
-        serif
-        error={issue("config.intro")}
-        onChange={(intro) => onChange({ ...value, intro })}
-      />
-      <Rows
-        legend={tf.questions}
-        items={value.questions}
-        onChange={(questions) => onChange({ ...value, questions })}
-        min={1}
-        max={LIMITS.questions}
-        make={() => newQuestion()}
-        addLabel={tf.addQuestion}
-        itemLabel={(i) => interpolate(tf.question, { n: i + 1 })}
-        error={issue("config.questions")}
-      >
-        {(question, qi, update) => {
-          const base = `config.questions.${qi}`;
-          const choices = question.format === "truefalse" ? [tp.true, tp.false] : question.options;
-          return (
-            <div className="flex flex-col gap-4">
-              <TextField
-                label={tf.prompt}
-                value={question.prompt}
-                max={LIMITS.prompt}
-                error={issue(`${base}.prompt`)}
-                onChange={(prompt) => update({ ...question, prompt })}
+    <Rows
+      legend={tf.questions}
+      items={questions}
+      onChange={onChange}
+      min={1}
+      max={LIMITS.questions}
+      make={() => newQuestion()}
+      addLabel={tf.addQuestion}
+      itemLabel={(i) => interpolate(tf.question, { n: i + 1 })}
+      error={issue("config.questions")}
+    >
+      {(question, qi, update) => {
+        const base = `config.questions.${qi}`;
+        const choices = question.format === "truefalse" ? [tp.true, tp.false] : question.options;
+        return (
+          <div className="flex flex-col gap-4">
+            <TextField
+              label={tf.prompt}
+              value={question.prompt}
+              max={LIMITS.prompt}
+              error={issue(`${base}.prompt`)}
+              onChange={(prompt) => update({ ...question, prompt })}
+            />
+            <Choice
+              legend={tf.format}
+              value={question.format}
+              onChange={(format) =>
+                update({
+                  ...question,
+                  format,
+                  options: format === "choice" ? (question.options.length >= 2 ? question.options : ["", ""]) : question.options,
+                  correct: format === "truefalse" ? Math.min(question.correct, 1) : question.correct,
+                })
+              }
+              options={QUESTION_FORMATS.map((format) => ({ value: format, label: tf.formats[format] }))}
+            />
+            {question.format === "typed" ? (
+              <AcceptedAnswers
+                answers={question.accepted}
+                onChange={(accepted) => update({ ...question, accepted })}
+                issues={issues}
+                base={`secret.answers.${qi}.accepted`}
               />
-              <Choice
-                legend={tf.format}
-                value={question.format}
-                onChange={(format) =>
-                  update({
-                    ...question,
-                    format,
-                    options: format === "choice" ? (question.options.length >= 2 ? question.options : ["", ""]) : question.options,
-                    correct: format === "truefalse" ? Math.min(question.correct, 1) : question.correct,
-                  })
-                }
-                options={[
-                  { value: "choice", label: tf.formats.choice },
-                  { value: "truefalse", label: tf.formats.truefalse },
-                ]}
-              />
+            ) : (
               <fieldset className="flex flex-col gap-2.5">
                 <legend className="mb-1 text-small text-ink-soft">{tf.optionsLegend}</legend>
                 {choices.map((choice, oi) => (
                   <div key={oi} className="flex items-center gap-3">
                     <input
                       type="radio"
-                      name={`quiz-${qi}-correct`}
+                      name={`${name}-${qi}-correct`}
                       checked={question.correct === oi}
                       onChange={() => update({ ...question, correct: oi })}
                       aria-label={interpolate(tf.markCorrect, { n: oi + 1 })}
@@ -438,19 +543,40 @@ export function QuizForm({ value, onChange, issues }: FormProps<"quiz">) {
                   </div>
                 ) : null}
               </fieldset>
-              <TextField
-                label={tf.explanation}
-                hint={tf.explanationHint}
-                value={question.explanation}
-                max={LIMITS.explanation}
-                multiline
-                error={issue(`secret.answers.${qi}.explanation`)}
-                onChange={(explanation) => update({ ...question, explanation })}
-              />
-            </div>
-          );
-        }}
-      </Rows>
+            )}
+            <TextField
+              label={tf.explanation}
+              hint={tf.explanationHint}
+              value={question.explanation}
+              max={LIMITS.explanation}
+              multiline
+              error={issue(`secret.answers.${qi}.explanation`)}
+              onChange={(explanation) => update({ ...question, explanation })}
+            />
+          </div>
+        );
+      }}
+    </Rows>
+  );
+}
+
+export function QuizForm({ value, onChange, issues }: FormProps<"quiz">) {
+  const { t } = useI18n();
+  const tf = t.surprises.editor.forms;
+  const issue = useIssue(issues);
+  return (
+    <div className="flex flex-col gap-7">
+      <TextField
+        label={tf.intro}
+        hint={tf.quizIntroHint}
+        value={value.intro}
+        max={LIMITS.intro}
+        multiline
+        serif
+        error={issue("config.intro")}
+        onChange={(intro) => onChange({ ...value, intro })}
+      />
+      <QuestionsField name="quiz" questions={value.questions} onChange={(questions) => onChange({ ...value, questions })} issues={issues} />
       <TextField
         label={tf.ending}
         hint={tf.quizEndingHint}
@@ -700,43 +826,29 @@ export function MysteryForm({ value, onChange, issues }: FormProps<"mystery">) {
   );
 }
 
-export function FortuneForm({ value, onChange, issues }: FormProps<"fortune">) {
+export function LessonForm({ value, onChange, issues }: FormProps<"lesson">) {
   const { t } = useI18n();
   const tf = t.surprises.editor.forms;
   const issue = useIssue(issues);
   return (
     <div className="flex flex-col gap-7">
-      <Rows
-        legend={tf.fortunes}
-        items={value.fortunes}
-        onChange={(fortunes) => onChange({ ...value, fortunes })}
-        min={1}
-        max={LIMITS.fortunes}
-        make={() => ""}
-        addLabel={tf.addFortune}
-        itemLabel={(i) => interpolate(tf.fortune, { n: i + 1 })}
-        error={issue("config.fortunes")}
-      >
-        {(fortune, i, update) => (
-          <Textarea
-            value={fortune}
-            maxLength={LIMITS.fortune}
-            aria-label={interpolate(tf.fortune, { n: i + 1 })}
-            aria-invalid={issues[`config.fortunes.${i}`] ? true : undefined}
-            className="min-h-20 font-serif"
-            onChange={(event) => update(event.target.value)}
-          />
-        )}
-      </Rows>
-      <TextField
-        label={tf.ending}
-        hint={tf.optional}
-        value={value.ending}
-        max={LIMITS.ending}
-        multiline
-        serif
-        error={issue("config.ending")}
-        onChange={(ending) => onChange({ ...value, ending })}
+      <MarkupField
+        label={tf.lessonBody}
+        hint={tf.lessonBodyHint}
+        value={value.lesson}
+        max={LIMITS.lesson}
+        error={issue("config.lesson")}
+        onChange={(lesson) => onChange({ ...value, lesson })}
+      />
+      <QuestionsField name="lesson" questions={value.questions} onChange={(questions) => onChange({ ...value, questions })} issues={issues} />
+      <MarkupField
+        label={tf.closing}
+        hint={tf.closingHint}
+        value={value.closing}
+        max={LIMITS.closing}
+        error={issue("config.closing")}
+        minHeight="min-h-40"
+        onChange={(closing) => onChange({ ...value, closing })}
       />
     </div>
   );

@@ -8,7 +8,7 @@
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import type { Checker, PresentContentsView } from "../types";
-import { FortuneExperience } from "./fortune";
+import { LessonExperience } from "./lesson";
 import { LetterExperience } from "./letter";
 import { MediaExperience } from "./media";
 import { MysteryExperience } from "./mystery";
@@ -39,8 +39,8 @@ function Body({ contents, checker }: { contents: PresentContentsView; checker: C
       return <WheelExperience config={content.config} />;
     case "mystery":
       return <MysteryExperience title={title} config={content.config} checker={checker} />;
-    case "fortune":
-      return <FortuneExperience config={content.config} />;
+    case "lesson":
+      return <LessonExperience title={title} config={content.config} checker={checker} />;
   }
 }
 
