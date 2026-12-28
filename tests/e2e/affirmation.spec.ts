@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "./fixtures";
 import { readAffirmationDay } from "../../src/features/affirmation/schemas";
 import en from "../../src/i18n/dictionaries/en";
 import { credentials, partnerCredentials, signedOut } from "./credentials";

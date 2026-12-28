@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "./fixtures";
 import { countdownSchema } from "../../src/features/countdowns/schemas";
 import { byCountdownOrder, countdownPhase, daysToGo, daysUntil } from "../../src/features/countdowns/time";
 import { countdown as clock } from "../../src/features/home/time";
