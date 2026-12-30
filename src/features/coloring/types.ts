@@ -37,7 +37,7 @@ export type OpenWork = {
   source: WorkSource;
   page: Page;
   mine: boolean;
-  /** The original photo, for the person who uploaded it only. */
+  /** The original photo: for whoever uploaded it, and for both once a shared colouring is finished. */
   photoUrl: string | null;
 };
 

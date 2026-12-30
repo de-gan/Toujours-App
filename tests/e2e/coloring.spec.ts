@@ -112,7 +112,18 @@ test.describe("on the design page", () => {
     await page.getByLabel("Titre").fill("Un cœur");
     await page.getByRole("button", { name: "Enregistrer et colorier" }).click();
     await expect(sheet(page)).toBeVisible();
-    expect(await page.locator("[data-area]").count()).toBeGreaterThanOrEqual(3);
+    const areas = await page.locator("[data-area]").count();
+    expect(areas).toBeGreaterThanOrEqual(3);
+
+    // The photo comes back once the picture is finished, not before.
+    const photo = page.getByRole("button", { name: "Voir la photo" });
+    await expect(photo).toHaveCount(0);
+    await fill(page, areas);
+    await expect(photo).toBeVisible();
+    await expect.poll(() => photo.locator("img").evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(600);
+    const [drawing, beside] = [await sheet(page).boundingBox(), await photo.boundingBox()];
+    expect(Math.abs(drawing!.height - beside!.height)).toBeLessThanOrEqual(1);
+    expect(beside!.y).toBeGreaterThanOrEqual(drawing!.y + drawing!.height - 1);
   });
 });
 
@@ -189,8 +200,23 @@ test.describe.serial("in the test couple's book", () => {
       await expect(b.getByRole("heading", { name: "Finished", exact: true })).toBeVisible();
       await expect(a.getByRole("heading", { name: "Finished", exact: true })).toBeVisible({ timeout: 20_000 });
 
-      // The owner still has the photo beside it.
+      // The photo it came from appears beside it for both, by itself.
+      for (const page of [a, b]) {
+        const photo = page.getByRole("button", { name: "See the photo" });
+        await expect(photo).toBeVisible({ timeout: 20_000 });
+        await expect.poll(() => photo.locator("img").evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      }
+      // Its address ran out meanwhile: a new one is asked for (they differ by the second).
+      let refused = 0;
+      await a.route("**/storage/v1/object/sign/**", async (route) => {
+        refused++;
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        await route.abort();
+      }, { times: 1 });
       await a.reload();
+      const beside = a.getByRole("button", { name: "See the photo" }).locator("img");
+      await expect.poll(() => beside.evaluate((element) => (element as HTMLImageElement).naturalWidth), { timeout: 15_000 }).toBeGreaterThan(0);
+      expect(refused).toBe(1);
       await a.getByRole("button", { name: "See the photo" }).click();
       const image = a.getByRole("dialog").last().getByRole("img", { name: title });
       await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);

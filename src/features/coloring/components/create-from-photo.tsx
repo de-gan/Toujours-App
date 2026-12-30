@@ -51,7 +51,7 @@ export function CreateFromPhoto({
   userId: string;
   /** The design page keeps pages in memory instead. */
   save?: (input: SavePageInput) => Promise<ColoringResult<string>>;
-  onSaved?: (id: string, page: Page) => void;
+  onSaved?: (id: string, page: Page, photo: File | null) => void;
 }) {
   const { locale, t } = useI18n();
   const tc = t.coloring;
@@ -134,7 +134,7 @@ export function CreateFromPhoto({
       const saved = await save({ title, preset: result.for.preset, page: result.page, thumb, photo: kept });
       if (!saved.ok) return void toast.error(tc.errors[saved.error]);
       uploaded = [];
-      if (onSaved) onSaved(saved.data, result.page);
+      if (onSaved) onSaved(saved.data, result.page, keepPhoto ? file : null);
       else router.push(workPath(locale, saved.data));
     } catch {
       toast.error(t.media.uploadErrors.network);

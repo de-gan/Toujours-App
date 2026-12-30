@@ -549,7 +549,8 @@ const en = {
     share: {
       start: "Color it with {name}",
       startHint: "You’ll both see the same picture and fill it together.",
-      photoHint: "They’ll see the coloring page, not your photo.",
+      photoHint: "You’ll fill it together. They’ll see your photo too, once it’s finished.",
+      pageHint: "They’ll see the coloring page. No photo was kept with it.",
       stop: "Stop sharing with {name}",
       stopHint: "Everything colored so far stays in yours.",
       on: "{name} can now color it with you.",
@@ -557,7 +558,7 @@ const en = {
       here: "{name} is coloring too",
       badge: "Shared by the two of you",
     },
-    photo: { see: "See the photo", title: "The photo", hint: "Only you can see it." },
+    photo: { see: "See the photo", title: "The photo", hint: "Only you can see it.", sharedHint: "You both see it once the picture is finished." },
     again: {
       label: "Start over",
       title: "Start over?",
@@ -616,7 +617,7 @@ const en = {
       namePlaceholder: "Us, last summer",
       nameNeeded: "Give it a title.",
       keep: "Keep the photo with it",
-      keepHint: "To look at beside the finished picture. Only you can see it.",
+      keepHint: "It appears beside the finished picture. Only you see it, unless you share the coloring.",
       save: "Save and start coloring",
       saving: "Saving…",
     },

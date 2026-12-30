@@ -80,6 +80,27 @@ export function ColoringScreen({
     wasFinished.current = completedAt !== null;
   }, [completedAt]);
 
+  // The photo's address lasts an hour, and a picture can take longer: ask for a
+  // new one when it no longer loads, once, then do without.
+  const [photoLost, setPhotoLost] = useState(false);
+  const renewing = useRef(false);
+  const photoFailed = () => {
+    if (renewing.current) return setPhotoLost(true);
+    renewing.current = true;
+    router.refresh();
+  };
+  const photoUrl = photoLost ? null : work.photoUrl;
+
+  // My partner's photo opens to me once the server knows we finished: read it then, once.
+  const confirmed = useColoring(store, (s) => s.confirmed);
+  const looked = useRef(confirmed);
+  const theirs = work.source.kind === "photo" && !work.mine;
+  useEffect(() => {
+    if (confirmed && !looked.current && theirs && !work.photoUrl) router.refresh();
+    looked.current = confirmed;
+  }, [confirmed, theirs, work.photoUrl, router]);
+  const photoHint = shared ? tc.photo.sharedHint : tc.photo.hint;
+
   // The page behind stays put.
   useEffect(() => {
     const { overflow } = document.documentElement.style;
@@ -165,24 +186,39 @@ export function ColoringScreen({
         <div className="h-full origin-left bg-brand transition-transform duration-300 ease-out-soft" style={{ transform: `scaleX(${filled / total})` }} />
       </div>
 
-      <div className="relative min-h-0 flex-1 bg-plate">
-        <Sheet
-          ref={sheet}
-          store={store}
-          label={interpolate(tc.sheetLabel, { title })}
-          onWrong={(color) => setHint({ color, at: Date.now() })}
-          className="h-full"
-        />
-        <div className="absolute right-3 bottom-3 flex flex-col gap-2">
-          {completedAt ? null : (
-            <Tool floating label={tc.find} onClick={() => sheet.current?.find()}>
-              <LocateFixed aria-hidden strokeWidth={1.4} className={icon} />
+      <div className="flex min-h-0 flex-1 flex-col bg-plate landscape:flex-row">
+        <div className="relative min-h-0 min-w-0 flex-1">
+          <Sheet
+            ref={sheet}
+            store={store}
+            label={interpolate(tc.sheetLabel, { title })}
+            onWrong={(color) => setHint({ color, at: Date.now() })}
+            className="h-full"
+          />
+          <div className="absolute right-3 bottom-3 flex flex-col gap-2">
+            {completedAt ? null : (
+              <Tool floating label={tc.find} onClick={() => sheet.current?.find()}>
+                <LocateFixed aria-hidden strokeWidth={1.4} className={icon} />
+              </Tool>
+            )}
+            <Tool floating label={tc.fit} onClick={() => sheet.current?.fit()}>
+              <Maximize aria-hidden strokeWidth={1.4} className="size-5" />
             </Tool>
-          )}
-          <Tool floating label={tc.fit} onClick={() => sheet.current?.fit()}>
-            <Maximize aria-hidden strokeWidth={1.4} className="size-5" />
-          </Tool>
+          </div>
         </div>
+        {/* Finished: the photo it came from, the same size beside it. A press opens it larger. */}
+        {completedAt && photoUrl ? (
+          <button
+            type="button"
+            aria-label={tc.photo.see}
+            onClick={() => setAsk("photo")}
+            className="relative min-h-0 min-w-0 flex-1 animate-rise-in cursor-pointer focus-visible:-outline-offset-2"
+          >
+            {/* A private, signed photo: it must not pass through the shared image optimizer. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photoUrl} alt="" onLoad={() => (renewing.current = false)} onError={photoFailed} className="absolute top-3.5 left-3.5 size-[calc(100%-1.75rem)] object-contain" />
+          </button>
+        ) : null}
       </div>
 
       <footer className="shrink-0 pb-[env(safe-area-inset-bottom)]">
@@ -195,7 +231,6 @@ export function ColoringScreen({
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <Button onClick={download} disabled={busy}>{tc.finished.save}</Button>
               <Button variant="quiet" onClick={() => sheet.current?.replay()}>{tc.finished.replay}</Button>
-              {work.photoUrl ? <Button variant="quiet" onClick={() => setAsk("photo")}>{tc.photo.see}</Button> : null}
             </div>
           </div>
         ) : (
@@ -207,9 +242,9 @@ export function ColoringScreen({
         <DialogContent title={title} description={plural(tc.areas, total, locale)}>
           <ul className="-mx-2 flex flex-col">
             {partner && work.mine ? (
-              <Row icon={<UsersRound />} label={interpolate(shared ? tc.share.stop : tc.share.start, { name })} hint={shared ? tc.share.stopHint : work.source.kind === "photo" ? tc.share.photoHint : tc.share.startHint} onClick={share} disabled={busy} />
+              <Row icon={<UsersRound />} label={interpolate(shared ? tc.share.stop : tc.share.start, { name })} hint={shared ? tc.share.stopHint : work.source.kind !== "photo" ? tc.share.startHint : work.photoUrl ? tc.share.photoHint : tc.share.pageHint} onClick={share} disabled={busy} />
             ) : null}
-            {work.photoUrl ? <Row icon={<ImageIcon />} label={tc.photo.see} hint={tc.photo.hint} onClick={() => setAsk("photo")} /> : null}
+            {photoUrl && (work.mine || completedAt) ? <Row icon={<ImageIcon />} label={tc.photo.see} hint={photoHint} onClick={() => setAsk("photo")} /> : null}
             <Row icon={<RotateCcw />} label={tc.again.label} onClick={() => setAsk("again")} disabled={filled === 0} />
             {work.mine ? <Row icon={<Trash2 />} label={tc.remove.label} onClick={() => setAsk("remove")} /> : null}
           </ul>
@@ -232,10 +267,10 @@ export function ColoringScreen({
         </DialogContent>
       </Dialog>
       <Dialog open={ask === "photo"} onOpenChange={(open) => !open && setAsk(null)}>
-        <DialogContent title={tc.photo.title} description={tc.photo.hint}>
+        <DialogContent title={tc.photo.title} description={photoHint}>
           {/* A private, signed photo: it must not pass through the shared image optimizer. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {work.photoUrl ? <img src={work.photoUrl} alt={title} className="max-h-[60dvh] w-full rounded-media object-contain" /> : null}
+          {photoUrl ? <img src={photoUrl} alt={title} onLoad={() => (renewing.current = false)} onError={photoFailed} className="max-h-[60dvh] w-full rounded-media object-contain" /> : null}
         </DialogContent>
       </Dialog>
       <Dialog open={gone} onOpenChange={() => router.replace(coloringPath(locale))}>

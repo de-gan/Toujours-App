@@ -84,6 +84,15 @@ begin
   select count(*) into c from public.coloring_works; k := k + 1; if c <> 3 then f := f || ('shared.seen:' || c); end if;
   k := k + 1; if not exists (select 1 from public.coloring_pages where id = p) then f := f || text 'page.shared'; end if;
   k := k + 1; if exists (select 1 from public.media_assets where id = m) then f := f || text 'photo.leaked'; end if;
+  k := k + 1; if public.can_view_media(m) then f := f || text 'photo.file.leaked'; end if;
+  -- Finished together: the photo behind it is for both, its file too. Not after a fresh start.
+  perform public.coloring_fill(wp, 1, array[0, 1, 2], null);
+  k := k + 1; if not exists (select 1 from public.media_assets where id = m) or not public.can_view_media(m) then f := f || text 'photo.finished'; end if;
+  update public.media_assets set visibility = 'shared' where id = m; delete from public.media_assets where id = m;
+  k := k + 1; if (select visibility from public.media_assets where id = m) is distinct from 'hidden' then f := f || text 'photo.partner.write'; end if;
+  perform public.coloring_reset(wp);
+  k := k + 1; if exists (select 1 from public.media_assets where id = m) or public.can_view_media(m) then f := f || text 'photo.reset'; end if;
+  perform public.coloring_fill(wp, 2, array[0, 1, 2], null);
   st := public.coloring_fill(w, 1, array[2], null);
   k := k + 1; if st -> 'filled' <> '[0, 1, 2]' then f := f || text 'together'; end if;
   e := null; begin perform public.coloring_share(w, false); exception when others then e := sqlerrm; end;
@@ -104,6 +113,7 @@ begin
   ------------------------------------------------------------------ an outsider
   reset role; perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true); set local role authenticated;
   k := k + 1; if exists (select 1 from public.coloring_works) or exists (select 1 from public.coloring_pages) then f := f || text 'outsider.seen'; end if;
+  k := k + 1; if exists (select 1 from public.media_assets where id = m) or public.can_view_media(m) then f := f || text 'outsider.photo'; end if;
   e := null; begin perform public.coloring_fill(w, 2, array[1], null); exception when others then e := sqlerrm; end;
   k := k + 1; if e is distinct from 'coloring:not_found' then f := f || text 'outsider.fill'; end if;
   e := null; begin insert into public.coloring_pages (space_id, created_by, title, preset, geometry, region_count, color_count, thumb)
@@ -118,6 +128,11 @@ begin
   ------------------------------------------------------------------ taking things back, leaving
   reset role; perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.coloring_share(wp, false);
+  -- Finished but no longer shared: the photo is its owner's alone again.
+  reset role; perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true); set local role authenticated;
+  k := k + 1; if exists (select 1 from public.media_assets where id = m) or public.can_view_media(m) then f := f || text 'photo.unshared'; end if;
+  reset role; perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true); set local role authenticated;
+  k := k + 1; if not exists (select 1 from public.media_assets where id = m) then f := f || text 'photo.owner'; end if;
   ws := public.coloring_start('owl', null, 9);
   e := null; begin perform public.coloring_remove(wp); exception when others then e := sqlerrm; end;
   k := k + 1; if e is distinct from 'coloring:invalid' then f := f || text 'remove.page'; end if;

@@ -87,7 +87,7 @@ src/
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
 supabase/
-  migrations/              46 forward-only migrations, all applied to production
+  migrations/              47 forward-only migrations, all applied to production
   tests/world/             10 SQL suites (rolled back; run against production)
   tests/coloring/          1 SQL suite, run the same way
   baseline/                schema snapshot from 2026-12-11 (stale: predates 17 migrations)

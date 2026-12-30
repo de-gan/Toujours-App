@@ -33,15 +33,15 @@ function memory(page: Page): ScreenBackend {
 export function ColoringDemo({ pages }: { pages: { id: IllustrationId; page: Page }[] }) {
   const { t } = useI18n();
   const [open, setOpen] = useState<{ work: OpenWork; backend: ScreenBackend } | null>(null);
-  const start = (page: Page, source: OpenWork["source"]) => {
+  const start = (page: Page, source: OpenWork["source"], photo: File | null = null) => {
     const state: WorkState = { id: ID, filled: [], round: 1, version: 1, shared: false, completedAt: null };
     localStorage.removeItem(`toujours:coloring:${ID}`);
-    setOpen({ work: { state, source, page, mine: true, photoUrl: null }, backend: memory(page) });
+    setOpen({ work: { state, source, page, mine: true, photoUrl: photo && URL.createObjectURL(photo) }, backend: memory(page) });
   };
   if (open) return <ColoringScreen work={open.work} backend={open.backend} spaceId={null} userId="me" partner={t.together.someone} />;
   return (
     <main className="mx-auto flex max-w-wide flex-col gap-section px-gutter py-10">
-      <CreateFromPhoto spaceId="" userId="" save={async () => ({ ok: true, data: ID })} onSaved={(_, page) => start(page, { kind: "photo", id: ID, title: "Photo" })} />
+      <CreateFromPhoto spaceId="" userId="" save={async () => ({ ok: true, data: ID })} onSaved={(_, page, photo) => start(page, { kind: "photo", id: ID, title: "Photo" }, photo)} />
       <ul className={galleryGrid}>
         {pages.map(({ id, page }) => (
           <li key={id}>

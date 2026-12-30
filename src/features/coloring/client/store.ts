@@ -25,6 +25,8 @@ export type Snapshot = {
   canUndo: boolean;
   shared: boolean;
   completedAt: string | null;
+  /** The server knows it is finished: what that opens (the partner's photo) can be read. */
+  confirmed: boolean;
   saving: "saved" | "saving" | "offline";
   /** The work was removed, or is no longer shared with this person. */
   gone: boolean;
@@ -62,7 +64,7 @@ export class ColoringStore {
     this.version = state.version;
     this.snapshot = {
       color: null, left: [], filled: 0, total: page.regions.length, canUndo: false,
-      shared: state.shared, completedAt: state.completedAt, saving: "saved", gone: false,
+      shared: state.shared, completedAt: state.completedAt, confirmed: state.completedAt !== null, saving: "saved", gone: false,
     };
     this.update({});
     this.update({ color: this.nextColor(-1) });
@@ -228,7 +230,7 @@ export class ColoringStore {
       this.adding.clear();
       this.removing.clear();
       this.history = [];
-      this.update({ shared: state.shared, completedAt: state.completedAt });
+      this.update({ shared: state.shared, completedAt: state.completedAt, confirmed: state.completedAt !== null });
       this.update({ color: this.nextColor(-1) });
       this.keep();
       this.paint(this.page.regions.map((_, i) => i), "reset");
@@ -242,7 +244,7 @@ export class ColoringStore {
     this.filled = next;
     this.history = state.completedAt ? [] : this.history.filter((area) => next.has(area));
     const finishedHere = next.size === this.page.regions.length ? this.snapshot.completedAt : null;
-    this.update({ shared: state.shared, completedAt: state.completedAt ?? finishedHere });
+    this.update({ shared: state.shared, completedAt: state.completedAt ?? finishedHere, confirmed: state.completedAt !== null });
     const { color, left } = this.snapshot;
     if (color === null || left[color] === 0) this.update({ color: this.nextColor(color ?? -1) });
     this.paint(changed, "other");

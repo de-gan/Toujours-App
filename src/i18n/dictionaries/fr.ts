@@ -544,7 +544,8 @@ const fr: Dictionary = {
     share: {
       start: "Colorier avec {name}",
       startHint: "Vous verrez la même image et la remplirez ensemble.",
-      photoHint: "Votre partenaire verra le coloriage, pas votre photo.",
+      photoHint: "Vous le remplirez ensemble. Votre partenaire verra aussi votre photo, une fois le coloriage terminé.",
+      pageHint: "Votre partenaire verra le coloriage. Aucune photo n’a été gardée avec lui.",
       stop: "Ne plus partager avec {name}",
       stopHint: "Tout ce qui est déjà colorié reste dans le vôtre.",
       on: "{name} peut maintenant colorier avec vous.",
@@ -552,7 +553,7 @@ const fr: Dictionary = {
       here: "{name} colorie aussi",
       badge: "Partagé entre vous deux",
     },
-    photo: { see: "Voir la photo", title: "La photo", hint: "Vous seul(e) pouvez la voir." },
+    photo: { see: "Voir la photo", title: "La photo", hint: "Vous seul(e) pouvez la voir.", sharedHint: "Visible par vous deux une fois le coloriage terminé." },
     again: {
       label: "Recommencer",
       title: "Recommencer\u00a0?",
@@ -611,7 +612,7 @@ const fr: Dictionary = {
       namePlaceholder: "Nous, l’été dernier",
       nameNeeded: "Donnez-lui un titre.",
       keep: "Garder la photo avec",
-      keepHint: "Pour la regarder à côté de l’image terminée. Vous seul(e) pouvez la voir.",
+      keepHint: "Elle apparaît à côté de l’image terminée. Vous seul(e) la voyez, sauf si vous partagez le coloriage.",
       save: "Enregistrer et colorier",
       saving: "Enregistrement…",
     },

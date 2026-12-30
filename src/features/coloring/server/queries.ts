@@ -122,7 +122,8 @@ export async function loadWork(supabase: Supabase, member: Member, id: string): 
     ...base,
     source: { kind: "photo", id: page.id, title: page.title },
     page: drawing.data,
-    photoUrl: base.mine && page.source_media_id ? await signPhoto(supabase, member, page.source_media_id) : null,
+    // RLS decides: the partner's photo is there only once a shared colouring is finished.
+    photoUrl: page.source_media_id && (base.mine || row.completed_at) ? await signPhoto(supabase, member, page.source_media_id) : null,
   };
 }
 
