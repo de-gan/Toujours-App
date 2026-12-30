@@ -22,7 +22,7 @@ export function useJarLive(spaceId: string, onChange: () => void) {
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let dropped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // Several changes in a row (a note and its translation) become one refresh.
+    // Several changes in a row become one refresh.
     const soon = () => {
       clearTimeout(timer);
       timer = setTimeout(() => changed(), 250);

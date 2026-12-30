@@ -31,7 +31,7 @@ import {
   type SpeciesId,
 } from "../../constants";
 import { isBurning, surfaceReady } from "../../house/look";
-import { grownSpecies, keepsakeShown, nextValue, noteText, placesOf, roomLife, timedUntil, vesselChoices } from "../../house/life";
+import { grownSpecies, keepsakeShown, nextValue, placesOf, roomLife, timedUntil, vesselChoices } from "../../house/life";
 import type { WorldFurnishing, WorldNote, WorldState } from "../../model";
 import { relativeTime, sentence } from "../garden/format";
 import { ScenePanel } from "../garden/panel";
@@ -506,14 +506,12 @@ export function NotesSection() {
 
 function NoteCard({ n, locale, onEdit }: { n: WorldNote; locale: "en" | "fr"; onEdit: () => void }) {
   const { w, me, partner, nameOf, run, note, pending, preview } = useHouse();
-  const [original, setOriginal] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const own = n.by === me.id;
-  const translated = !!n.translation && n.translation.locale === locale && n.locale !== locale;
   return (
     <li className="rounded-control bg-[#fbf3dc] px-3 py-2 shadow-[0_1px_0_rgb(41_39_36/0.08)]">
-      <p className="whitespace-pre-wrap break-words font-serif text-body" lang={translated && !original ? locale : (n.locale ?? undefined)}>
-        {noteText(n, locale, original)}
+      <p className="whitespace-pre-wrap break-words font-serif text-body" lang={n.locale ?? undefined}>
+        {n.body}
       </p>
       <p className="mt-1 flex flex-wrap items-center gap-x-2 text-caption text-ink-soft">
         <span>
@@ -521,11 +519,6 @@ function NoteCard({ n, locale, onEdit }: { n: WorldNote; locale: "en" | "fr"; on
           {n.edited_at !== n.at ? ` · ${w.house.notes.edited}` : null}
         </span>
         {own && n.seen_at ? <span>· {interpolate(w.house.notes.seen, { actor: nameOf(partner?.id ?? null) })}</span> : null}
-        {translated ? (
-          <button type="button" className="cursor-pointer underline underline-offset-4" onClick={() => setOriginal(!original)}>
-            {original ? interpolate(w.house.notes.translate, { language: w.house.notes.languages[locale] }) : w.house.notes.original}
-          </button>
-        ) : null}
       </p>
       {own ? (
         <div className="mt-1 flex flex-wrap gap-2">

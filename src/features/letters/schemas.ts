@@ -14,8 +14,6 @@ const body = z
   .transform((value) => value.replace(/\s+$/, ""));
 const instant = z.iso.datetime({ offset: true }).nullable();
 
-export const letterTextSchema = z.object({ title, body });
-
 export const saveLetterSchema = z
   .object({
     id: letterIdSchema.nullable(),
@@ -27,14 +25,6 @@ export const saveLetterSchema = z
     sourceLocale: z.enum(locales),
     title,
     body,
-    /** A translation the author has reviewed for the text above, or null for none. */
-    translation: z
-      .object({
-        title,
-        body,
-        origin: z.enum(["author", "machine"]),
-      })
-      .nullable(),
   })
   .superRefine((value, ctx) => {
     if (value.category !== null && !isCategoryFor(value.type, value.category)) {

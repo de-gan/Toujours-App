@@ -254,11 +254,13 @@
        section     between a page's sections        56px phone → ~76px desktop
        intro       page header → its first content  40px phone → ~50px desktop
        subsection  a section nested in another      40px phone → 48px desktop
-     Phones keep their own minimums: room to scroll and tap, not desktop's. */
+     Phones keep their own minimums: room to scroll and tap, not desktop's.
+     The values are in --rhythm-*, below: this theme is inlined into the
+     utilities, so a page can only change them there. */
   --spacing-gutter: clamp(1.25rem, 4.5vw, 3.5rem);
-  --spacing-section: clamp(3.5rem, 2.75rem + 2.2vw, 5rem);
-  --spacing-intro: clamp(2.5rem, 2rem + 1.25vw, 3.5rem);
-  --spacing-subsection: clamp(2.5rem, 2rem + 1vw, 3rem);
+  --spacing-section: var(--rhythm-section);
+  --spacing-intro: var(--rhythm-intro);
+  --spacing-subsection: var(--rhythm-subsection);
   --spacing-nav: 4.25rem;
   --spacing-masthead: 5rem;
 
@@ -322,11 +324,17 @@
   }
 }
 
-/* Together and Letters: many short sections, set closer than the usual rhythm. */
+:root {
+  --rhythm-section: clamp(3.5rem, 2.75rem + 2.2vw, 5rem);
+  --rhythm-intro: clamp(2.5rem, 2rem + 1.25vw, 3.5rem);
+  --rhythm-subsection: clamp(2.5rem, 2rem + 1vw, 3rem);
+}
+
+/* Together and Letters: one section runs straight on from the last. */
 .rhythm-close {
-  --spacing-section: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
-  --spacing-intro: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
-  --spacing-subsection: clamp(1.5rem, 1.25rem + 0.7vw, 2rem);
+  --rhythm-section: clamp(0.25rem, 0.1rem + 0.6vw, 0.75rem);
+  --rhythm-intro: clamp(0.75rem, 0.6rem + 0.6vw, 1.25rem);
+  --rhythm-subsection: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
 }
 
 @layer base {

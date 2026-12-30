@@ -6,8 +6,7 @@
  *   quotation.
  *
  * Nothing else is interpreted, and the result is rendered as React elements:
- * user text is never treated as HTML. The same marks survive translation
- * (the translator is told to keep them) and read naturally if they don't.
+ * user text is never treated as HTML.
  */
 
 export type Inline = { text: string; bold?: boolean; italic?: boolean };

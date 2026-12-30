@@ -138,7 +138,6 @@ test.describe("input rules", () => {
     sourceLocale: "en" as const,
     title: " Hi ",
     body: "Words\n\n",
-    translation: null,
   };
 
   test("valid input is trimmed at the edges only", () => {

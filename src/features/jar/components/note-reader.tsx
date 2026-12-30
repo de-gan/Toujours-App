@@ -4,15 +4,12 @@
  * Reading a note: the folded paper opens out over the page.
  *
  * The note keeps its paper colour (in both themes), with a faint crease
- * across the middle where it was folded. The original comes first; a
- * translation into the other language, made when it was written, is one
- * tap away. Closing folds it back: nothing is lost, it stays in the jar and
+ * across the middle where it was folded. Closing folds it back: nothing is lost, it stays in the jar and
  * among the notes found.
  */
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Languages, X } from "lucide-react";
+import { X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
 import type { PartnerInk } from "@/components/brand/partner-ink";
 import { useI18n } from "@/i18n/client";
 import { formatDate, interpolate } from "@/i18n/format";
@@ -104,11 +101,6 @@ function NoteBody({
 }) {
   const { t, locale } = useI18n();
   const tj = t.jar;
-  const reduce = useReducedMotion();
-  const [translated, setTranslated] = useState(false);
-  const translation = note.translation;
-  const showing = translated && translation ? translation : { title: note.title, body: note.body };
-  const lang = translated && translation ? translation.locale : (note.sourceLocale ?? undefined);
   const day = (iso: string) => formatDate(iso, locale, "long", timeZone ?? undefined);
   const shade = PAPER[note.paper].shade;
 
@@ -146,44 +138,19 @@ function NoteBody({
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 py-6 sm:px-10">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={translated ? "translated" : "original"}
-            initial={{ opacity: 0, y: reduce ? 0 : 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: duration.base, ease: ease.outSoft }}
-            lang={lang}
-            className="flex flex-col gap-4"
+        <div lang={note.sourceLocale ?? undefined} className="flex flex-col gap-4">
+          <DialogPrimitive.Title
+            className={cn("type-heading", !note.title && "sr-only")}
           >
-            <DialogPrimitive.Title
-              className={cn("type-heading", !showing.title && "sr-only")}
-            >
-              {showing.title ?? interpolate(note.mine ? tj.reader.to : tj.reader.from, {
-                name: note.mine ? recipientName : authorName,
-              })}
-            </DialogPrimitive.Title>
-            <p className="font-serif text-[1.1875rem] leading-relaxed whitespace-pre-wrap break-words">{showing.body}</p>
-          </motion.div>
-        </AnimatePresence>
+            {note.title ?? interpolate(note.mine ? tj.reader.to : tj.reader.from, {
+              name: note.mine ? recipientName : authorName,
+            })}
+          </DialogPrimitive.Title>
+          <p className="font-serif text-[1.1875rem] leading-relaxed whitespace-pre-wrap break-words">{note.body}</p>
+        </div>
       </div>
 
-      <div className="relative flex flex-wrap items-center justify-between gap-3 border-t px-7 py-4 sm:px-10" style={{ borderColor: shade }}>
-        {translation ? (
-          <button
-            type="button"
-            aria-pressed={translated}
-            onClick={() => setTranslated((value) => !value)}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-small font-medium underline-offset-4 hover:underline"
-            style={{ color: PAPER_INK_SOFT }}
-          >
-            <Languages aria-hidden strokeWidth={1.5} className="size-4" />
-            {translated ? tj.reader.readOriginal : tj.reader.readIn[translation.locale]}
-            {translated ? <span className="font-normal">· {tj.reader.translated}</span> : null}
-          </button>
-        ) : (
-          <span />
-        )}
+      <div className="relative flex flex-wrap items-center justify-end gap-3 border-t px-7 py-4 sm:px-10" style={{ borderColor: shade }}>
         <div className="flex items-center gap-2">
           {onAnother ? (
             <button

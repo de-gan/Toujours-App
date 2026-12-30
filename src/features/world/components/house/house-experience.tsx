@@ -27,7 +27,7 @@ import { isBurning, nextHouseChange, roomLook, stepsOf, type RoomLook } from "..
 import { useWorldI18n } from "../../i18n/client";
 import type { WorldState } from "../../model";
 import { KEEPSAKE_SPOTS, ROOM, ROOMS, spotAnchor } from "../../scene/house";
-import { keepsakeShown, noteText, pieceLife, roomLife } from "../../house/life";
+import { keepsakeShown, pieceLife, roomLife } from "../../house/life";
 import { HouseMusic, storedVolume, type Voice } from "../../house/music";
 import type { FurnishingInfo } from "../../catalog";
 import worldStyles from "../../art/world.module.css";
@@ -113,7 +113,7 @@ export function HouseExperience({
   const music = useHouseMusic(hidden, room);
   const playingPiece = music.playing?.piece ?? null;
   const latest = house.notes[0];
-  const latestText = latest ? noteText(latest, locale, false) : null;
+  const latestText = latest?.body ?? null;
   const byId = useMemo(() => new Map(house.furnishings.map((f) => [f.id, f])), [house.furnishings]);
   const lifeOf = useCallback(
     (id: string, t: FurnishingInfo) => pieceLife(byId.get(id), t, { roomLamp: look.lampOn, now, playing: playingPiece, note: latestText }),

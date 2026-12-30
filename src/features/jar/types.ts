@@ -1,13 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import type { Paper } from "./constants";
 
-/** A translation of a note into the other language, made once when it was written. */
-export type NoteTranslation = { locale: Locale; title: string | null; body: string };
-
-/**
- * A note as its reader sees it: the recipient (after drawing it) or its author.
- * `translation` is only ever the current one (made from these exact words).
- */
+/** A note as its reader sees it: the recipient (after drawing it) or its author. */
 export type JarNote = {
   id: string;
   mine: boolean;
@@ -19,7 +13,6 @@ export type JarNote = {
   createdAt: string;
   /** When the recipient first drew it; null while it waits in the jar. */
   openedAt: string | null;
-  translation: NoteTranslation | null;
 };
 
 /** What the two jars hold: counts and colours, never words. */

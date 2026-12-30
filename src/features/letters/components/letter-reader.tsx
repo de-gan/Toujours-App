@@ -10,8 +10,6 @@
  * - A letter still locked for the recipient shows only its envelope: the
  *   server never sent its words (list_sealed_letters returns none). The page
  *   refreshes itself when the lock time comes, if it is within a day.
- * - The original is always shown first; a translation its author checked is
- *   one tap away, labelled as such.
  * - The author sees where the letter is (draft, on its way, sealed, opened)
  *   and can edit or delete it. RLS enforces both.
  */
@@ -20,7 +18,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Languages } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Seal } from "@/components/brand/seal";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions, DialogContent } from "@/components/ui/dialog";
@@ -319,12 +317,6 @@ function AuthorView({
         </div>
       </div>
 
-      {letter.translation && !letter.translation.current ? (
-        <p role="note" className="max-w-measure text-small text-danger">
-          {interpolate(tl.reader.translationStale, { name: partnerName })}
-        </p>
-      ) : null}
-
       <LetterPaper letter={letter} people={people} fallbackZone={fallbackZone} />
 
       <Dialog open={confirming} onOpenChange={setConfirming}>
@@ -356,19 +348,13 @@ function LetterPaper({
 }) {
   const { t, locale } = useI18n();
   const tl = t.letters;
-  const reduce = useReducedMotion();
   const timeZone = useTimeZone(fallbackZone);
-  const [translated, setTranslated] = useState(false);
   const author = letter.mine ? people.me : people.partner;
   // No partner now: the letter was written by someone who has left.
   const authorName = author ? (author.name ?? tl.state.someone) : t.common.formerMember;
   const recipient = letter.mine ? people.partner : people.me;
 
-  // The recipient only ever receives current translations; the author sees
-  // a stale one only as a warning above, not as something to read.
-  const translation = letter.translation?.current ? letter.translation : null;
-  const showing = translated && translation ? translation : letter.original;
-  const lang = translated && translation ? translation.locale : letter.sourceLocale;
+  const lang = letter.sourceLocale;
   const occasion = categoryLabel(tl, letter.type, letter.category);
 
   return (
@@ -386,55 +372,22 @@ function LetterPaper({
             {interpolate(tl.state.to, { name: recipient.name ?? tl.state.someone })}
           </p>
         ) : null}
-        {translation ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Button
-              variant="quiet"
-              size="sm"
-              aria-pressed={translated}
-              onClick={() => setTranslated((value) => !value)}
-              className="min-h-11"
-            >
-              <Languages aria-hidden strokeWidth={1.5} />
-              {translated ? tl.reader.readOriginal : tl.reader.readIn[translation.locale]}
-            </Button>
-            {translated ? (
-              <span className="text-caption text-ink-soft">
-                {interpolate(
-                  translation.origin === "machine" ? tl.reader.translationChecked : tl.reader.translationByAuthor,
-                  {
-                    name: authorName,
-                  },
-                )}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
       </header>
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={lang}
-          className="flex flex-col gap-8"
-          initial={{ opacity: 0, y: reduce ? 0 : 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: duration.slow, ease: ease.outSoft }}
-        >
-          {showing.title ? (
-            <h1 lang={lang} className="type-title text-ink">
-              {showing.title}
-            </h1>
-          ) : null}
-          <LetterText
-            body={showing.body}
-            lang={lang}
-            signature={authorName}
-            ink={author?.ink ?? 1}
-            dropCap={letter.type !== "note"}
-          />
-        </motion.div>
-      </AnimatePresence>
+      <div className="flex flex-col gap-8">
+        {letter.original.title ? (
+          <h1 lang={lang} className="type-title text-ink">
+            {letter.original.title}
+          </h1>
+        ) : null}
+        <LetterText
+          body={letter.original.body}
+          lang={lang}
+          signature={authorName}
+          ink={author?.ink ?? 1}
+          dropCap={letter.type !== "note"}
+        />
+      </div>
     </div>
   );
 }

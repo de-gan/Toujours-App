@@ -13,18 +13,17 @@ import "server-only";
  */
 import type { Member } from "@/features/auth/session";
 import { isLocale } from "@/i18n/config";
-import { sourceFingerprint } from "@/lib/translation/fingerprint";
 import type { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isLetterType } from "../constants";
 import { letterPhase } from "../state";
-import type { LetterDetail, LetterSummary, LetterTranslation } from "../types";
+import type { LetterDetail, LetterSummary } from "../types";
 
 export type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
 const BASE =
   "id, author_id, recipient_id, letter_type, category, status, publish_at, unlock_at, created_at, updated_at";
 const LIST_FIELDS = `${BASE}, letter_translations(title, is_source), letter_reads(user_id, read_at)`;
-const DETAIL_FIELDS = `${BASE}, letter_translations(locale, title, body, is_source, origin, source_hash, updated_at), letter_reads(user_id, read_at)`;
+const DETAIL_FIELDS = `${BASE}, letter_translations(locale, title, body, is_source, updated_at), letter_reads(user_id, read_at)`;
 const LIST_LIMIT = 300;
 /** Saving within a minute of arrival doesn't count as an edit. */
 const EDIT_GRACE_MS = 60_000;
@@ -156,21 +155,6 @@ export async function getLetter(supabase: Supabase, member: Member, id: string):
 
   const original = { title: source?.title ?? "", body: source?.body ?? "" };
   const sourceLocale = isLocale(source?.locale) ? source.locale : "en";
-  const other = texts.find((entry) => entry !== source && isLocale(entry.locale));
-  let translation: LetterTranslation | null = null;
-  if (other && isLocale(other.locale)) {
-    const current = other.source_hash === sourceFingerprint([original.title, original.body]);
-    // A stale translation could misstate the letter: only its author sees it (to update it).
-    if (current || summary.mine) {
-      translation = {
-        locale: other.locale,
-        title: other.title,
-        body: other.body,
-        origin: other.origin === "machine" ? "machine" : "author",
-        current,
-      };
-    }
-  }
 
   const arrived = summary.phase === "open" || summary.phase === "locked";
   const edited =
@@ -178,13 +162,10 @@ export async function getLetter(supabase: Supabase, member: Member, id: string):
 
   return {
     kind: "detail",
-    letter: { ...summary, sourceLocale, original, translation, edited },
+    letter: { ...summary, sourceLocale, original, edited },
     checkedAt: now,
   };
 }
-
-/** The fingerprint a translation of this original must carry to be current. */
-export const letterFingerprint = (text: { title: string; body: string }) => sourceFingerprint([text.title, text.body]);
 
 /** The member's saved time zone (user_preferences), used for the first render before the browser's takes over. */
 export async function viewerTimeZone(supabase: Supabase, member: Member): Promise<string | null> {

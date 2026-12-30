@@ -10,7 +10,7 @@
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useEffectEvent, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -70,18 +70,23 @@ export function DailyConnection({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <ConnectionCard day={day} people={people} onChange={setDay} featured />
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="text-caption text-ink-soft">{tc.nextOne}</p>
-        <Button asChild variant="quiet" size="sm">
-          <Link href={`/${locale}/together/connection`}>
-            {tc.historyLink}
-            <ArrowRight aria-hidden strokeWidth={1.5} />
-          </Link>
-        </Button>
-      </div>
-    </div>
+    <ConnectionCard
+      day={day}
+      people={people}
+      onChange={setDay}
+      featured
+      footer={
+        <>
+          <p className="text-caption text-ink-soft">{tc.nextOne}</p>
+          <Button asChild variant="quiet" size="sm" className="-mx-1">
+            <Link href={`/${locale}/together/connection`}>
+              {tc.historyLink}
+              <ArrowRight aria-hidden strokeWidth={1.5} />
+            </Link>
+          </Button>
+        </>
+      }
+    />
   );
 }
 
@@ -91,11 +96,14 @@ export function ConnectionCard({
   people,
   onChange,
   featured = false,
+  footer,
 }: {
   day: ConnectionDay;
   people: People;
   onChange: (day: ConnectionDay) => void;
   featured?: boolean;
+  /** What belongs to the card as a whole: when the next one comes, the earlier ones. */
+  footer?: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const tc = t.together.connection;
@@ -205,6 +213,10 @@ export function ConnectionCard({
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {footer ? (
+        <footer className="-mt-2 -mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-line pt-4">{footer}</footer>
+      ) : null}
     </motion.article>
   );
 }

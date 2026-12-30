@@ -136,7 +136,7 @@ export function CheckInPanel({
   const partnerToday = useCheckedInToday(partner, zone, checkedAt);
 
   return (
-    <div className="flex flex-col gap-8">
+    <>
       <div className="grid gap-4 md:grid-cols-2">
         <CheckInCard
           entry={mineToday ? latest : null}
@@ -146,10 +146,19 @@ export function CheckInPanel({
           empty={latest ? tc.notToday : tc.notYet}
           zone={zone}
           action={
-            <Button size="sm" onClick={() => setOpen(true)}>
-              {mineToday ? tc.again : tc.button}
-            </Button>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <Button size="sm" onClick={() => setOpen(true)}>
+                {mineToday ? tc.again : tc.button}
+              </Button>
+              <Button asChild variant="quiet" size="sm" className="-mx-1">
+                <Link href={`/${locale}/together/check-ins`}>
+                  {tc.historyLink}
+                  <ArrowRight aria-hidden strokeWidth={1.5} />
+                </Link>
+              </Button>
+            </div>
           }
+          wishesNote
         />
         <CheckInCard
           entry={partnerToday ? partner : null}
@@ -158,20 +167,12 @@ export function CheckInPanel({
           heading={partnerName}
           empty={interpolate(partner ? tc.notTodayPartner : tc.notYetPartner, { name: partnerName })}
           zone={zone}
+          wishesNote
           tilt
         />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="text-caption text-ink-soft italic">{tc.wishes}</p>
-        <Button asChild variant="quiet" size="sm">
-          <Link href={`/${locale}/together/check-ins`}>
-            {tc.historyLink}
-            <ArrowRight aria-hidden strokeWidth={1.5} />
-          </Link>
-        </Button>
-      </div>
       <CheckInDialog open={open} onOpenChange={setOpen} partnerName={partnerName} onSaved={setSaved} />
-    </div>
+    </>
   );
 }
 
@@ -184,6 +185,7 @@ export function CheckInCard({
   empty,
   zone,
   action,
+  wishesNote = false,
   tilt = false,
   className,
 }: {
@@ -195,6 +197,8 @@ export function CheckInCard({
   empty?: string;
   zone: string;
   action?: ReactNode;
+  /** Say, under any wishes, that they are not obligations. */
+  wishesNote?: boolean;
   tilt?: boolean;
   className?: string;
 }) {
@@ -244,6 +248,7 @@ export function CheckInCard({
               ))}
             </dl>
           ) : null}
+          {wishesNote && wishes.length > 0 ? <p className="text-caption text-ink-soft italic">{tc.wishes}</p> : null}
         </>
       ) : (
         <div className="flex flex-col gap-2">

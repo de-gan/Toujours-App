@@ -10,16 +10,11 @@
  *   (until it's opened) or deletes a note; only draw_jar_note(), as the
  *   recipient, opens one. These checks give the UI clear answers; RLS and the
  *   column grants are what enforce them.
- * - A note is translated once, after it's saved (and again only if its words
- *   change): the translation is stored and reused, never made on reading.
+ * - A note is shown only in the language it was written in.
  */
-import { after } from "next/server";
 import { getMemberContext } from "@/features/auth/context";
 import { getSpacePeople } from "@/features/auth/people";
-import type { Supabase } from "@/features/media/server/media";
 import { logError } from "@/lib/log";
-import { sourceFingerprint } from "@/lib/translation/fingerprint";
-import { translateFields } from "@/lib/translation/translator";
 import { editNoteSchema, noteIdSchema, writeNoteSchema, type EditNoteInput, type WriteNoteInput } from "./schemas";
 import { NOTE_COLUMNS, loadJarSnapshot, toNote, type NoteRow } from "./server/queries";
 import type { JarError, JarNote, JarResult, JarSnapshot } from "./types";
@@ -28,27 +23,6 @@ const fail = (error: JarError, cause?: unknown): { ok: false; error: JarError } 
   if (cause) logError("jar", cause);
   return { ok: false, error };
 };
-
-/**
- * Detects the note's language and stores its translation into the other one.
- * Runs after the response; a failure only means no translation is offered.
- */
-async function translateNote(supabase: Supabase, note: { id: string; title: string | null; body: string }) {
-  const result = await translateFields({ title: note.title, body: note.body }, "other", "caption");
-  if (!result?.fields || !result.targetLocale || !result.fields.body) return;
-  // Only while unopened (RLS): once found, the language stays as it was detected.
-  await supabase.from("jar_notes").update({ source_locale: result.sourceLocale }).eq("id", note.id);
-  const { error: clearError } = await supabase.from("jar_note_translations").delete().eq("note_id", note.id);
-  if (clearError) return logError("jar", clearError);
-  const { error } = await supabase.from("jar_note_translations").insert({
-    note_id: note.id,
-    locale: result.targetLocale,
-    title: note.title ? result.fields.title : null,
-    body: result.fields.body,
-    source_hash: sourceFingerprint([note.title, note.body]),
-  });
-  if (error) logError("jar", error);
-}
 
 /** Puts a new note in my partner's jar. */
 export async function leaveNote(input: WriteNoteInput): Promise<JarResult<JarNote>> {
@@ -74,9 +48,7 @@ export async function leaveNote(input: WriteNoteInput): Promise<JarResult<JarNot
     .single();
   if (error || !data) return fail("failed", error);
 
-  const note = toNote(data as NoteRow, member.id);
-  after(() => translateNote(supabase, note));
-  return { ok: true, data: note };
+  return { ok: true, data: toNote(data as NoteRow, member.id) };
 }
 
 /** Changes a note I wrote, while it is still waiting in the jar. */
@@ -107,9 +79,7 @@ export async function editNote(input: EditNoteInput): Promise<JarResult<JarNote>
     return fail(existing?.first_opened_at ? "alreadyOpened" : "notFound");
   }
 
-  const note = toNote(data as NoteRow, member.id);
-  if (!note.translation) after(() => translateNote(supabase, note));
-  return { ok: true, data: note };
+  return { ok: true, data: toNote(data as NoteRow, member.id) };
 }
 
 /** Takes a note I wrote out of the jar for good (opened or not). */
@@ -141,15 +111,7 @@ export async function drawNote(): Promise<JarResult<JarNote>> {
   const drawn = data?.[0];
   if (!drawn) return fail("empty");
 
-  // Now that it's opened, its translation is visible to me too.
-  const { data: translations } = await supabase
-    .from("jar_note_translations")
-    .select("locale, title, body, source_hash")
-    .eq("note_id", drawn.id);
-  return {
-    ok: true,
-    data: toNote({ ...drawn, jar_note_translations: translations ?? [] }, member.id),
-  };
+  return { ok: true, data: toNote(drawn, member.id) };
 }
 
 /** Both jars as they are now, for live updates. */

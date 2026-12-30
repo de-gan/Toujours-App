@@ -100,7 +100,7 @@ export function DistanceCard({ distance, people, unit }: { distance: DistanceVie
       <Button
         variant={mine ? "quiet" : "secondary"}
         size="sm"
-        className={cn("mt-auto self-start", mine && "-ml-1 @max-xs:hidden")}
+        className={cn("mt-auto max-w-full self-start @max-xs:h-auto @max-xs:min-h-10 @max-xs:px-2 @max-xs:whitespace-normal @max-xs:[&_svg]:hidden", mine && "-ml-1 @max-xs:hidden")}
         onClick={() => setOpen(true)}
       >
         <MapPin aria-hidden strokeWidth={1.5} />

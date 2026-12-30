@@ -68,13 +68,15 @@ export function ConversationCards({
       : interpolate(tc.drawnBy, { name: nameOf(people, table.drawnBy, t.together.someone) })
     : null;
 
+  const about = `${drawer ? `${drawer} · ` : ""}${interpolate(tc.shared, { name: people.partner?.name ?? t.together.someone })}`;
+
   const draw = () => run(() => drawCard({ category, from: card?.id ?? null }));
   const flip = () => {
     if (card && !table.flipped && !pending) run(() => flipCard(card.id));
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16">
       <div className="flex flex-col gap-8">
         {/* Decks */}
         <div role="radiogroup" aria-label={tc.deck} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] lg:flex-wrap">
@@ -132,6 +134,7 @@ export function ConversationCards({
                     {card ? tc.categories[card.category] : category ? tc.categories[category] : tc.all}
                   </span>
                   <span className="text-caption opacity-70">{card ? tc.faceDown : tc.empty}</span>
+                  <span className="absolute inset-x-8 bottom-8 text-center text-caption text-balance opacity-80">{about}</span>
                 </span>
                 {/* Face of the card */}
                 <span className="absolute inset-0 flex [transform:rotateY(180deg)] flex-col justify-between gap-6 rounded-[10px] bg-ivory p-8 text-left shadow-[0_24px_50px_-28px_rgb(60_40_30/0.55)] [backface-visibility:hidden] sm:p-10">
@@ -143,8 +146,11 @@ export function ConversationCards({
                   >
                     {card ? pick(card.prompt, locale) : ""}
                   </span>
-                  <span aria-hidden className="self-end font-serif text-ink-faint italic">
-                    t
+                  <span className="flex items-end justify-between gap-4">
+                    <span className="text-caption text-ink-soft">{about}</span>
+                    <span aria-hidden className="font-serif text-ink-faint italic">
+                      t
+                    </span>
                   </span>
                 </span>
               </motion.button>
@@ -152,7 +158,7 @@ export function ConversationCards({
           </AnimatePresence>
         </div>
 
-        <div className="flex flex-col items-center gap-4">
+        <div className="flex flex-col items-center">
           <div className="flex flex-wrap justify-center gap-3">
             <Button onClick={draw} disabled={pending}>
               <Shuffle aria-hidden strokeWidth={1.5} />
@@ -171,9 +177,9 @@ export function ConversationCards({
               </Button>
             ) : null}
           </div>
-          <p aria-live="polite" className="min-h-5 text-caption text-ink-soft">
-            {drawer ? `${drawer} · ` : ""}
-            {interpolate(tc.shared, { name: people.partner?.name ?? t.together.someone })}
+          {/* Written on the card itself; said aloud when it changes. */}
+          <p aria-live="polite" className="sr-only">
+            {about}
           </p>
         </div>
       </div>
