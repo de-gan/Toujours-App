@@ -102,7 +102,7 @@ export function WelcomeLetter({
                 {WELCOME_PAGES.map((page) => {
                   const Icon = icons[page];
                   return (
-                    <li key={page} className="flex gap-4 border-t border-line py-4">
+                    <li key={page} data-native-hidden={page === "surprises" || undefined} className="flex gap-4 border-t border-line py-4">
                       <Icon aria-hidden strokeWidth={1.5} className="mt-1 size-5 shrink-0 text-brand" />
                       <div className="flex flex-col gap-1">
                         <h3 className="font-serif text-subheading text-ink">{tw.pages[page].title}</h3>

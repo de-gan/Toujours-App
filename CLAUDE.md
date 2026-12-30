@@ -85,6 +85,7 @@ src/
   lib/supabase/            server, browser and proxy clients; env; generated database.types.ts
   lib/realtime/            join-channel.ts, use-live-refresh.ts
   lib/translation/         server-only translator, validation, fingerprint
+  lib/native/              telling the iOS app from a browser (user agent) and what it leaves out; presentation only
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
 supabase/

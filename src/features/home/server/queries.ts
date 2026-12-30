@@ -7,12 +7,14 @@ import "server-only";
  *   events both of you can see (scheduled or published, publish_at passed);
  * - letters: sealed ones to the viewer as envelopes (list_sealed_letters),
  *   never their words; the viewer's own letters on their way;
- * - presents: their tag and unlock time only (list_wrapped_presents).
+ * - presents: their tag and unlock time only (list_wrapped_presents), and
+ *   not read at all where Surprises is left out (the iOS app).
  */
 import type { SpacePerson } from "@/features/auth/people";
 import type { Member } from "@/features/auth/session";
 import { COUNTDOWN_FIELDS, toCountdown } from "@/features/countdowns/server/queries";
 import { isDistanceUnit, type DistanceUnit } from "@/features/settings/constants";
+import { getShellCapabilities } from "@/lib/native/server";
 import type { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CALENDAR_LIMIT, UPCOMING_MAX, isEventType } from "../constants";
 import { isAllDay, isTimeZone } from "../time";
@@ -90,6 +92,7 @@ export async function loadCalendar(
 ): Promise<CalendarData> {
   const checkedAt = Date.now();
   const nowIso = new Date(checkedAt).toISOString();
+  const { surprises } = await getShellCapabilities();
 
   const [eventsResult, sealedResult, outgoingResult, presentsResult] = await Promise.all([
     supabase
@@ -111,7 +114,7 @@ export async function loadCalendar(
       .gt("publish_at", nowIso)
       .order("publish_at", { ascending: true })
       .limit(UPCOMING_MAX),
-    supabase.rpc("list_wrapped_presents"),
+    surprises ? supabase.rpc("list_wrapped_presents") : { data: null, error: null },
   ]);
   for (const result of [eventsResult, sealedResult, outgoingResult, presentsResult]) {
     if (result.error) throw new Error(`calendar: ${result.error.message}`);

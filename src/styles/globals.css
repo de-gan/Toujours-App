@@ -298,6 +298,11 @@
 
 /* ------------------------------------------------------------- 3. Base */
 
+/* What the iOS app leaves out (lib/native/shell-script.tsx). Outside any layer, so it wins over utilities. */
+[data-shell="ios"] [data-native-hidden] {
+  display: none;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
