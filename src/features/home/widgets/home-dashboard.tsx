@@ -408,7 +408,7 @@ function EditBar({
     <div
       role="region"
       aria-label={tw.editing}
-      className="sticky top-3 z-30 flex flex-col gap-3 rounded-media sm:gap-4 bg-paper/95 p-4 shadow-[0_0_0_1px_var(--color-stone),0_18px_40px_-24px_rgb(60_40_30/0.45)] backdrop-blur-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between"
+      className="sticky top-[calc(0.75rem+env(safe-area-inset-top))] z-30 flex flex-col gap-3 rounded-media sm:gap-4 bg-paper/95 p-4 shadow-[0_0_0_1px_var(--color-stone),0_18px_40px_-24px_rgb(60_40_30/0.45)] backdrop-blur-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between"
     >
       <div className="flex min-w-0 flex-col gap-1">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">

@@ -17,6 +17,8 @@ export function Providers({ children }: { children: ReactNode }) {
       <Toaster
         position="top-center"
         gap={8}
+        // Clear of the clock in the iOS app, where the page runs to the top of the screen.
+        mobileOffset={{ top: "calc(1rem + env(safe-area-inset-top))" }}
         toastOptions={{
           unstyled: true,
           classNames: {

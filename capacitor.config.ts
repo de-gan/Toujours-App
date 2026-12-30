@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from "@capacitor/cli";
+import { KeyboardResize } from "@capacitor/keyboard";
 
 /**
  * The iOS app: a native shell around the deployed site (docs/mobile/native-plan.md §11).
@@ -27,6 +28,8 @@ const config: CapacitorConfig = {
   plugins: {
     // The site hides it once it is on screen (src/lib/native/native-shell.tsx); this is the longest it stays.
     SplashScreen: { launchShowDuration: 4000, launchFadeOutDuration: 250 },
+    // SwiftUI makes room for the keyboard (ios/App/App/App.swift). The plugin's own resizing has no effect there.
+    Keyboard: { resize: KeyboardResize.None },
   },
 };
 

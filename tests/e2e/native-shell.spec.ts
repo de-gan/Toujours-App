@@ -10,7 +10,8 @@ import { expect, test, type Page } from "./fixtures";
 const phone = devices["Pixel 7"].userAgent;
 const app = `${phone} ToujoursApp/1.0 (iOS)`;
 
-const tabs = (page: Page) => page.getByRole("navigation").getByRole("link");
+// Not the Letters page's own menu, which streams in later.
+const tabs = (page: Page) => page.getByRole("navigation", { name: /^(Main|Principal)$/ }).getByRole("link");
 
 test.use({ viewport: { width: 375, height: 812 } });
 

@@ -164,6 +164,7 @@ function TabBarView({ pathname }: { pathname: Pathname }) {
   return (
     <nav
       aria-label={t.nav.label}
+      data-hidden-while-typing
       className="fixed inset-x-0 bottom-0 z-40 bg-paper/94 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--color-line)] backdrop-blur-md lg:hidden"
     >
       <ul className="mx-auto grid h-nav max-w-lg auto-cols-fr grid-flow-col">

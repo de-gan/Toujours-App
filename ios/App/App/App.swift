@@ -7,8 +7,11 @@ struct CapacitorApp: App {
 
     var body: some Scene {
         WindowGroup {
+            // Under the clock and the home indicator (the site pads for both), but never under the
+            // keyboard: the page has to shrink so what's below the field can still be reached.
             CapacitorView()
-                .ignoresSafeArea()
+                .ignoresSafeArea(.container)
+                .background(Color("Paper").ignoresSafeArea())
                 .onOpenURL { url in
                     SceneDelegateProxy.shared.handle(openURL: url)
                 }
