@@ -11,7 +11,7 @@
  */
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { motion, useReducedMotion } from "motion/react";
-import { Gift, House, Images, Infinity as InfinityIcon, Mail, Sprout, type LucideIcon } from "lucide-react";
+import { Gift, House, Infinity as InfinityIcon, Mail, Palette, Sprout, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Ornament } from "@/components/brand/ornament";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ const icons: Record<WelcomePage, LucideIcon> = {
   home: House,
   together: InfinityIcon,
   letters: Mail,
-  memories: Images,
+  coloring: Palette,
   world: Sprout,
   surprises: Gift,
 };

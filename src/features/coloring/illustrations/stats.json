@@ -1,0 +1,86 @@
+{
+  "peony": {
+    "w": 750,
+    "h": 1000,
+    "regions": 60,
+    "colors": 11
+  },
+  "posy": {
+    "w": 750,
+    "h": 1000,
+    "regions": 128,
+    "colors": 16
+  },
+  "owl": {
+    "w": 750,
+    "h": 1000,
+    "regions": 79,
+    "colors": 13
+  },
+  "koi-pond": {
+    "w": 750,
+    "h": 1000,
+    "regions": 136,
+    "colors": 14
+  },
+  "lake": {
+    "w": 750,
+    "h": 1000,
+    "regions": 62,
+    "colors": 16
+  },
+  "lavender": {
+    "w": 750,
+    "h": 1000,
+    "regions": 86,
+    "colors": 16
+  },
+  "lantern-tree": {
+    "w": 750,
+    "h": 1000,
+    "regions": 79,
+    "colors": 16
+  },
+  "castle": {
+    "w": 750,
+    "h": 1000,
+    "regions": 70,
+    "colors": 15
+  },
+  "swans": {
+    "w": 750,
+    "h": 1000,
+    "regions": 98,
+    "colors": 15
+  },
+  "balloon": {
+    "w": 750,
+    "h": 1000,
+    "regions": 65,
+    "colors": 18
+  },
+  "rosette": {
+    "w": 1000,
+    "h": 1000,
+    "regions": 116,
+    "colors": 12
+  },
+  "waves": {
+    "w": 750,
+    "h": 1000,
+    "regions": 156,
+    "colors": 10
+  },
+  "cabin": {
+    "w": 750,
+    "h": 1000,
+    "regions": 85,
+    "colors": 16
+  },
+  "autumn": {
+    "w": 750,
+    "h": 1000,
+    "regions": 81,
+    "colors": 12
+  }
+}

@@ -10,5 +10,5 @@
 export const WELCOME_KEY = "welcomedAt";
 
 /** The pages the letter walks through, in order (names match t.welcome.pages). */
-export const WELCOME_PAGES = ["home", "together", "letters", "memories", "world", "surprises"] as const;
+export const WELCOME_PAGES = ["home", "together", "letters", "coloring", "world", "surprises"] as const;
 export type WelcomePage = (typeof WELCOME_PAGES)[number];

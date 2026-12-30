@@ -59,7 +59,7 @@ test.describe("navigation shell", () => {
     await expect(nav).toHaveCount(1);
 
     for (const [label, path] of [
-      ["Canvas", "/en/canvas"],
+      ["Coloring", "/en/coloring"],
       ["Letters", "/en/letters"],
       ["Together", "/en/together"],
       ["Surprises", "/en/surprises"],

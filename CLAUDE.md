@@ -71,7 +71,7 @@ src/
     design/                living style guide and art review pages (404 in production)
     (space)/               AppShell + <Suspense><MemberGate>: every private section
       page.tsx             Home
-      canvas/              Memories (the board); /memories redirects here
+      coloring/  coloring/creations/  coloring/create/  coloring/[workId]   (/canvas and /memories redirect here)
       letters/  letters/notes/  letters/new/  letters/[letterId]/(edit)
       together/  together/check-ins/  together/connection/
       surprises/  surprises/manage/[presentId]
@@ -87,8 +87,9 @@ src/
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
 supabase/
-  migrations/              43 forward-only migrations, all applied to production
+  migrations/              46 forward-only migrations, all applied to production
   tests/world/             10 SQL suites (rolled back; run against production)
+  tests/coloring/          1 SQL suite, run the same way
   baseline/                schema snapshot from 2026-12-11 (stale: predates 17 migrations)
   bootstrap/               bootstrap_space.sql (administrator creates a space)
   config.jsonc             pulled from production; never `config push` from a stale copy
@@ -99,14 +100,14 @@ ios/                       its Xcode project; mobile/www/ is its offline page
 docs/                      architecture, database, design, feature docs (git-ignored!)
 ```
 
-Features are `affirmation, auth, board, countdowns, home, jar, letters, media, settings, surprises, together, world`. Each keeps UI, data access, validation and business logic apart. New work follows the same shape.
+Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media, settings, surprises, together, world`. Each keeps UI, data access, validation and business logic apart. New work follows the same shape.
 
 ### 3.3 Data access and state
 
 - **Reads:** server components call `features/<x>/server/*` functions as the member, under RLS. Shared reads are memoised per request with React `cache`.
 - **Writes:** a server action gets `getMemberContext()`, validates with zod, and then either writes under RLS or calls a `security definer` RPC. It returns a typed result (`{ ok: true, data } | { ok: false, error: <code> }`), never throws to the client. Error codes map to dictionary strings.
-- **Client state is minimal.** Pages are re-read from the server rather than mirrored. Where a surface is interactive (the board, the world, the sky, the house editor), a small external store (`useSyncExternalStore`) holds one server snapshot, and selectors re-render only what changed. There is no global state library.
-- **Drafts** (board edits, garden decorating, the sky, the room editor) stay local until Save, and are sent with a version for optimistic concurrency (§6.4).
+- **Client state is minimal.** Pages are re-read from the server rather than mirrored. Where a surface is interactive (the coloring sheet, the world, the sky, the house editor), a small external store (`useSyncExternalStore`) holds one server snapshot, and selectors re-render only what changed. There is no global state library.
+- **Drafts** (garden decorating, the sky, the room editor) stay local until Save, and are sent with a version for optimistic concurrency (§6.4).
 
 ### 3.4 Authentication
 
@@ -126,7 +127,7 @@ Features are `affirmation, auth, board, countdowns, home, jar, letters, media, s
 Two mechanisms, both joined through `lib/realtime/join-channel.ts`. It calls `realtime.setAuth()` first; without it, RLS silently drops inserts and updates for the partner.
 
 - **`postgres_changes` → `router.refresh()`** (`use-live-refresh.ts`, debounced 250 ms, one refresh per page). Published tables: `mood_checkins`, `bucket_list_items`, `boards`, `board_items`, `events`, `affirmation_days`, `home_layouts`.
-- **Private broadcast topics** `board:`, `jar:`, `together:` and `world:<space_id>`. Only members can join: the `realtime.messages` policies check `is_space_member(realtime_topic_space(topic))`. Messages carry only `{kind, version}`-style signals, never content. Clients re-read through RLS-checked queries.
+- **Private broadcast topics** `coloring:`, `jar:`, `together:` and `world:<space_id>` (`board:` is unused). Only members can join: the `realtime.messages` policies check `is_space_member(realtime_topic_space(topic))`. Messages carry only `{kind, version}`-style signals, never content. Clients re-read through RLS-checked queries.
 
 Re-read on resume and on the tab becoming visible. Never poll.
 
@@ -134,12 +135,12 @@ Re-read on resume and on the tab becoming visible. Never poll.
 
 ## 4. Application features
 
-Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Letters, Memories (route `/canvas`), World, Surprises.** Settings is a round icon at the top right. Desktop (≥ 1024 px) has a publication masthead. Phones have a top bar and a fixed bottom tab bar with safe-area padding.
+Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Letters, Coloring, World, Surprises.** Settings is a round icon at the top right. Desktop (≥ 1024 px) has a publication masthead. Phones have a top bar and a fixed bottom tab bar with safe-area padding.
 
 | Section | What exists | Key data |
 |---|---|---|
 | **Home** | A greeting, then each person's own arrangement of widgets: main countdown, other countdowns, daily affirmation, moods, distance, Daily Connection, wishes (bucket list), shared monthly calendar, coming up, and Our little world. Edit mode: add, remove, resize (small/medium/large), reorder with dnd-kit. Each widget streams on its own and sizes itself with container queries. | `home_layouts` (one row per user, owner-only RLS, `save_home_layout`; no row means `DEFAULT_LAYOUT`), registry `features/home/widgets/registry.ts` |
-| **Memories (Canvas)** | A shared infinite board of photos, videos, drawings and notes. Either partner arranges anything; only an item's creator edits its content or deletes it (D-4). Live for both. The old gallery and albums were retired, but their tables remain and must not be dropped or renamed. | `boards`, `board_items`; `albums`, `memories`, `memory_albums` (legacy) |
+| **Coloring** | A coloring book (it replaced the Canvas on 2026-12-30): illustrations and photos turned into numbered pages, filled by tapping. Private until its owner shares it, then both color it live. Conversion runs on the device. The Canvas and the old gallery were retired, but their tables remain and must not be dropped or renamed. `docs/COLORING.md` | `coloring_pages`, `coloring_works`, `coloring_*()`; `boards`, `board_items` (kept in case the Canvas returns); `albums`, `memories`, `memory_albums` (legacy) |
 | **Letters** | Kinds and occasions, scheduled (`publish_at`) and locked (`unlock_at`) letters, sealed envelopes, author-only edits, read receipts. **Note jars** under `/letters/notes`: sealed notes drawn one at a time. | `letters` + `letter_translations` (title and body live here, `is_source = true`), `letter_reads`, `list_sealed_letters()`, `save_letter()`; `jar_notes`, `draw_jar_note()` |
 | **Together** | Mood check-ins, the shared bucket list, the distance strip (coordinates never sent to the partner), Daily Connection, Check-ins, Conversation Cards. | `mood_checkins`, `bucket_list_items`, `member_locations`, `get_together_distance()`, `connection_*`, `conversation_*` |
 | **Countdowns and calendar** | Several countdowns with one main; shared events with types, location and yearly repeats. The calendar also shows the derived anniversary, sealed letters and presents. | `events` (+ `show_countdown`, `is_main`, `repeats_yearly`), `set_main_countdown()` |
@@ -150,7 +151,7 @@ Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Lette
 
 - **Not surfaced:** the `games`, `game_*` and `home_updates` tables exist without a UI. Don't build on them without asking.
 - **Notifications:** not built. Settings stores choices in `user_preferences.notification_preferences` (`letters`, `surprises`, `reunion`, `moods`, `memories`; a missing key means yes). There is no service worker, no Web Push and no email notification. **[PLANNED]** in `docs/mobile/native-plan.md` §13.
-- **Development-only pages** (`/[lang]/design`, `/design/board`, `/design/christmas`, `/design/world`, `/design/house`, `/design/heartwood`) are the living style guide and art review pages. They call `notFound()` in production. `/design/pixel` is the **pixel-art review page**: the rendering foundation's Meadow demo, the house and Grove prototypes, every imported asset. Rules: `docs/PIXEL_ART_STYLE_GUIDE.md`.
+- **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/world`, `/design/house`, `/design/heartwood`) are the living style guide and art review pages. They call `notFound()` in production. `/design/pixel` is the **pixel-art review page**: the rendering foundation's Meadow demo, the house and Grove prototypes, every imported asset. Rules: `docs/PIXEL_ART_STYLE_GUIDE.md`.
 - Open Phase 2 decisions are in `docs/phase-2/architecture.md` §9.
 
 ---
@@ -204,8 +205,8 @@ A private, shared, asynchronous little world: grow a garden, restore and furnish
 `couple_spaces` ← `space_memberships` (roles `owner` and `partner`). There are at most two members (`enforce_two_member_space`) and one space per user. The two are equals, except for explicitly owner-only functions: editing Surprises, the shared space settings and home updates.
 
 Permissions that must not change:
-- Both members view all shared content and can create memories and board items.
-- Either partner arranges the board; only the creator edits or deletes an item's content.
+- Both members view all shared content and can create colorings.
+- A coloring is private until its owner shares it; both then fill it, and only its owner shares or removes it.
 - Users edit and delete only their own uploaded media.
 - Only a letter's author edits or deletes it.
 - Only the owner edits Surprises; the partner experiences them.
@@ -299,7 +300,7 @@ Full detail: `docs/ARCHITECTURE.md` §10 and `docs/DATABASE.md` §3 (policy help
 
 - **Assets:** world, house and sky art is SVG and CSS in code. Brand ornaments are CSS masks. Photos use client-made derivatives (`.thumb.webp` 720 px, `.display.webp` 2048 px, `.poster.webp`) and plain `<img>`, never `next/image` (private bytes must not pass through a shared optimizer). Signed URLs come from **one** `createSignedUrls` batch per request.
 - **Lazy loading:** each house room's drawing is its own chunk (`next/dynamic`). The world dictionary loads only on world pages (W-7). Images are lazy by default. Home reads only the widgets on the person's layout, each streaming separately.
-- **Rendering:** subscribe to store slices (`useWorld(store, selector)`), memoize what's passed to dnd-kit, keep static art server-rendered, and avoid page-wide rerenders on pointer moves (the board and sky cameras use transforms).
+- **Rendering:** subscribe to store slices (`useWorld(store, selector)`), memoize what's passed to dnd-kit, keep static art server-rendered, and avoid page-wide rerenders on pointer moves (the coloring and sky cameras use transforms).
 - **Animation:** CSS `transform`/`opacity`, only a few elements moving at once, paused in hidden tabs, stopped under reduced motion. Nothing runs continuously when idle. Music (Web Audio) is created only on a press and never autoplays.
 - **Database:** one RPC per action returning the snapshot; per-request `cache` for shared reads; indexes for policy lookups; no N+1 signed-URL calls.
 - **Realtime:** one channel per page per concern, signals only, debounced re-reads, paused while hidden. **No polling and no background processes.** Time-based state is computed lazily from timestamps.
@@ -377,6 +378,7 @@ A feature is done only when it works with real Supabase data under RLS, preserve
 | `docs/HOUSE_SYSTEM.md` | The house: restoration, finishes, furnishing, life in the house |
 | `docs/HEARTWOOD.md` | The Heartwood: decisions, growth model, sources, stages and milestones, configuration |
 | `docs/our-little-world/` | `spec.md` (product spec), `architecture.md` (plan, W-decisions), `foundation.md`, `meadow.md`, `sky.md`, `progress.md`, `house.md` (as built, H-decisions), `art-direction.md`, `pixel-art-proposal.md` (investigation, P-decisions), `pixel-art-migration.md` (phases, M-decisions), `README.md` (live catalog values) |
+| `docs/COLORING.md` | The coloring book: rules, data, conversion, adding illustrations, bringing the Canvas back |
 | `docs/phase-2/architecture.md` | Board, jars, affirmations, countdowns, Together, dashboard; decisions D-1…D-8 |
 | `docs/mobile/` | `native-plan.md` (Capacitor/iOS, widgets, push: not built), `signup-and-spaces-plan.md`, `app-review-demo-plan.md` |
 | `docs/DEPLOYMENT.md` | Vercel and Supabase deployment checklist (2026-12-11) |

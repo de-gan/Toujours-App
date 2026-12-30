@@ -371,6 +371,129 @@ export type Database = {
           },
         ]
       }
+      coloring_pages: {
+        Row: {
+          color_count: number
+          created_at: string
+          created_by: string
+          geometry: NonNullable<Json>
+          id: string
+          preset: string
+          region_count: number
+          source_media_id: string | null
+          space_id: string
+          thumb: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          color_count: number
+          created_at?: string
+          created_by: string
+          geometry: NonNullable<Json>
+          id?: string
+          preset: string
+          region_count: number
+          source_media_id?: string | null
+          space_id: string
+          thumb: string
+          title: string
+        }
+        Update: {
+          color_count?: number
+          created_at?: string
+          created_by?: string
+          geometry?: NonNullable<Json>
+          id?: string
+          preset?: string
+          region_count?: number
+          source_media_id?: string | null
+          space_id?: string
+          thumb?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coloring_pages_source_media_id_fkey"
+            columns: ["source_media_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coloring_pages_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coloring_works: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          filled: number[]
+          id: string
+          illustration_id: string | null
+          page_id: string | null
+          region_count: number
+          round: number
+          shared: boolean
+          space_id: string
+          updated_at: string
+          version: number
+          coloring_state: Json | null
+        }
+        ComputedFields: "coloring_state"
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          filled?: number[]
+          id?: string
+          illustration_id?: string | null
+          page_id?: string | null
+          region_count: number
+          round?: number
+          shared?: boolean
+          space_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          filled?: number[]
+          id?: string
+          illustration_id?: string | null
+          page_id?: string | null
+          region_count?: number
+          round?: number
+          shared?: boolean
+          space_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coloring_works_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "coloring_pages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coloring_works_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       connection_activities: {
         Row: {
           active: boolean
@@ -3946,6 +4069,58 @@ export type Database = {
       can_view_media: { Args: { p_media_id: string }; Returns: boolean }
       check_present_answer: {
         Args: { p_answer: string; p_item: string; p_step: number }
+        Returns: Json
+      }
+      coloring_fill: {
+        Args: {
+          p_add: number[]
+          p_remove: number[]
+          p_round: number
+          p_work: string
+        }
+        Returns: Json
+      }
+      coloring_lock: {
+        Args: { p_owner_only: boolean; p_work: string }
+        Returns: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          filled: number[]
+          id: string
+          illustration_id: string | null
+          page_id: string | null
+          region_count: number
+          round: number
+          shared: boolean
+          space_id: string
+          updated_at: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "coloring_works"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      coloring_remove: { Args: { p_work: string }; Returns: undefined }
+      coloring_reset: { Args: { p_work: string }; Returns: Json }
+      coloring_share: {
+        Args: { p_shared: boolean; p_work: string }
+        Returns: Json
+      }
+      coloring_start: {
+        Args: { p_illustration: string; p_page: string; p_regions: number }
+        Returns: string
+      }
+      coloring_state: {
+        Args: {
+          p_work: Omit<
+            Database["public"]["Tables"]["coloring_works"]["Row"],
+            Database["public"]["Tables"]["coloring_works"]["ComputedFields"]
+          >
+        }
         Returns: Json
       }
       connection_activity_json: { Args: { p_id: string }; Returns: Json }

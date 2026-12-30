@@ -112,7 +112,7 @@ export default async function DesignPage() {
       <Block title={d.type}>
         <div className="flex flex-col gap-16">
           <Specimen label="type-masthead · Newsreader 250 · caps">
-            <p className="type-masthead">{t.nav.memories}</p>
+            <p className="type-masthead">{t.nav.coloring}</p>
           </Specimen>
           <Specimen label="type-display · Newsreader 300">
             <p className="type-display max-w-[16ch]">{d.specimenDisplay}</p>
@@ -134,7 +134,7 @@ export default async function DesignPage() {
           </Specimen>
           <Specimen label="Manrope · body / small / caption / label">
             <p className="max-w-measure">{t.pages.lettersIntro}</p>
-            <p className="text-small text-ink-soft">{t.pages.memoriesIntro}</p>
+            <p className="text-small text-ink-soft">{t.pages.coloringIntro}</p>
             <p className="text-caption text-ink-soft numerals-tabular">
               {formatDate(SPECIMEN_DATE, locale, "long", "UTC")}, {formatDate(SPECIMEN_DATE, locale, "time", "UTC")}
             </p>
@@ -189,7 +189,7 @@ export default async function DesignPage() {
               media={plate()}
               meta={formatDate(SPECIMEN_DATE, locale, "long", "UTC")}
               title={d.specimenCaption}
-              body={t.pages.memoriesIntro}
+              body={t.pages.coloringIntro}
             />
           </Reveal>
           <Reveal>

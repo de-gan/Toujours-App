@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { getI18n } from "@/i18n/server";
 
-type SectionKey = "memories" | "letters" | "together" | "surprises";
+type SectionKey = "letters" | "together" | "surprises";
 
 /**
  * Temporary body for sections that later phases will build. Keeps routing,
