@@ -43,7 +43,7 @@ It should feel romantic but sophisticated, intimate and personal, elegant and qu
 
 - **Next.js 16 is not the Next.js in your training data.** `AGENTS.md` (written by `next dev`) applies: read `node_modules/next/dist/docs/` before relying on memory, and heed deprecation notices.
 - **Don't add dependencies** without a reason the existing stack can't meet. No game engine, chart library or state library is installed, and none is needed.
-- **Machine:** Node 23.10.0, npm (`package-lock.json`), Supabase CLI 3.5. No Docker, no Xcode. There is no CI workflow (`.github/` doesn't exist) and no `engines`/`.nvmrc`.
+- **Machine:** Node 24.24 (Homebrew `node@24`; Capacitor needs 24+), npm (`package-lock.json`), Supabase CLI 3.5, Xcode 27.3. No Docker. There is no CI workflow (`.github/` doesn't exist) and no `engines`/`.nvmrc`.
 
 ---
 
@@ -96,6 +96,8 @@ supabase/
   config.jsonc             pulled from production; never `config push` from a stale copy
 tests/e2e/                 Playwright specs + auth.setup.ts
 tests/unit/                node --test suites (world rules and catalogs)
+capacitor.config.ts        the iOS app: a Capacitor shell that loads www.toujours.live (docs/mobile/native-plan.md §11)
+ios/                       its Xcode project; mobile/www/ is its offline page
 docs/                      architecture, database, design, feature docs (git-ignored!)
 ```
 

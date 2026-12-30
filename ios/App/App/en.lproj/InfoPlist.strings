@@ -1,0 +1,3 @@
+/* Shown by iOS the first time the camera or the photos are used. */
+"NSCameraUsageDescription" = "To take a photo for your canvas, your wishes or your stars.";
+"NSPhotoLibraryUsageDescription" = "To add your photos to your canvas, your wishes or your stars.";

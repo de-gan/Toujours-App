@@ -26,7 +26,7 @@ export default async function SignInPage() {
   const { t } = await getI18n();
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-wide flex-col px-gutter">
+    <div className="mx-auto flex min-h-dvh max-w-wide flex-col px-gutter pt-[env(safe-area-inset-top)]">
       <header className="flex h-nav items-center justify-between lg:h-masthead">
         <Wordmark />
         <LocaleSwitch />

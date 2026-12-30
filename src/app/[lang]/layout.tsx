@@ -5,6 +5,7 @@ import { ThemeScript } from "@/components/theme-script";
 import { locales } from "@/i18n/config";
 import { I18nProvider } from "@/i18n/client";
 import { getI18n } from "@/i18n/server";
+import { NativeShell } from "@/lib/native/native-shell";
 import { ShellScript } from "@/lib/native/shell-script";
 import "@/styles/globals.css";
 
@@ -66,6 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       <body>
         <ThemeScript />
         <ShellScript />
+        <NativeShell />
         <a
           href="#main"
           className="sr-only rounded-control bg-ink px-4 py-2 text-small text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
