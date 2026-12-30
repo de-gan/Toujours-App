@@ -1,0 +1,3 @@
+/* Shown by iOS the first time the camera or the photos are used. */
+"NSCameraUsageDescription" = "Pour prendre une photo pour votre toile, vos envies ou vos étoiles.";
+"NSPhotoLibraryUsageDescription" = "Pour ajouter vos photos à votre toile, vos envies ou vos étoiles.";

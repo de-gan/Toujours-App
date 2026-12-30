@@ -43,7 +43,7 @@ It should feel romantic but sophisticated, intimate and personal, elegant and qu
 
 - **Next.js 16 is not the Next.js in your training data.** `AGENTS.md` (written by `next dev`) applies: read `node_modules/next/dist/docs/` before relying on memory, and heed deprecation notices.
 - **Don't add dependencies** without a reason the existing stack can't meet. No game engine, chart library or state library is installed, and none is needed.
-- **Machine:** Node 23.10.0, npm (`package-lock.json`), Supabase CLI 3.5. No Docker, no Xcode. There is no CI workflow (`.github/` doesn't exist) and no `engines`/`.nvmrc`.
+- **Machine:** Node 24.24 (Homebrew `node@24`; Capacitor needs 24+), npm (`package-lock.json`), Supabase CLI 3.5, Xcode 27.3. No Docker. There is no CI workflow (`.github/` doesn't exist) and no `engines`/`.nvmrc`.
 
 ---
 
@@ -85,6 +85,7 @@ src/
   lib/supabase/            server, browser and proxy clients; env; generated database.types.ts
   lib/realtime/            join-channel.ts, use-live-refresh.ts
   lib/translation/         server-only translator, validation, fingerprint
+  lib/native/              telling the iOS app from a browser (user agent) and what it leaves out; presentation only
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
 supabase/
@@ -95,6 +96,8 @@ supabase/
   config.jsonc             pulled from production; never `config push` from a stale copy
 tests/e2e/                 Playwright specs + auth.setup.ts
 tests/unit/                node --test suites (world rules and catalogs)
+capacitor.config.ts        the iOS app: a Capacitor shell that loads www.toujours.live (docs/mobile/native-plan.md §11)
+ios/                       its Xcode project; mobile/www/ is its offline page
 docs/                      architecture, database, design, feature docs (git-ignored!)
 ```
 
@@ -288,7 +291,7 @@ Full detail: `docs/ARCHITECTURE.md` §10 and `docs/DATABASE.md` §3 (policy help
 - **Hidden content** reaches clients only through definer functions that return envelopes or tags, never contents (sealed letters, wrapped presents, undrawn jar notes, quiz and mystery answers in owner-only `surprise_item_secrets`). Undiscovered world items show silhouettes and hints, never names.
 - **User-generated content:** text is rendered as React text, never as HTML (letter formatting is a tiny parsed subset, `letters/markup.ts`). `dangerouslySetInnerHTML` appears only for the theme script and the authored ornaments; never use it for data. Lengths are bounded in zod and in the database. Translations are validated before storage. Media are re-encoded on the client (EXIF/GPS stripped), sniffed and finalized on the server, stored privately and served by short-lived signed URLs.
 - **Secrets:** no service-role key anywhere. The app runs as the member with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. `ANTHROPIC_API_KEY` is server-only. Never put a secret in a `NEXT_PUBLIC_` variable.
-- **Headers** (`next.config.ts`): `nosniff`, `strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy`. `robots: noindex`. **No CSP yet** **[PLANNED]**, nonce-based.
+- **Headers** (`next.config.ts`): `nosniff`, `strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy`. `robots: noindex`. **CSP:** an allow-list built by `lib/security/csp.ts` (Toujours and the Supabase project only; `vercel.live` on previews). It has no nonce, because Partial Prerendering can't carry one, so `'unsafe-inline'` stays. A new external origin must be added there; Playwright specs import `test` from `tests/e2e/fixtures.ts`, which fails on any violation.
 - **Test new tables and functions as each member and as an outsider** (a second space) before shipping. The rolled-back `DO` block method is in `docs/DATABASE.md`.
 - Supabase leaked-password protection is off **by the owner's decision**: don't flag it.
 

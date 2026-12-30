@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  The only page inside the iOS app: shown when Toujours can't be reached
+  (capacitor.config.ts, server.errorPath). It follows the phone's language and
+  appearance, because the site's own choices can't be read from here.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Toujours</title>
+    <style>
+      :root { --paper: #f7f4ee; --ink: #292724; --soft: #5d5850; --primary: #6d2333; --on-primary: #f7f4ee; }
+      @media (prefers-color-scheme: dark) {
+        :root { --paper: #1e1a18; --ink: #efe9df; --soft: #b9b0a4; --primary: #7a2a3b; --on-primary: #efe9df; }
+      }
+      html { height: 100%; background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; }
+      body {
+        box-sizing: border-box; min-height: 100%; margin: 0; display: flex; flex-direction: column; justify-content: center;
+        padding: calc(env(safe-area-inset-top) + 2rem) 1.75rem calc(env(safe-area-inset-bottom) + 2rem);
+        font: 1rem/1.6 -apple-system, system-ui, sans-serif;
+      }
+      .wordmark { margin: 0 0 2.5rem; font: italic 400 1.75rem/1 ui-serif, Georgia, serif; letter-spacing: -0.025em; }
+      h1 { margin: 0 0 0.75rem; font: 400 2rem/1.2 ui-serif, Georgia, serif; }
+      p { margin: 0 0 2rem; max-width: 32rem; color: var(--soft); }
+      button {
+        align-self: flex-start; min-height: 2.75rem; padding: 0 1.5rem; border: 0; border-radius: 2px;
+        background: var(--primary); color: var(--on-primary); font: 600 1rem/1 -apple-system, system-ui, sans-serif;
+      }
+      button:disabled { opacity: 0.6; }
+    </style>
+  </head>
+  <body>
+    <p class="wordmark" translate="no">toujours</p>
+    <h1 id="title">You’re offline</h1>
+    <p id="body">Toujours needs a connection to open. Everything you two have kept is safe.</p>
+    <button id="retry" type="button">Try again</button>
+    <script>
+      if (navigator.language.toLowerCase().startsWith("fr")) {
+        document.documentElement.lang = "fr";
+        document.getElementById("title").textContent = "Vous êtes hors ligne";
+        document.getElementById("body").textContent =
+          "Toujours a besoin d’une connexion pour s’ouvrir. Tout ce que vous avez gardé est en sécurité.";
+        document.getElementById("retry").textContent = "Réessayer";
+      }
+      var retry = document.getElementById("retry");
+      function open() {
+        retry.disabled = true;
+        location.replace("https://www.toujours.live/");
+      }
+      retry.addEventListener("click", open);
+      addEventListener("online", open);
+      // The launch screen is still up when the very first load fails.
+      if (window.Capacitor && Capacitor.nativePromise) Capacitor.nativePromise("SplashScreen", "hide", {}).catch(function () {});
+    </script>
+  </body>
+</html>

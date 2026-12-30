@@ -6,6 +6,7 @@
  * 2. Session: refreshes Supabase auth cookies.
  * 3. Optimistic routing: signed-out visitors are sent to sign-in, and
  *    signed-in visitors skip it. This is for convenience only.
+ * 4. Shell: the iOS app leaves Surprises out, so its pages lead Home there.
  *
  * Authorization is NOT done here. The (space) layout checks membership
  * through the data access layer, and RLS enforces access to every row.
@@ -14,6 +15,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { LOCALE_COOKIE, isLocale, matchAcceptLanguage } from "@/i18n/config";
 import { refreshSession } from "@/lib/supabase/proxy";
 import { homePath, isPublicPath, isSignInPath, signInPath } from "@/features/auth/paths";
+import { isSurprisesPath } from "@/features/surprises/paths";
+import { shellCapabilities, shellFromUserAgent } from "@/lib/native/platform";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -35,8 +38,15 @@ export async function proxy(request: NextRequest) {
   const locale = firstSegment;
   const { response, userId } = await refreshSession(request);
 
+  const { surprises } = shellCapabilities(shellFromUserAgent(request.headers.get("user-agent")));
+
   let result: NextResponse = response;
-  if (!userId && !isPublicPath(pathname)) {
+  if (!surprises && isSurprisesPath(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = homePath(locale);
+    url.search = "";
+    result = redirectWithCookies(url, response);
+  } else if (!userId && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = signInPath(locale);
     url.search = "";

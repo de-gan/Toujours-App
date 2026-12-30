@@ -32,13 +32,14 @@ import { cn } from "@/lib/utils";
 
 type SectionKey = "home" | "memories" | "letters" | "together" | "surprises" | "world";
 
-const sections: ReadonlyArray<{ key: SectionKey; path: string; icon: LucideIcon }> = [
+/** `nativeHidden`: left out of the iOS app (lib/native/platform.ts, `surprises`). */
+const sections: ReadonlyArray<{ key: SectionKey; path: string; icon: LucideIcon; nativeHidden?: true }> = [
   { key: "home", path: "", icon: House },
   { key: "together", path: "/together", icon: InfinityIcon },
   { key: "letters", path: "/letters", icon: Mail },
   { key: "memories", path: "/canvas", icon: Images },
   { key: "world", path: "/world", icon: Sprout },
-  { key: "surprises", path: "/surprises", icon: Gift },
+  { key: "surprises", path: "/surprises", icon: Gift, nativeHidden: true },
 ];
 
 function href(locale: Locale, path: string) {
@@ -96,10 +97,10 @@ function MastheadView({ pathname }: { pathname: Pathname }) {
 
         <nav aria-label={t.nav.label}>
           <ul className="flex items-center gap-8 xl:gap-10">
-            {sections.map(({ key, path }) => {
+            {sections.map(({ key, path, nativeHidden }) => {
               const current = isCurrent(path);
               return (
-                <li key={key}>
+                <li key={key} data-native-hidden={nativeHidden}>
                   <Link
                     href={href(locale, path)}
                     aria-current={current ? "page" : undefined}
@@ -143,7 +144,7 @@ export function MobileTopBar() {
 function MobileTopBarView({ pathname }: { pathname: Pathname }) {
   const { locale } = useI18n();
   return (
-    <div className="flex h-16 items-center justify-between px-gutter pt-[env(safe-area-inset-top)] lg:hidden">
+    <div className="flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between px-gutter pt-[env(safe-area-inset-top)] lg:hidden">
       <Link href={href(locale, "")} className="rounded-control">
         <Wordmark />
       </Link>
@@ -163,13 +164,14 @@ function TabBarView({ pathname }: { pathname: Pathname }) {
   return (
     <nav
       aria-label={t.nav.label}
+      data-hidden-while-typing
       className="fixed inset-x-0 bottom-0 z-40 bg-paper/94 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--color-line)] backdrop-blur-md lg:hidden"
     >
-      <ul className="mx-auto grid h-nav max-w-lg grid-cols-6">
-        {sections.map(({ key, path, icon: Icon }) => {
+      <ul className="mx-auto grid h-nav max-w-lg auto-cols-fr grid-flow-col">
+        {sections.map(({ key, path, icon: Icon, nativeHidden }) => {
           const current = isCurrent(path);
           return (
-            <li key={key} className="relative flex">
+            <li key={key} data-native-hidden={nativeHidden} className="relative flex">
               {current ? (
                 <motion.span
                   layoutId="tab-marker"
@@ -225,6 +227,8 @@ function LocaleToggle({ pathname }: { pathname: Pathname }) {
   return (
     <Link
       href={pathname === null ? href(next, "") : switchLocalePath(pathname, next)}
+      // Preloading the other language would make the proxy remember it as the one chosen.
+      prefetch={false}
       hrefLang={next}
       lang={next}
       onClick={() => void savePreferredLanguage(next)}
@@ -247,6 +251,8 @@ export function LocaleSwitch({ className }: { className?: string }) {
   return (
     <Link
       href={switchLocalePath(pathname, next)}
+      // Preloading the other language would make the proxy remember it as the one chosen.
+      prefetch={false}
       hrefLang={next}
       lang={next}
       onClick={() => void savePreferredLanguage(next)}

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { NOTIFICATION_KEYS, THEME_COOKIE, THEMES } from "../../src/features/settings/constants";
 import {
   deleteAccountSchema,

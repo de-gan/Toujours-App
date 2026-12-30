@@ -298,6 +298,16 @@
 
 /* ------------------------------------------------------------- 3. Base */
 
+/* What the iOS app leaves out (lib/native/shell-script.tsx). Outside any layer, so it wins over utilities. */
+[data-shell="ios"] [data-native-hidden] {
+  display: none;
+}
+
+/* The app's page ends at the keyboard, so a bar fixed to the bottom would sit on top of it (lib/native/native-shell.tsx). */
+[data-keyboard="open"] [data-hidden-while-typing] {
+  display: none;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -325,6 +335,19 @@
     font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* On an iPhone, date and time fields have a width of their own that runs past the box they are in. */
+  @supports (-webkit-touch-callout: none) {
+    input:is([type="date"], [type="time"], [type="datetime-local"]) {
+      -webkit-appearance: none;
+      appearance: none;
+      min-width: 0;
+
+      &::-webkit-date-and-time-value {
+        text-align: start;
+      }
+    }
   }
 
   h1,

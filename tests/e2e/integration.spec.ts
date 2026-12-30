@@ -1,5 +1,5 @@
 import { deflateSync } from "node:zlib";
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "./fixtures";
 import { createClient } from "@supabase/supabase-js";
 import { DEFAULT_LAYOUT } from "../../src/features/home/widgets/layout";
 import en from "../../src/i18n/dictionaries/en";

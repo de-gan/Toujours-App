@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "./fixtures";
 import { createClient } from "@supabase/supabase-js";
 import { signedOut, worldCredentials } from "./credentials";
 

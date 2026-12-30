@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "./fixtures";
 import { addMonths } from "../../src/features/home/calendar";
 import en from "../../src/i18n/dictionaries/en";
 import { credentials, partnerCredentials, signedOut } from "./credentials";

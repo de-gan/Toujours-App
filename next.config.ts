@@ -1,10 +1,16 @@
 import type { NextConfig } from "next";
+import { contentSecurityPolicy } from "./src/lib/security/csp";
 
-/**
- * Baseline security headers. A nonce-based Content-Security-Policy is planned
- * with the auth phase (see docs/FRONTEND_ARCHITECTURE.md, "Security").
- */
+/** Baseline security headers, the same on every response (docs/ARCHITECTURE.md, "Security"). */
 const securityHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: contentSecurityPolicy({
+      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      development: process.env.NODE_ENV === "development",
+      preview: process.env.VERCEL_ENV === "preview",
+    }),
+  },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },

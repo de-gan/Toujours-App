@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import type { BoardBackend, SaveResult } from "../../src/features/board/client/backend";
 import { Saver } from "../../src/features/board/client/saver";
 import { BOARD_OVERHANG, BOARD_WIDTH } from "../../src/features/board/constants";

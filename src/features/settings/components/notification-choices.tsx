@@ -32,7 +32,12 @@ export function NotificationChoices({
     <fieldset className="flex flex-col gap-4" disabled={pending}>
       <legend className="sr-only">{t.settings.sections.notifications}</legend>
       {NOTIFICATION_KEYS.map((key) => (
-        <label key={key} className="flex min-h-11 cursor-pointer items-start gap-3">
+        <label
+          key={key}
+          // Surprises isn't in the iOS app. Its choice is still kept and saved with the others.
+          data-native-hidden={key === "surprises" || undefined}
+          className="flex min-h-11 cursor-pointer items-start gap-3"
+        >
           <input
             type="checkbox"
             checked={values[key]}

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { waveformPeaks } from "../../src/features/media/client/prepare";
 import { sniffMime } from "../../src/features/media/sniff";
 import { LABEL_MAX, LABEL_SUGGESTIONS, LETTER_MAX, MAX_PRESENTS } from "../../src/features/surprises/constants";
