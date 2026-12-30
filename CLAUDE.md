@@ -75,7 +75,7 @@ src/
       letters/  letters/notes/  letters/new/  letters/[letterId]/(edit)
       together/  together/check-ins/  together/connection/
       surprises/  surprises/manage/[presentId]
-      world/  world/sky/  world/explore/  world/grove/  world/collection/  world/house/[room]
+      tree/                (/world and everything under it redirects here)
       settings/
   components/              design system: ui/ layout/ brand/ editorial/ media/ motion/
   features/<name>/         actions.ts schemas.ts constants.ts types.ts
@@ -87,27 +87,28 @@ src/
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
 supabase/
-  migrations/              47 forward-only migrations, all applied to production
-  tests/world/             10 SQL suites (rolled back; run against production)
+  migrations/              48 forward-only migrations, all applied to production
+  tests/tree/              1 SQL suite: the shared tree
+  tests/world/             10 SQL suites for the retired world, whose database objects remain
   tests/coloring/          1 SQL suite, run the same way
   baseline/                schema snapshot from 2026-12-11 (stale: predates 17 migrations)
   bootstrap/               bootstrap_space.sql (administrator creates a space)
   config.jsonc             pulled from production; never `config push` from a stale copy
 tests/e2e/                 Playwright specs + auth.setup.ts
-tests/unit/                node --test suites (world rules and catalogs)
+tests/unit/                node --test suites (the tree, its pixel engine)
 capacitor.config.ts        the iOS app: a Capacitor shell that loads www.toujours.live (docs/mobile/native-plan.md §11)
 ios/                       its Xcode project; mobile/www/ is its offline page
 docs/                      architecture, database, design, feature docs (git-ignored!)
 ```
 
-Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media, settings, surprises, together, world`. Each keeps UI, data access, validation and business logic apart. New work follows the same shape.
+Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media, settings, surprises, together, tree, welcome`. Each keeps UI, data access, validation and business logic apart. New work follows the same shape.
 
 ### 3.3 Data access and state
 
 - **Reads:** server components call `features/<x>/server/*` functions as the member, under RLS. Shared reads are memoised per request with React `cache`.
 - **Writes:** a server action gets `getMemberContext()`, validates with zod, and then either writes under RLS or calls a `security definer` RPC. It returns a typed result (`{ ok: true, data } | { ok: false, error: <code> }`), never throws to the client. Error codes map to dictionary strings.
-- **Client state is minimal.** Pages are re-read from the server rather than mirrored. Where a surface is interactive (the coloring sheet, the world, the sky, the house editor), a small external store (`useSyncExternalStore`) holds one server snapshot, and selectors re-render only what changed. There is no global state library.
-- **Drafts** (garden decorating, the sky, the room editor) stay local until Save, and are sent with a version for optimistic concurrency (§6.4).
+- **Client state is minimal.** Pages are re-read from the server rather than mirrored. Where a surface is interactive (the coloring sheet), a small external store (`useSyncExternalStore`) holds one server snapshot, and selectors re-render only what changed. There is no global state library.
+- **The tree** holds one server snapshot (`features/tree/client/use-tree.ts`); every action returns a new one.
 
 ### 3.4 Authentication
 
@@ -119,7 +120,7 @@ Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media
 ### 3.5 Authorization
 
 - **Identity comes only from the verified session.** `getSessionUser()` uses `getClaims()`. `getCurrentMember()` reads `space_memberships` under RLS. `requireMember(locale)` redirects otherwise. Server actions use `getMemberContext()`. These live in `src/features/auth/`.
-- **Never take a user id or space id from a request body, URL, form or client message.** World RPCs don't even accept one: they resolve the caller's space inside the database (`my_space_id()`).
+- **Never take a user id or space id from a request body, URL, form or client message.** The tree's RPCs don't even accept one: they resolve the caller's space inside the database (`my_space_id()`).
 - **Supabase RLS is the authority.** The proxy and the UI are conveniences. See §9.
 
 ### 3.6 Realtime
@@ -127,7 +128,7 @@ Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media
 Two mechanisms, both joined through `lib/realtime/join-channel.ts`. It calls `realtime.setAuth()` first; without it, RLS silently drops inserts and updates for the partner.
 
 - **`postgres_changes` → `router.refresh()`** (`use-live-refresh.ts`, debounced 250 ms, one refresh per page). Published tables: `mood_checkins`, `bucket_list_items`, `boards`, `board_items`, `events`, `affirmation_days`, `home_layouts`.
-- **Private broadcast topics** `coloring:`, `jar:`, `together:` and `world:<space_id>` (`board:` is unused). Only members can join: the `realtime.messages` policies check `is_space_member(realtime_topic_space(topic))`. Messages carry only `{kind, version}`-style signals, never content. Clients re-read through RLS-checked queries.
+- **Private broadcast topics** `coloring:`, `jar:`, `together:` and `tree:<space_id>` (`board:` and `world:` are unused). Only members can join: the `realtime.messages` policies check `is_space_member(realtime_topic_space(topic))`. Messages carry only `{kind, version}`-style signals, never content. Clients re-read through RLS-checked queries.
 
 Re-read on resume and on the tab becoming visible. Never poll.
 
@@ -135,66 +136,41 @@ Re-read on resume and on the tab becoming visible. Never poll.
 
 ## 4. Application features
 
-Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Letters, Coloring, World, Surprises.** Settings is a round icon at the top right. Desktop (≥ 1024 px) has a publication masthead. Phones have a top bar and a fixed bottom tab bar with safe-area padding.
+Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Letters, Coloring, Tree, Surprises.** Settings is a round icon at the top right. Desktop (≥ 1024 px) has a publication masthead. Phones have a top bar and a fixed bottom tab bar with safe-area padding.
 
 | Section | What exists | Key data |
 |---|---|---|
-| **Home** | A greeting, then each person's own arrangement of widgets: main countdown, other countdowns, daily affirmation, moods, distance, Daily Connection, wishes (bucket list), shared monthly calendar, coming up, and Our little world. Edit mode: add, remove, resize (small/medium/large), reorder with dnd-kit. Each widget streams on its own and sizes itself with container queries. | `home_layouts` (one row per user, owner-only RLS, `save_home_layout`; no row means `DEFAULT_LAYOUT`), registry `features/home/widgets/registry.ts` |
+| **Home** | A greeting, then each person's own arrangement of widgets: main countdown, other countdowns, daily affirmation, moods, distance, Daily Connection, wishes (bucket list), shared monthly calendar, coming up, and Our Tree. Edit mode: add, remove, resize (small/medium/large), reorder with dnd-kit. Each widget streams on its own and sizes itself with container queries. | `home_layouts` (one row per user, owner-only RLS, `save_home_layout`; no row means `DEFAULT_LAYOUT`), registry `features/home/widgets/registry.ts` |
 | **Coloring** | A coloring book (it replaced the Canvas on 2026-12-30): illustrations and photos turned into numbered pages, filled by tapping. Private until its owner shares it, then both color it live. Conversion runs on the device. The Canvas and the old gallery were retired, but their tables remain and must not be dropped or renamed. `docs/COLORING.md` | `coloring_pages`, `coloring_works`, `coloring_*()`; `boards`, `board_items` (kept in case the Canvas returns); `albums`, `memories`, `memory_albums` (legacy) |
 | **Letters** | Kinds and occasions, scheduled (`publish_at`) and locked (`unlock_at`) letters, sealed envelopes, author-only edits, read receipts. **Note jars** under `/letters/notes`: sealed notes drawn one at a time. | `letters` + `letter_translations` (title and body live here, `is_source = true`), `letter_reads`, `list_sealed_letters()`, `save_letter()`; `jar_notes`, `draw_jar_note()` |
 | **Together** | Mood check-ins, the shared bucket list, the distance strip (coordinates never sent to the partner), Daily Connection, Check-ins, Conversation Cards. | `mood_checkins`, `bucket_list_items`, `member_locations`, `get_together_distance()`, `connection_*`, `conversation_*` |
 | **Countdowns and calendar** | Several countdowns with one main; shared events with types, location and yearly repeats. The calendar also shows the derived anniversary, sealed letters and presents. | `events` (+ `show_countdown`, `is_main`, `repeats_yearly`), `set_main_countdown()` |
 | **Affirmation** | One shared daily affirmation per space ("reveal another" is personal and not recorded). | `affirmations`, `affirmation_days`, `daily_affirmation()` |
 | **Surprises** | The owner's workshop (`/surprises/manage`) and the stage where presents appear, unlock and are opened. Each present is **one** experience of nine types (letter, photo, media, quiz, puzzle, scratch, wheel, mystery, lesson). A lesson is a long message, then quiz questions (answers checked like a quiz's), then a closing message; it replaced the fortune cookie (migration `20270101120000_present_lesson`). The Christmas theme is the current one. | `surprises` (`present_type`), `surprise_items.config` (validated by `experiences/schemas.ts`), `surprise_item_secrets` (owner-only), `check_present_answer()` |
-| **Our little world** | The shared garden, house, sky, map and collection (§5). | 45 `world*` tables |
+| **Our Tree** | One shared tree, watered once a day by either partner (§5). | `trees`, `tree_waterings`, `tree_ledger`, `tree_*()`; 45 `world*` tables (retired, never drop) |
 | **Settings** | Name, language, theme, distance unit, city, notification choices (stored only), password, owner-only space settings (read-only for the partner, D-1), leaving Toujours (`delete_my_account()`). | `profiles`, `user_preferences`, `couple_spaces` |
 
 - **Not surfaced:** the `games`, `game_*` and `home_updates` tables exist without a UI. Don't build on them without asking.
 - **Notifications:** not built. Settings stores choices in `user_preferences.notification_preferences` (`letters`, `surprises`, `reunion`, `moods`, `memories`; a missing key means yes). There is no service worker, no Web Push and no email notification. **[PLANNED]** in `docs/mobile/native-plan.md` §13.
-- **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/world`, `/design/house`, `/design/heartwood`) are the living style guide and art review pages. They call `notFound()` in production. `/design/pixel` is the **pixel-art review page**: the rendering foundation's Meadow demo, the house and Grove prototypes, every imported asset. Rules: `docs/PIXEL_ART_STYLE_GUIDE.md`.
+- **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/tree`) are the living style guide and review pages. They call `notFound()` in production. `/design/tree` is the real tree page in memory, at any age, light and seed.
 - Open Phase 2 decisions are in `docs/phase-2/architecture.md` §9.
 
 ---
 
-## 5. Our Little World
+## 5. Our Tree
 
-A private, shared, asynchronous little world: grow a garden, restore and furnish a cottage, arrange a constellation, discover things. Overview: `docs/OUR_LITTLE_WORLD.md`. House: `docs/HOUSE_SYSTEM.md`. Product spec (intent and constraints): `docs/our-little-world/spec.md`.
+One shared, ever-growing pixel-art tree. It replaced Our Little World (garden, house, sky, Grove, levels, mini-games) on 2026-12-30. Rules, database, drawing and decisions G-1…G-4: `docs/TREE.md`.
 
-| System | Status |
+| Phase | Status |
 |---|---|
-| Meadow garden: 15 species, 6 plots, growth by care and time, watering, dew, edit-mode decorating (15 decorations, 12 slots) | **Built** |
-| Constellation `/world/sky`: earned stars, arrange and link, name constellations, personalize special stars (photo, note), celestial visitors | **Built** |
-| Progression: 20 levels, dewdrops and ledger, 39 achievements, cottage colours | **Built** |
-| Daily activities (water, dew, discovery, puzzle) and weekly cooperative challenges | **Built** |
-| Mini-games: flower pairs and seed sort, server-replayed | **Built** |
-| Explore map (3 places) and Collection | **Built** |
-| Time of day and weather, shared and cosmetic | **Built** |
-| The house: 3 rooms + outside, 36 restoration steps, finishes, furnishing editor (60 pieces, 26 swatches), life in the house (lamps, fire, tea, tables, flowers in vases, bouquets, music, books, notes board, keepsakes) | **Built** |
-| Home widgets (`world_summary()`): "Our little world" (default) and "The Heartwood" (opt-in) | **Built** |
-| Moonlit Grove scene (`/world/grove`, the Heartwood's clearing) | **Built** |
-| Celestial Sanctuary scene, the observatory entrance | **Not built** (decision W-8): visible and locked on the map |
-| House XP (H-9): each renovation step pays 10–40 XP, home achievements 600 in all, rooms dew only | **Built** (2026-12-20, with a one-time backfill) |
-| "Leave a flower" and surprise decorations, sound effects, a clock, a fountain, shared music, seasonal touches indoors, house weekly challenges | **Not built** |
-| **The Heartwood** (the ancient tree at the heart of the Moonlit Grove, HW-1…HW-10) | **Built**: 5 stages, 30 milestones, 13 growth sources with daily limits, two RPCs (`heartwood_light`, `heartwood_find`), suite `09_heartwood.sql`; the scene at `/world/grove` (five distinct trees, every milestone drawn). Moments, visitors and secrets (M-1…M-5): **built** (`heartwood_moment`, `heartwood_secret`, suite `10_grove_moments.sql`; scene `components/grove/moments.tsx`, the "Today in the Grove" chip, the Collection's Grove tab). Final integration (F-1…F-6): a one-time welcome, the opt-in "The Heartwood" Home widget (`world_summary().heartwood`), "Kept in the wood", typed art registries; how to add content: `docs/HEARTWOOD.md` §12. Model: `docs/HEARTWOOD.md`. Art: `docs/our-little-world/art-direction.md`. |
+| 1. The tree: planting, watering, one Dewdrop a watered day, growth overnight, Home widget | **Built** on branch `growing-tree`; migration `20270105120000_growing_tree` applied 2026-12-30 |
+| 2. The surroundings come alive · 3. Shop and placement · 4. History, milestones, then and now | **[PLANNED]**, each gated by the user |
 
-**Non-negotiable world rules** (from the spec):
-
-- Nothing is ever punished. Plants never die, wilt or regress, nothing is lost for missed days, and there are no streaks.
-- Daily rewards pay once per world per day, on the space's one clock (`couple_spaces.day_timezone`). Weeks start on Monday in that zone.
-- The database decides everything that matters: growth, prices, rewards, unlocks, completion. The client sends only choices.
-- Rules live in catalog tables, changed by migration. Strings live in the world dictionary. Never hardcode either in components.
-- Art is hand-authored SVG and CSS in code. There are no raster images except optional star photos (ordinary private media). No game engine.
-- **Pixel art (approved direction, 2026-12-20; the Meadow (phase 1), the house (phase 2) and the Grove (phase 3) migrated on `dev`, awaiting review):**
-  - Follow `docs/PIXEL_ART_STYLE_GUIDE.md`.
-  - Draw in OpenPixel with the locked "Toujours world" style, then import with `tools/import-sprites.mts`, which refuses off-palette or stale exports.
-  - Claude draws every sprite and animation; the user reviews.
-  - The rendering foundation (phase 0, built 2026-12-20) is `src/features/world/pixel/`. The live garden draws it through `components/garden/meadow-picture.tsx` (phase 1), the house's rooms through `components/house/room-picture.tsx` (phase 2: `scenes/house.ts`, furniture forms and swatch ramps in `furniture.ts`), and the Grove through `components/grove/grove-picture.tsx` (phase 3: `scenes/grove.ts`, the tree in `scenes/heartwood-tree.ts`, creatures drawn in OpenPixel); every other world surface is still SVG. The constellation (`/world/sky`) stays vector by decision (phase 3, brief §5):
-    - `scene.ts` `compose()` sorts layers and depth by foot row;
-    - `registry.ts` is the only way to reach art: `loadAssets(categories)` → `book.get(category, id)`;
-    - `stage.tsx` provides `PixelStage` and `PixelTarget`;
-    - `scenes/meadow.ts` takes `WorldState` data as it is.
-  - The art lives in `art/world/<category>/`; the tools are `npm run art:import`, `art:check` and `art:palette` (`scripts/world-art/`).
-  - Don't delete `features/world/art/**` (still used by the Collection, mini-games, Home widget, Explore, the Grove, keepsakes and `/design/house`) or migrate another area until a phase of `docs/our-little-world/pixel-art-migration.md` is approved. Rendering never decides gameplay.
+- Either partner waters, once per shared day (`couple_spaces.day_timezone`), for exactly 1 Dewdrop. **Nothing is ever punished**: a missed day only waits. No streaks.
+- The database decides the day, the reward and the growth. The client sends no arguments. Growth is derived from the count of watered days, so there are no jobs.
+- The picture is a pure function of the seed, the watered days and `tree_settings.growth`. Changing those numbers, or the order of random draws in `skeletonOf`, changes trees that already exist.
+- **Pixel art** follows `docs/PIXEL_ART_STYLE_GUIDE.md`. Claude draws every sprite in OpenPixel; the user reviews. Art is in `art/tree/`; tools are `npm run art:import`, `art:check`, `art:palette` (`scripts/tree-art/`).
+- **The old world's 45 tables, its rows and its functions stay in the database.** The couple used them. Never drop, rename or empty them. The old code is at commit `4ebd1cb`.
 
 ---
 
@@ -210,48 +186,41 @@ Permissions that must not change:
 - Users edit and delete only their own uploaded media.
 - Only a letter's author edits or deletes it.
 - Only the owner edits Surprises; the partner experiences them.
-- Both members interact fully with Together and the world.
+- Both members interact fully with Together and the tree.
 
-Production holds the real couple's space and a separate **world test space** (two test accounts) used by world E2E tests. Never touch the real couple's data in tests.
+Production holds the real couple's space and a separate **world test space** (two test accounts) used for the tree's two-account checks. Never touch the real couple's data in tests.
 
 ### 6.2 Shared vs per-person data
 
 | Shared by the space | Per person |
 |---|---|
-| Letters, notes, board, events, countdowns, bucket list, affirmation day, presents, the entire world (garden, house, sky, inventory, dewdrops, XP, achievements, collection, challenges, history) | `profiles` (name, language), `user_preferences` (theme, units, notifications, time zone), `home_layouts`, own `mood_checkins`, own `member_locations` (never shown to the partner), authorship fields (`created_by`, `uploaded_by`, `placed_by`, …) |
+| Letters, notes, board, events, countdowns, bucket list, affirmation day, presents, the tree (growth, waterings, Dewdrops) | `profiles` (name, language), `user_preferences` (theme, units, notifications, time zone), `home_layouts`, own `mood_checkins`, own `member_locations` (never shown to the partner), authorship fields (`created_by`, `uploaded_by`, `placed_by`, …) |
 
-### 6.3 World economy: inventory, currency, progression, achievements, activities
+### 6.3 Dewdrops
 
-- **One world per space** (`worlds.space_id`). It is created lazily on the first `world_state()` call, race-safe. Membership is `space_memberships`, so there is no world-membership table.
-- **Every world write** is a `security definer` RPC that resolves the space with `my_space_id()`, locks the world row (`world_begin`, `FOR UPDATE`), validates, writes, records a history event and returns the new snapshot. Both partners' actions therefore run one after the other.
-- **Currency (dewdrops)** is shared. Every grant and spend is a `world_ledger` row. Grants carry a unique `claim_key` (`starter`, `daily:<day>:<activity>`, `bloom:<plant>`, `achievement:<id>`, `level:<n>`, `challenge:<week>`, `renovation:<step>`, `bouquet:<id>`, …), so nothing pays twice. Spending is a guarded `update … where dewdrops >= cost`, so the balance never goes negative. Invariant, tested: `worlds.dewdrops` equals the sum of ledger dew.
-- **Inventory:** seeds (`world_inventory`), owned decorations, furnishings and finishes, the collection (`world_collection`). All are shared.
-- **Progression:** XP and levels (`xp_required(n) = 50·n·(n−1)`), with unlocks expressed as one requirement shape (`{level?, achievements?, projects?, discoveries?, months?}`) on every catalog row.
-- **Achievements:** counters (`world_counters`) are bumped by actions and by event triggers. Each unlock happens once (primary key space + achievement) and may grant dew, XP and a star.
-- **Activity history:** `world_events` records who did what and when. It is shown merged and localized, with "you" templates in French.
-- **Individual contributions** are recorded where useful (weekly challenge `contributions`, `placed_by`, `message_by`, collection `first_by`).
+- Shared by the space. Every grant is a `tree_ledger` row with a unique `claim_key`, so nothing pays twice. `tree_water()` locks the tree's row, so two presses at once count once.
+- They start at 0 and can't be spent yet (phase 3). The old world's balance stays in `worlds` and `world_ledger`, unused.
 
 ### 6.4 Shared state synchronization
 
-- **Server-authoritative.** Every world action returns the full new snapshot, which replaces the client store. A refusal that may mean "out of date" re-reads.
-- **Optimistic versions** for multi-step edits: `arrangement_version` (garden decorating), `sky_version` (constellation), per-room `version` (house arranging), and `updated_at` stamps (star and constellation text). A stale save returns `conflict`. The client re-reads and **rebases the local draft** on the partner's version, tells the person, and lets them save again. Nothing is overwritten silently.
-- **Live:** the `world:<space>` broadcast carries `{kind, version}`. Each open world page re-reads `world_state()` (debounced 250 ms) when the version is newer. It pauses while the tab is hidden and catches up on return.
-- **Lazy time:** growth, days, weeks, house waits and fires settle whenever a function runs. Pages set one timer for the next moment something changes by itself (`next_phase_at`, `next_day_at`, `ready_at`). There are no jobs, no cron and no polling.
+- **Server-authoritative.** Each tree action returns the full new snapshot, which replaces the client's. A press the partner made first comes back as theirs (`granted: false`), not as an error.
+- **Live:** the `tree:<space>` broadcast is a signal only; an open page then re-reads `tree_state()`. It pauses while the tab is hidden and catches up on return.
+- **Lazy time:** days and growth settle whenever a function runs. The page sets one timer for the next change. There are no jobs, no cron and no polling.
 
 ---
 
 ## 7. Design and UX standards
 
-Full reference: `docs/DESIGN_SYSTEM.md`. Rationale: `docs/DESIGN_DIRECTION.md`. World art: `docs/our-little-world/art-direction.md`.
+Full reference: `docs/DESIGN_SYSTEM.md`. Rationale: `docs/DESIGN_DIRECTION.md`.
 
-- **Tokens only.** Every colour, type role, spacing and radius is in `globals.css`. Use the semantic utilities (`bg-paper`, `text-ink`, `text-brand`, `bg-primary`, `type-heading`, `px-gutter`, `mt-section`, …), never raw hex in components. The world's scene palette is the sanctioned exception (W-3) and lives in `features/world/art/*looks.ts`.
+- **Tokens only.** Every colour, type role, spacing and radius is in `globals.css`. Use the semantic utilities (`bg-paper`, `text-ink`, `text-brand`, `bg-primary`, `type-heading`, `px-gutter`, `mt-section`, …), never raw hex in components. The tree's pixel palette is the sanctioned exception and lives in `features/tree/pixel/palette.ts`.
 - **Typography:** Newsreader (serif) for titles, letters, quotes and dates; Manrope (sans) for anything you operate. Capitals only in `type-masthead`. Labels are sentence case. Reading text stays within `max-w-measure`.
 - **Palette:** warm paper (`#f7f4ee`) and ink, Velvet Burgundy primary (`#6d2333`), brass, sage, clay, rosewood, mocha, plum and linen, each with a darker `-text` variant for text. Light and dark themes.
 - **Shape:** 2 px radii on media and controls, 14 px only for sheet corners, round only for seals, dots and round icon buttons. `shadow-float` only for things that float (dialogs, toasts, panels).
 - **Character:** sections and widgets get a tone and a fine-line ornament (`components/brand/character.ts`, `ornament-art.ts`), not borders or gradients.
 - **Cards and widgets:** quiet tinted ivory surfaces. Widgets size their contents with container queries (`cqi`), not viewport breakpoints.
-- **Motion is quiet:** ease into place, no bounce (`ease-out-soft`, durations in `lib/motion.ts`). Animate `transform` and `opacity`. `MotionConfig reducedMotion="user"` plus a global CSS rule honour reduced motion. World animation is CSS, a few nodes at a time, paused when the tab is hidden (`data-paused`), stopped under reduced motion.
-- **Mobile first:** design at 375 px (and check 320 px), safe-area insets, a bottom tab bar, bottom sheets below 640 px, touch targets ≥ 44 px, no horizontal page scroll. Illustrated scenes pan sideways on phones instead of shrinking.
+- **Motion is quiet:** ease into place, no bounce (`ease-out-soft`, durations in `lib/motion.ts`). Animate `transform` and `opacity`. `MotionConfig reducedMotion="user"` plus a global CSS rule honour reduced motion. The tree's animation is CSS, a few nodes at a time, paused when the tab is hidden (`data-paused`), stopped under reduced motion.
+- **Mobile first:** design at 375 px (and check 320 px), safe-area insets, a bottom tab bar, bottom sheets below 640 px, touch targets ≥ 44 px, no horizontal page scroll. The tree's scene always fits the phone: no panning, no page scroll.
 - **Accessibility:** WCAG contrast (mid-tones never used for text), visible focus, one `h1` per page, `aria-label` on icon buttons, keyboard alternatives for drag (arrow keys and nudge buttons), meaningful `alt`, focus returned after dialogs.
 - **States:** every surface handles loading (skeleton plates), empty (`EmptyState`), error and success.
 
@@ -261,13 +230,13 @@ Full reference: `docs/DESIGN_SYSTEM.md`. Rationale: `docs/DESIGN_DIRECTION.md`. 
 
 Full guidelines: `docs/DEVELOPMENT_GUIDELINES.md`.
 
-- **TypeScript strict.** No `any`. Parse untrusted data with zod: inputs, RPC results (`features/world/model.ts`) and JSON columns. Derive types from `as const` lists. `database.types.ts` is generated: never hand-edit it.
-- **Server by default.** Add `"use client"` only for interaction. Server-only modules import `"server-only"`. Pass server-rendered SVG into client roots as props where possible (the Meadow does).
+- **TypeScript strict.** No `any`. Parse untrusted data with zod: inputs, RPC results (`features/tree/model.ts`) and JSON columns. Derive types from `as const` lists. `database.types.ts` is generated: never hand-edit it.
+- **Server by default.** Add `"use client"` only for interaction. Server-only modules import `"server-only"`.
 - **Pages:** synchronous default export → in-page `<Suspense>` → async content that calls `requireMember(locale)`. `generateMetadata` uses dictionary strings.
 - **Server actions:** `getMemberContext()` → `schema.safeParse` → one write or one RPC → a typed result with an error code. Log with `logError(scope, error)` (codes only, never content or user ids). Revalidate or return the new state, never trust client copies.
-- **Validation twice:** zod in the action, and again in the database (checks, triggers, RPC validation). Rules that must agree on both sides are kept in the same order with the same codes: `features/world/house/grid.ts` ↔ `house_arrange`, and `features/world/house/life.ts` ↔ the life RPCs. Change both together.
-- **Catalog-driven:** ids in `constants.ts` mirror the migrations, and unit tests fail on drift.
-- **Reuse** `components/ui`, `components/layout`, `components/media`, `ScenePanel`, `use-world-run.ts`, the realtime helpers and the media pipeline before writing new ones.
+- **Validation twice:** zod in the action, and again in the database (checks, triggers, RPC validation).
+- **Catalog-driven:** ids in `constants.ts` mirror the migrations; `tests/unit/tree.test.mjs` fails on drift.
+- **Reuse** `components/ui`, `components/layout`, `components/media`, the realtime helpers and the media pipeline before writing new ones.
 - **Don't** make large unrelated changes, refactor while fixing, or silently alter established behaviour or structures.
 
 ### Database changes
@@ -285,9 +254,9 @@ Full guidelines: `docs/DEVELOPMENT_GUIDELINES.md`.
 Full detail: `docs/ARCHITECTURE.md` §10 and `docs/DATABASE.md` §3 (policy helpers) and §8 (testing RLS).
 
 - **RLS on every table, no exceptions.** Policies use `is_space_member(space_id)`, `is_space_owner(space_id)`, `is_space_member_for_user(space, user)` and `are_space_members(user)`. Ownership columns are locked by triggers and grants (`lock_ownership`), and references must stay in the same space (`check_same_space`, composite FKs).
-- **World and game tables:** catalogs are readable by `authenticated`; state is readable only by members; **no insert, update or delete grants** for `anon` or `authenticated`. All writes go through the 36 granted RPCs. Internal helpers (`world_grant`, `world_spend`, `world_bump`, snapshots, …) are revoked. Every `security definer` function pins `search_path = ''`.
-- **Currency, rewards, inventory and purchases:** never accept client-supplied prices, rewards, balances, growth, completion or ids of spaces and users. Claims are idempotent by `claim_key`, spending is guarded, and both run in one transaction under the world lock. Mini-game answers are size-limited and replayed by the server.
-- **Hidden content** reaches clients only through definer functions that return envelopes or tags, never contents (sealed letters, wrapped presents, undrawn jar notes, quiz and mystery answers in owner-only `surprise_item_secrets`). Undiscovered world items show silhouettes and hints, never names.
+- **Tree and retired world tables:** catalogs are readable by `authenticated`; state is readable only by members; **no insert, update or delete grants** for `anon` or `authenticated`. All writes go through granted RPCs. Internal helpers are revoked. Every `security definer` function pins `search_path = ''`.
+- **Currency, rewards, inventory and purchases:** never accept client-supplied prices, rewards, balances, growth, completion or ids of spaces and users. Claims are idempotent by `claim_key`, spending is guarded, and both run in one transaction under a row lock.
+- **Hidden content** reaches clients only through definer functions that return envelopes or tags, never contents (sealed letters, wrapped presents, undrawn jar notes, quiz and mystery answers in owner-only `surprise_item_secrets`).
 - **User-generated content:** text is rendered as React text, never as HTML (letter formatting is a tiny parsed subset, `letters/markup.ts`). `dangerouslySetInnerHTML` appears only for the theme script and the authored ornaments; never use it for data. Lengths are bounded in zod and in the database. Media are re-encoded on the client (EXIF/GPS stripped), sniffed and finalized on the server, stored privately and served by short-lived signed URLs.
 - **Secrets:** no service-role key anywhere. The app runs as the member with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never put a secret in a `NEXT_PUBLIC_` variable.
 - **Headers** (`next.config.ts`): `nosniff`, `strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy`. `robots: noindex`. **CSP:** an allow-list built by `lib/security/csp.ts` (Toujours and the Supabase project only; `vercel.live` on previews). It has no nonce, because Partial Prerendering can't carry one, so `'unsafe-inline'` stays. A new external origin must be added there; Playwright specs import `test` from `tests/e2e/fixtures.ts`, which fails on any violation.
@@ -298,9 +267,9 @@ Full detail: `docs/ARCHITECTURE.md` §10 and `docs/DATABASE.md` §3 (policy help
 
 ## 10. Performance
 
-- **Assets:** world, house and sky art is SVG and CSS in code. Brand ornaments are CSS masks. Photos use client-made derivatives (`.thumb.webp` 720 px, `.display.webp` 2048 px, `.poster.webp`) and plain `<img>`, never `next/image` (private bytes must not pass through a shared optimizer). Signed URLs come from **one** `createSignedUrls` batch per request.
-- **Lazy loading:** each house room's drawing is its own chunk (`next/dynamic`). The world dictionary loads only on world pages (W-7). Images are lazy by default. Home reads only the widgets on the person's layout, each streaming separately.
-- **Rendering:** subscribe to store slices (`useWorld(store, selector)`), memoize what's passed to dnd-kit, keep static art server-rendered, and avoid page-wide rerenders on pointer moves (the coloring and sky cameras use transforms).
+- **Assets:** the tree is drawn in code onto a canvas (2–25 ms a picture on a Mac; not yet measured on an iPhone). Brand ornaments are CSS masks. Photos use client-made derivatives (`.thumb.webp` 720 px, `.display.webp` 2048 px, `.poster.webp`) and plain `<img>`, never `next/image` (private bytes must not pass through a shared optimizer). Signed URLs come from **one** `createSignedUrls` batch per request.
+- **Lazy loading:** images are lazy by default. Home reads only the widgets on the person's layout, each streaming separately.
+- **Rendering:** memoize what's passed to dnd-kit, keep static art server-rendered, and avoid page-wide rerenders on pointer moves (the coloring camera uses transforms).
 - **Animation:** CSS `transform`/`opacity`, only a few elements moving at once, paused in hidden tabs, stopped under reduced motion. Nothing runs continuously when idle. Music (Web Audio) is created only on a press and never autoplays.
 - **Database:** one RPC per action returning the snapshot; per-request `cache` for shared reads; indexes for policy lookups; no N+1 signed-URL calls.
 - **Realtime:** one channel per page per concern, signals only, debounced re-reads, paused while hidden. **No polling and no background processes.** Time-based state is computed lazily from timestamps.
@@ -312,9 +281,9 @@ Full detail: `docs/ARCHITECTURE.md` §10 and `docs/DATABASE.md` §3 (policy help
 
 - **Locales:** `en` and `fr` (`src/i18n/config.ts`). The locale is the first URL segment. The `toujours-locale` cookie, then `Accept-Language`, choose it for bare URLs. Switching language keeps the path.
 - **Interface strings:** `src/i18n/dictionaries/en.ts` defines the shape, and `fr.ts` must match it (`tsc` enforces this). Server: `getI18n()`. Client: `useI18n()`. Helpers in `i18n/format.ts`: `interpolate`, `plural`, `formatDate`, `formatNumber`, `formatRelativeDays`. Intl tags are `en-GB` and `fr-FR`.
-- **The world** has its own typed dictionary (`features/world/i18n/{en,fr}.ts`, `getWorldI18n()`, `WorldI18nProvider`). Every catalog id (species, decorations, achievements, rooms, steps, furnishings, swatches, bouquets, …) needs both translations, and `tests/unit/world-catalog.test.mjs` fails otherwise.
+- **The tree's strings** are the `tree` section of the ordinary dictionaries.
 - **Everything is localized:** labels, errors (each refusal code has a string), toasts, `aria-label`s, metadata titles, history lines, achievement names and hints.
-- **French typography:** `’`, a no-break space before `? ! ; :`, « guillemets », accented capitals. Unit tests check the world dictionary.
+- **French typography:** `’`, a no-break space before `? ! ; :`, « guillemets », accented capitals.
 - **User content is never translated** (the user's decision, 2026-12-30): letters, jar notes and house notes appear only in the language they were written in. There is no translation API and no AI key. The database keeps its older parts, unused: `jar_note_translations`, non-source rows of `letter_translations`, `world_house_notes.translation`, `house_note_translation()` and `save_letter`'s `p_translation` (always null, which removes an old translation when its letter is saved). A new letter's `source_locale` is its author's language; nobody is asked.
 - **Long French strings** must fit at 320 px (E2E checks titles).
 
@@ -325,7 +294,7 @@ Full detail: `docs/ARCHITECTURE.md` §10 and `docs/DATABASE.md` §3 (policy help
 - Bucket **`relationship-media`**: private, 50 MB, an allow-list of image, video and audio MIME types.
 - Path `{space_id}/{own user id}/{uuid}.{ext}` plus derivatives. Storage policies are separate from table RLS: respect both.
 - Flow: `media/client/prepare.ts` (type and size, derivatives, re-encode) → `client/upload.ts` (direct upload as the member) → server finalization (path, real size and type, signature sniffing, `media_assets` insert; failures remove the files) → cleanup of abandoned uploads (`after()`).
-- `media_assets.metadata` keys: `width`, `height`, `duration`, `focal`, `poster_path`. `visibility` (shared/hidden) supports hidden surprise media. Star photos are ordinary `media_assets` in the same space.
+- `media_assets.metadata` keys: `width`, `height`, `duration`, `focal`, `poster_path`. `visibility` (shared/hidden) supports hidden surprise media. Old star photos are ordinary `media_assets`; `world_stars` still points at them.
 
 ---
 
@@ -336,15 +305,15 @@ npm run dev          # next dev (a long-running dev server on :3200 may belong t
 npm run typecheck    # tsc --noEmit (run `npx next typegen` first on a fresh checkout)
 npm run lint         # eslint
 npm run build        # next build (also validates Cache Components rules)
-npm run test:unit    # node --test tests/unit (world rules, catalogs ↔ migrations ↔ dictionaries)
+npm run test:unit    # node --test tests/unit (the tree, its pixel engine)
 npm run test:e2e     # playwright: setup → desktop (1440) and mobile (Pixel 7) projects; dev server on :3100
 npm run db:types     # regenerate database.types.ts from production
 ```
 
-- **SQL suites** (`supabase/tests/world/01_foundation.sql` … `10_grove_moments.sql`): each runs in one transaction that is always rolled back, creating its own users and spaces. Run **all ten** after any world migration: `supabase db query --remote=trndmtzrrvohnolvzoos -f <suite> --output-format json --yes`. Expect `failed=0`.
-- **E2E accounts** (in `.env.local`, never in Vercel): `E2E_EMAIL`/`E2E_EMAIL_2` are the **real couple's** space. World and house tests use the **world test couple** (`E2E_WORLD_EMAIL_A/B`). Read passwords inside scripts from `.env.local`; never put them in tool arguments.
+- **SQL suites** (`supabase/tests/tree/`, `coloring/`, and `world/` `01`…`10` for the retired world): each runs in one transaction that is always rolled back, creating its own users and spaces. Run the affected suite after a migration, and all of them if it touches a shared helper: `supabase db query --remote=trndmtzrrvohnolvzoos -f <suite> --output-format json --yes`. Expect `failed=0`.
+- **E2E accounts** (in `.env.local`, never in Vercel): `E2E_EMAIL`/`E2E_EMAIL_2` are the **real couple's** space. Two-account tree checks use the **world test couple** (`E2E_WORLD_EMAIL_A/B`). Read passwords inside scripts from `.env.local`; never put them in tool arguments.
 - **E2E rules:** specs run fully parallel across files. Assert on unique values the test wrote, never on "latest" or empty state the real users fill. Keep two-partner writers in `integration.spec.ts`'s serial group. Clean up in `finally`. Helpers go in non-spec modules. A full run can hit Supabase's auth rate limit: wait and rerun with `--workers=1`. Warm routes before parallel runs on a cold dev server.
-- **Known failure:** `integration.spec.ts` "each of you arranges your own Home" depends on the real couple's saved layouts.
+- **Known failure:** `integration.spec.ts` "each of you arranges your own Home" depends on the real couple's saved layouts. On a dev server, any logged error shows Next's "1 Issue" badge, which covers the phone's tabs and makes navigation tests time out: fix the error, or check on `next start`.
 - **Two-account checks:** shared content, ownership, edit permissions, owner-only Surprises, each person's language and each person's Home.
 - **Release:** `npm ci && npm run typecheck && npm run lint && npm run test:unit && npm run build`, then E2E, then `supabase migration list --linked` (nothing pending), then a Vercel preview with manual two-account checks, then promote. Branches: `main` (production), `dev`, `mobile`. Remote: GitHub `de-gan/Toujours-App`. **[VERIFY]** the production URL and domain (`docs/DEPLOYMENT.md` is dated 2026-12-11).
 
@@ -372,12 +341,10 @@ A feature is done only when it works with real Supabase data under RLS, preserve
 | `docs/DATABASE.md` | Schema by domain, helper functions, RLS patterns, realtime, storage, migrations, inspection |
 | `docs/DESIGN_SYSTEM.md` | Tokens, type, colour, layout, components, character, motion, accessibility |
 | `docs/DESIGN_DIRECTION.md` | Why Toujours looks as it does |
-| `docs/PIXEL_ART_STYLE_GUIDE.md` | The world's pixel-art rules: scale, palette (exact values), light, outlines, layering, animation, the OpenPixel pipeline, the rendering foundation (§16). Images in `docs/pixel-art/` |
+| `docs/PIXEL_ART_STYLE_GUIDE.md` | The pixel-art rules: scale, palette (exact values), light, outlines, layering, animation, the OpenPixel pipeline, the rendering foundation (§16). Images in `docs/pixel-art/` |
 | `docs/DEVELOPMENT_GUIDELINES.md` | Coding conventions, patterns, pitfalls, testing practice |
-| `docs/OUR_LITTLE_WORLD.md` | The world as a whole: systems, status, rules, where everything lives |
-| `docs/HOUSE_SYSTEM.md` | The house: restoration, finishes, furnishing, life in the house |
-| `docs/HEARTWOOD.md` | The Heartwood: decisions, growth model, sources, stages and milestones, configuration |
-| `docs/our-little-world/` | `spec.md` (product spec), `architecture.md` (plan, W-decisions), `foundation.md`, `meadow.md`, `sky.md`, `progress.md`, `house.md` (as built, H-decisions), `art-direction.md`, `pixel-art-proposal.md` (investigation, P-decisions), `pixel-art-migration.md` (phases, M-decisions), `README.md` (live catalog values) |
+| `docs/TREE.md` | Our Tree: rules, decisions, database, drawing, phases |
+| `docs/OUR_LITTLE_WORLD.md`, `docs/HOUSE_SYSTEM.md`, `docs/HEARTWOOD.md`, `docs/our-little-world/` | **Historical**: the retired world. Still the reference for its remaining tables and functions |
 | `docs/COLORING.md` | The coloring book: rules, data, conversion, adding illustrations, bringing the Canvas back |
 | `docs/phase-2/architecture.md` | Board, jars, affirmations, countdowns, Together, dashboard; decisions D-1…D-8 |
 | `docs/mobile/` | `native-plan.md` (Capacitor/iOS, widgets, push: not built), `signup-and-spaces-plan.md`, `app-review-demo-plan.md` |

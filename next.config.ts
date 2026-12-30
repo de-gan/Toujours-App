@@ -34,11 +34,14 @@ const nextConfig: NextConfig = {
   // Memories became the Canvas, and the Canvas gave way to the coloring book: old links and
   // bookmarks still arrive. Not permanent: browsers would remember it if the Canvas came back.
   async redirects() {
-    return ["memories", "canvas"].map((old) => ({
-      source: `/:lang(en|fr)/${old}`,
-      destination: "/:lang/coloring",
-      permanent: false,
-    }));
+    return [
+      ...["memories", "canvas"].map((old) => ({
+        source: `/:lang(en|fr)/${old}`,
+        destination: "/:lang/coloring",
+        permanent: false,
+      })),
+      { source: "/:lang(en|fr)/world/:path*", destination: "/:lang/tree", permanent: false },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

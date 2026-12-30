@@ -1984,6 +1984,155 @@ export type Database = {
           },
         ]
       }
+      tree_ledger: {
+        Row: {
+          actor_id: string | null
+          amount: number
+          claim_key: string
+          created_at: string
+          id: number
+          reason: string
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          amount: number
+          claim_key: string
+          created_at?: string
+          id?: never
+          reason: string
+          space_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          amount?: number
+          claim_key?: string
+          created_at?: string
+          id?: never
+          reason?: string
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tree_ledger_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "trees"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      tree_settings: {
+        Row: {
+          key: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      tree_stages: {
+        Row: {
+          from_cycles: number
+          id: string
+          stage: number
+        }
+        ComputedFields: never
+        Insert: {
+          from_cycles: number
+          id: string
+          stage: number
+        }
+        Update: {
+          from_cycles?: number
+          id?: string
+          stage?: number
+        }
+        Relationships: []
+      }
+      tree_waterings: {
+        Row: {
+          day: string
+          space_id: string
+          watered_at: string
+          watered_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          space_id: string
+          watered_at?: string
+          watered_by?: string | null
+        }
+        Update: {
+          day?: string
+          space_id?: string
+          watered_at?: string
+          watered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tree_waterings_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "trees"
+            referencedColumns: ["space_id"]
+          },
+        ]
+      }
+      trees: {
+        Row: {
+          clock_day: string
+          dewdrops: number
+          planted_at: string
+          planted_by: string | null
+          planted_day: string
+          seed: number
+          space_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          clock_day: string
+          dewdrops?: number
+          planted_at?: string
+          planted_by?: string | null
+          planted_day: string
+          seed: number
+          space_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          clock_day?: string
+          dewdrops?: number
+          planted_at?: string
+          planted_by?: string | null
+          planted_day?: string
+          seed?: number
+          space_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trees_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: true
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_preferences: {
         Row: {
           display_preferences: NonNullable<Json>
@@ -4288,6 +4437,19 @@ export type Database = {
       }
       space_today: { Args: { p_space: string }; Returns: string }
       surprise_is_open: { Args: { p_surprise_id: string }; Returns: boolean }
+      tree_announce: {
+        Args: { p_kind: string; p_space: string }
+        Returns: undefined
+      }
+      tree_clock: { Args: { p_space: string }; Returns: Json }
+      tree_cycles: { Args: { p_space: string }; Returns: number }
+      tree_plant: { Args: Record<PropertyKey, never>; Returns: Json }
+      tree_snapshot: { Args: { p_space: string }; Returns: Json }
+      tree_space: { Args: Record<PropertyKey, never>; Returns: string }
+      tree_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      tree_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      tree_today: { Args: { p_space: string }; Returns: string }
+      tree_water: { Args: Record<PropertyKey, never>; Returns: Json }
       world_announce: {
         Args: { p_kind: string; p_space: string }
         Returns: number
