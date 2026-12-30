@@ -1,0 +1,70 @@
+/*
+ * The sheet being coloured. Always light paper, in both themes: the colours
+ * were chosen on it. Areas change class or fill one at a time; React never
+ * re-renders the drawing.
+ */
+.sheet {
+  --sheet: #fffdf8;
+  --line: #8b8178;
+  --number: #5d554d;
+  --marked: #d9d0c3;
+}
+.area {
+  fill: var(--sheet);
+  stroke: var(--line);
+  stroke-width: 1.1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: fill 320ms var(--ease-out-soft);
+}
+/* What the chosen colour still has to fill. */
+.marked {
+  fill: var(--marked);
+}
+.wrong {
+  animation: wrong 420ms ease-out;
+}
+.found {
+  animation: found 900ms ease-in-out 2;
+}
+@keyframes wrong {
+  35% {
+    fill: #f0d9d2;
+  }
+}
+@keyframes found {
+  50% {
+    fill: var(--here);
+  }
+}
+.number {
+  fill: var(--number);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.numberMarked {
+  fill: #1f1c19;
+  font-weight: 750;
+}
+
+/* Finished: numbers and outlines go, and the picture paints itself once more. */
+.finished .area {
+  stroke: var(--own);
+  transition: fill 520ms var(--ease-out-soft), stroke 700ms ease;
+}
+.finished .number {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.replay .area {
+  animation: repaint 620ms var(--ease-out-soft) var(--turn, 0ms) backwards;
+}
+@keyframes repaint {
+  from {
+    fill: var(--sheet);
+    stroke: var(--line);
+  }
+}

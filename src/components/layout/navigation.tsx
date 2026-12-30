@@ -18,7 +18,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleUserRound, Gift, House, Images, Infinity as InfinityIcon, Mail, Sprout } from "lucide-react";
+import { CircleUserRound, Gift, House, Infinity as InfinityIcon, Mail, Palette, Sprout } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -30,14 +30,14 @@ import { formatDate } from "@/i18n/format";
 import { springSoft } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-type SectionKey = "home" | "memories" | "letters" | "together" | "surprises" | "world";
+type SectionKey = "home" | "coloring" | "letters" | "together" | "surprises" | "world";
 
 /** `nativeHidden`: left out of the iOS app (lib/native/platform.ts, `surprises`). */
 const sections: ReadonlyArray<{ key: SectionKey; path: string; icon: LucideIcon; nativeHidden?: true }> = [
   { key: "home", path: "", icon: House },
   { key: "together", path: "/together", icon: InfinityIcon },
   { key: "letters", path: "/letters", icon: Mail },
-  { key: "memories", path: "/canvas", icon: Images },
+  { key: "coloring", path: "/coloring", icon: Palette },
   { key: "world", path: "/world", icon: Sprout },
   { key: "surprises", path: "/surprises", icon: Gift, nativeHidden: true },
 ];

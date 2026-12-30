@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Our world: the Meadow, filling the space between the navigation bars
- * (top and tab bar on phones, the masthead on desktop) like the Canvas, so
+ * (top and tab bar on phones, the masthead on desktop) like the sky, so
  * the page itself doesn't scroll; on phones the scene pans sideways.
  */
 const frame =
