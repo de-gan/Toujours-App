@@ -38,6 +38,16 @@ test.describe("locale routing", () => {
     await page.goto("/together");
     await expect(page).toHaveURL(/\/fr\/sign-in\?next=%2Ffr%2Ftogether$/);
   });
+
+  test("switching back and forth remembers the last language", async ({ page }) => {
+    await page.goto("/en/sign-in");
+    for (const [link, lang] of [["Lire en français", "fr"], ["Read in English", "en"], ["Lire en français", "fr"]] as const) {
+      await page.getByRole("link", { name: link }).click();
+      await expect(page).toHaveURL(new RegExp(`/${lang}/sign-in$`));
+    }
+    await page.goto("/together");
+    await expect(page).toHaveURL(/\/fr\/sign-in\?next=%2Ffr%2Ftogether$/);
+  });
 });
 
 test.describe("navigation shell", () => {

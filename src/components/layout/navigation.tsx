@@ -225,6 +225,8 @@ function LocaleToggle({ pathname }: { pathname: Pathname }) {
   return (
     <Link
       href={pathname === null ? href(next, "") : switchLocalePath(pathname, next)}
+      // Preloading the other language would make the proxy remember it as the one chosen.
+      prefetch={false}
       hrefLang={next}
       lang={next}
       onClick={() => void savePreferredLanguage(next)}
@@ -247,6 +249,8 @@ export function LocaleSwitch({ className }: { className?: string }) {
   return (
     <Link
       href={switchLocalePath(pathname, next)}
+      // Preloading the other language would make the proxy remember it as the one chosen.
+      prefetch={false}
       hrefLang={next}
       lang={next}
       onClick={() => void savePreferredLanguage(next)}
