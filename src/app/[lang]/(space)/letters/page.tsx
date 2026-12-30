@@ -43,8 +43,8 @@ async function LettersPageContent({ searchParams }: PageProps<"/[lang]/letters">
   ]);
 
   return (
-    <>
-      <PageHeader title={t.nav.letters} standfirst={t.pages.lettersIntro} ornament="moon" />
+    <div className="rhythm-close">
+      <PageHeader title={t.nav.letters} standfirst={t.pages.lettersIntro} foldStandfirst ornament="moon" />
       <NoteJars
         key={member.id}
         initial={jar}
@@ -60,7 +60,7 @@ async function LettersPageContent({ searchParams }: PageProps<"/[lang]/letters">
         </h2>
         <LettersIndex letters={letters} view={current} people={people} timeZone={timeZone} />
       </Section>
-    </>
+    </div>
   );
 }
 

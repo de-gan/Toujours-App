@@ -305,10 +305,19 @@ export class BoardEditor {
     if (this.store.ui.editingId) this.store.setUi({ editingId: null });
   }
 
-  /** Saves what was typed. An empty new text element is simply dropped. */
-  commitText(id: string, text: string, height?: number) {
-    const item = this.store.get(id);
+  /**
+   * Saves what was typed, and the box's `height` if it changed from
+   * `savedHeight`. An empty new text element is simply dropped.
+   */
+  commitText(id: string, text: string, height?: number, savedHeight?: number) {
+    let item = this.store.get(id);
     if (!item) return;
+    // The box grew on this screen while it was written on. Measure the change from
+    // the height that is stored, or the new one would look like no change at all.
+    if (savedHeight !== undefined && savedHeight !== item.height) {
+      item = { ...item, height: savedHeight };
+      this.store.put(item);
+    }
     const fresh = this.unrecorded.has(id);
     if (item.kind === "photo") {
       const caption = text.trim().slice(0, 200);

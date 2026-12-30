@@ -11,7 +11,7 @@ import { useI18n } from "@/i18n/client";
 import { interpolate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { useCamera } from "../client/camera";
-import { usePeers, useStatus } from "../client/store";
+import { usePeers, useStatus, useUi } from "../client/store";
 import { ToolButton } from "./controls";
 import { useBoard } from "./context";
 import { HistoryButtons, SurfacePicker } from "./toolbar";
@@ -23,13 +23,14 @@ export function BoardBar() {
   const tb = t.board;
   const { editor, partner } = useBoard();
   const status = useStatus(editor.store);
+  const typing = useUi(editor.store).editingId !== null;
   const peers = usePeers(editor.store);
   const view = useCamera(editor.camera);
   const partnerHere = partner !== null && peers.some((peer) => peer.userId === partner.id);
   const percent = Math.round(view.zoom * 100);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 lg:p-4">
+    <div className={cn("pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 lg:p-4", typing && "max-sm:hidden")}>
       <div className={cn(chip, "min-h-11")}>
         <h1 className="flex items-center gap-2 font-serif text-subheading leading-none text-ink">
           <Sparkle className="size-2.5 text-gold" />

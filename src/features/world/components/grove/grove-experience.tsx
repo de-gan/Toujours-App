@@ -104,20 +104,19 @@ export function GroveExperience({
   );
   const hidden = usePageHidden();
   const scroller = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const heartwood = useWorld(store, selectHeartwood);
   const phase = useWorld(store, selectPhase);
   const weather = useWorld(store, selectWeather);
   const timeZone = useWorld(store, selectTimeZone);
   // One art pixel: a whole number of device pixels; phones pan sideways, as in the Meadow.
-  const { px } = usePixelFit(frame, ART_W, ART_H, { pans: pansAt });
+  const { px, h: frameH } = usePixelFit(scroller, ART_W, ART_H, { pans: pansAt });
   const stageStyle = useMemo<CSSProperties>(
     () =>
       px
-        ? ({ width: ART_W * px, height: ART_H * px, marginBlock: `max(0px, calc((100cqh - ${ART_H * px}px) / 2))`, "--px": px } as CSSProperties)
+        ? ({ width: ART_W * px, height: ART_H * px, marginBlock: Math.max(0, Math.floor((frameH - ART_H * px) / 2)), "--px": px } as CSSProperties)
         : { visibility: "hidden" },
-    [px],
+    [px, frameH],
   );
 
   useWorldLive(spaceId, store, !preview);
@@ -242,7 +241,6 @@ export function GroveExperience({
 
   return (
     <section
-      ref={frame}
       aria-label={w.grove.sceneLabel}
       data-phase={phase}
       data-weather={weather}
@@ -251,7 +249,7 @@ export function GroveExperience({
       // the mat round the picture when it is letterboxed: the clearing's own deepest green
       style={{ background: cssOf("grass1", phase) }}
     >
-      <div ref={scroller} data-scroller className={styles.scroller}>
+      <div ref={scroller} data-scroller className={cn(styles.scroller, styles.footed)}>
         <div className={cn(styles.stage, styles.pixelStage)} style={stageStyle}>
           {px ? (
             <GrovePicture
@@ -331,7 +329,7 @@ export function GroveExperience({
       )}
       {heartwood && !selection ? <GroveWelcome show={welcome} /> : null}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2400] flex justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:justify-start sm:p-4">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2400] flex justify-center p-2 sm:justify-start sm:p-4">
         <WorldNav current="explore" w={w} locale={locale} />
       </div>
       <div aria-live="polite" className="pointer-events-none absolute inset-x-0 top-16 z-[2600] flex flex-col items-center gap-1.5 sm:top-20">

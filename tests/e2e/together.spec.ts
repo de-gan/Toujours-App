@@ -334,7 +334,7 @@ test.describe("signed out", () => {
 test.describe("signed in", () => {
   test.skip(!credentials, "needs E2E_EMAIL and E2E_PASSWORD in .env.local");
 
-  test("the four experiences, the distance and the page's own navigation", async ({
+  test("the four experiences, the distance and the descriptions behind the titles", async ({
     page,
   }) => {
     await page.goto("/en/together");
@@ -344,8 +344,14 @@ test.describe("signed in", () => {
     for (const name of Object.values(en.together.sections)) {
       await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
     }
-    const nav = page.getByRole("navigation", { name: en.together.nav.label });
-    await expect(nav.getByRole("link")).toHaveCount(4);
+    // What each part is about shows only when its title is tapped.
+    const title = page.getByRole("button", { name: en.together.sections.cards, exact: true });
+    const about = page.getByText(en.together.cards.intro);
+    await expect(about).toHaveCount(0);
+    await title.click();
+    await expect(about).toBeVisible();
+    await title.click();
+    await expect(about).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: /^(Your city|Choose my city)$/ }),
     ).toBeVisible();
@@ -443,6 +449,7 @@ test.describe("both partners", () => {
       // Check in: A shares a mood and a need; B's card shows it without a reload.
       await a
         .getByRole("button", { name: /^(Check in|Check in again)$/ })
+        .and(a.locator(":not([aria-expanded])"))
         .click();
       const sheet = a.getByRole("dialog");
       await sheet

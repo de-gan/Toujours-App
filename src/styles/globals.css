@@ -307,6 +307,27 @@
 [data-keyboard="open"] [data-hidden-while-typing] {
   display: none;
 }
+/* What is sized around that bar takes its place. */
+[data-keyboard="open"] {
+  --spacing-nav: 0px;
+}
+
+/* A placeholder that only shows when there is really something to wait for. */
+.loading-late {
+  animation: loading-late 300ms ease-out 200ms both;
+}
+@keyframes loading-late {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Together and Letters: many short sections, set closer than the usual rhythm. */
+.rhythm-close {
+  --spacing-section: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
+  --spacing-intro: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+  --spacing-subsection: clamp(1.5rem, 1.25rem + 0.7vw, 2rem);
+}
 
 @layer base {
   html {

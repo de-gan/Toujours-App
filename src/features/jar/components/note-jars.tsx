@@ -18,6 +18,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Sparkle } from "@/components/brand/ornament";
 import { Section } from "@/components/layout/container";
+import { NotedHeading } from "@/components/layout/noted-heading";
 import { Button } from "@/components/ui/button";
 import type { SpacePerson } from "@/features/auth/people";
 import { useI18n } from "@/i18n/client";
@@ -177,7 +178,7 @@ export function NoteJars({
   return (
     <Section aria-labelledby="jars-title">
       <JarsHeading />
-      <div className="relative mt-4 sm:-mt-4">
+      <div className="relative -mt-5">
         {/* The shelf they stand on. */}
         <div
           aria-hidden
@@ -275,12 +276,9 @@ export function NoteJars({
 function JarsHeading() {
   const { t } = useI18n();
   return (
-    <header className="flex max-w-measure flex-col gap-3">
-      <h2 id="jars-title" className="flex items-center gap-3 type-heading text-ink">
-        <Sparkle className="size-[0.4em] text-gold" />
-        {t.jar.title}
-      </h2>
-      <p className="text-ink-soft">{t.jar.intro}</p>
-    </header>
+    <NotedHeading as="h2" id="jars-title" className="type-heading text-ink" note={t.jar.intro}>
+      <Sparkle className="size-[0.4em] text-gold" />
+      {t.jar.title}
+    </NotedHeading>
   );
 }

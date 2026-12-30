@@ -10,7 +10,23 @@ import type { Supabase } from "@/features/media/server/media";
 import { logError } from "@/lib/log";
 import { parseCatalog, type WorldCatalog } from "../catalog";
 
+/**
+ * The rules are the same for everyone and change only with a migration, so a
+ * running server keeps them for a while instead of reading them on each visit.
+ * Read by a signed-in member (RLS); nothing about a space is in here.
+ */
+const KEEP_MS = 10 * 60_000;
+let kept: { catalog: WorldCatalog; until: number } | null = null;
+
 export async function loadWorldCatalog(supabase: Supabase): Promise<WorldCatalog> {
+  if (kept && performance.now() < kept.until) return kept.catalog;
+  const { catalog, complete } = await readWorldCatalog(supabase);
+  // A partial read is used once, never kept.
+  if (complete) kept = { catalog, until: performance.now() + KEEP_MS };
+  return catalog;
+}
+
+async function readWorldCatalog(supabase: Supabase): Promise<{ catalog: WorldCatalog; complete: boolean }> {
   const results = await Promise.all([
     supabase.from("world_species").select("id, category, rarity, seed_cost, plot_kinds, stages, care_per_water, requirement, sort"),
     supabase.from("world_decor_types").select("id, category, rarity, cost, requirement, sort"),
@@ -36,7 +52,8 @@ export async function loadWorldCatalog(supabase: Supabase): Promise<WorldCatalog
   }
   const [species, decorations, plots, slots, discoveries, achievements, levels, locations, minigames, cosmetics, celestials, challenges, rooms, projects, furnishings, swatches, bouquets, keepsakes] =
     results.map((result) => result.data);
-  return parseCatalog({
+  const catalog = parseCatalog({
     species, decorations, plots, slots, discoveries, achievements, levels, locations, minigames, cosmetics, celestials, challenges, rooms, projects, furnishings, swatches, bouquets, keepsakes,
   });
+  return { catalog, complete: results.every((result) => !result.error && (result.data?.length ?? 0) > 0) };
 }

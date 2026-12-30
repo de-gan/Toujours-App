@@ -63,6 +63,8 @@ export function ItemToolbar() {
   if (!item || ui.tool !== "select") return null;
 
   const docked = camera.size.width < DOCK_BELOW;
+  // On a phone the keyboard needs the room (writing-view.tsx).
+  if (docked && ui.editingId) return null;
   let style: CSSProperties | undefined;
   let side: "top" | "bottom" = "top";
   if (!docked) {

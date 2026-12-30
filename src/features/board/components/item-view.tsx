@@ -388,7 +388,7 @@ function TextEditor({
   const commit = () => {
     if (committed.current) return;
     committed.current = true;
-    editor.commitText(id, value, measure());
+    editor.commitText(id, value, measure(), grow ? baseHeight.current : undefined);
     editor.finishEditing();
   };
 

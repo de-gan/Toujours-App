@@ -899,13 +899,6 @@ const fr: Dictionary = {
   together: {
     someone: "votre partenaire",
     you: "Vous",
-    nav: {
-      label: "Sur cette page",
-      connection: "Aujourd’hui",
-      checkIn: "Nouvelles",
-      cards: "Cartes",
-      bucket: "Nos envies",
-    },
     sections: {
       connection: "Le lien du jour",
       checkIn: "Prendre des nouvelles",

@@ -26,6 +26,7 @@ import { BoardProvider, type BoardPerson } from "./context";
 import { ItemToolbar } from "./item-toolbar";
 import { Toolbar } from "./toolbar";
 import { Viewport } from "./viewport";
+import { WritingView } from "./writing-view";
 
 const typingIn = (target: EventTarget | null) =>
   target instanceof HTMLElement && !!target.closest("input, textarea, select, [contenteditable='true']");
@@ -200,6 +201,7 @@ export function BoardExperience({
         <BoardBar />
         <ItemToolbar />
         <Toolbar />
+        <WritingView />
       </div>
     </BoardProvider>
   );

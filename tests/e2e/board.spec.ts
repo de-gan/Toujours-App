@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import type { BoardBackend, SaveResult } from "../../src/features/board/client/backend";
+import { BoardEditor } from "../../src/features/board/client/editor";
 import { Saver } from "../../src/features/board/client/saver";
 import { BOARD_OVERHANG, BOARD_WIDTH } from "../../src/features/board/constants";
 import {
@@ -189,6 +190,24 @@ test.describe("saving", () => {
     saver.dispose();
   });
 
+  test("a note that grew while it was written keeps its new height", async () => {
+    const { backend, calls } = fakeBackend();
+    const note = itemFromRow({
+      ...{ id: "n", board_id: "b", space_id: "s", kind: "note", media_asset_id: null, x: 0, y: 0, width: 260, height: 250 },
+      ...{ rotation: 0, z: 1, created_by: "u", updated_by: null, created_at: "", updated_at: "" },
+      content: { text: "", font: "hand", size: 38, color: "#2b2724", align: "center", style: "sticky", paper: "#f6e5a8" },
+    })!;
+    const editor = new BoardEditor(backend, { items: [note], background: "cork", media: {} });
+    // While it is written on, the box grows on this screen only.
+    editor.store.put({ ...note, height: 420 });
+    editor.commitText("n", "A long note", 420, 250);
+    await expect.poll(() => calls.length).toBe(1);
+    expect(calls[0]).toMatchObject({ op: "update", patch: { height: 420, content: { text: "A long note" } } });
+    editor.undo();
+    expect(editor.store.get("n")).toMatchObject({ height: 250, content: { text: "" } });
+    editor.stop();
+  });
+
   test("an element made and removed before it was sent costs nothing", async () => {
     const { backend, calls } = fakeBackend();
     const saver = new Saver(backend, quiet);
@@ -260,7 +279,15 @@ test.describe("on the demo board", () => {
 
     await page.getByRole("button", { name: "Add a note" }).click();
     await page.keyboard.type("Lisbon, again?");
-    await page.getByRole("button", { name: "Select and move" }).click();
+    // On a phone the toolbars leave the room to the keyboard, and one button ends the writing.
+    const tools = page.getByRole("toolbar", { name: "Canvas tools" });
+    if ((page.viewportSize()?.width ?? 0) < 640) {
+      await expect(tools).toBeHidden();
+      await page.getByRole("button", { name: "Done" }).click();
+      await expect(tools).toBeVisible();
+    } else {
+      await page.getByRole("button", { name: "Select and move" }).click();
+    }
     const note = page.getByRole("button", { name: "Note: Lisbon, again?" });
     await expect(note).toBeVisible();
 

@@ -4,7 +4,8 @@
  * The main toolbar, floating at the bottom of the board: how to interact
  * (select, draw, erase), what to add (note, text, shape, sticker, photos),
  * the board's surface, and undo / redo. On a phone the surface and undo /
- * redo move up to the BoardBar so the strip fits without scrolling.
+ * redo move up to the BoardBar so the strip fits without scrolling, and
+ * the whole toolbar steps aside while you write.
  */
 import {
   Eraser,
@@ -39,6 +40,8 @@ export function Toolbar() {
   const ui = useUi(store);
   const ink = useDefaultInk(store);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  const typing = ui.editingId !== null;
 
   const setTool = (tool: typeof ui.tool) => {
     if (store.ui.editingId) (document.activeElement as HTMLElement | null)?.blur();
@@ -107,7 +110,7 @@ export function Toolbar() {
   };
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 flex flex-col items-center gap-2 px-2 lg:bottom-5">
+    <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 flex flex-col items-center gap-2 px-2 lg:bottom-5", typing && "max-sm:hidden")}>
       {ui.tool === "pen" ? (
         <div className="pointer-events-auto flex max-w-full items-center gap-3 overflow-x-auto rounded-sheet bg-paper/95 px-3 py-1.5 shadow-float ring-1 ring-line backdrop-blur-md">
           <Swatches label={tb.pen.color} colors={INKS} value={ui.pen.color} onChange={(color) => store.setUi({ pen: { ...ui.pen, color } })} />
