@@ -45,7 +45,8 @@ const fr: Dictionary = {
     greetingNoName: "Bienvenue,",
     intro: [
       "Bienvenue dans Toujours, un endroit privé, rien que pour nous deux.",
-      "Le calendrier de l’Avent que tu as fait a été incroyablement précieux pour moi, et il m’a donné envie de créer quelque chose rien que pour toi. Tout ce qui s’y trouve est partagé entre toi et moi, et rien n’y est compté, noté ni précipité. Voici un petit tour des pages, pour savoir où chaque chose se trouve.",
+      "Le calendrier de l’Avent que tu as fait a été incroyablement précieux pour moi, et il m’a donné envie de créer quelque chose rien que pour toi. Ce sera un peu notre journal intime.",
+      "Tout ce qui se trouve ici est partagé entre toi et moi, et rien n’y est compté, noté ni précipité. Voici un petit tour des pages, pour savoir où chaque chose se trouve.",
     ],
     pages: {
       home: {
@@ -58,7 +59,7 @@ const fr: Dictionary = {
       },
       letters: {
         title: "Lettres",
-        body: "Écrivons-nous, maintenant ou pour plus tard. Une lettre peut être programmée, ou scellée jusqu’à un jour de ton choix. De petits mots attendent dans un bocal, à tirer un à un.",
+        body: "Écrivons-nous, maintenant ou pour plus tard. Une lettre peut être programmée, ou scellée jusqu’à un jour de ton choix. De petits mots attendent dans un bocal, à tirer un à un. Je t’en ai laissé quelques-uns à découvrir.",
       },
       coloring: {
         title: "Coloriage",
