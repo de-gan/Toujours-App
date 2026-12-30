@@ -7,5 +7,5 @@ export type Safe = { half: number; above: number; below: number };
 /** Close enough that even the sapling can be seen. */
 export function portraitSafe(growth: GrowthConfig, cycles: number): Safe {
   const height = heightAt(growth, cycles);
-  return { half: 34 + height * 0.42, above: 42 + height * 0.98, below: 16 + height * 0.08 };
+  return { half: 26 + height * 0.56, above: 42 + height * 0.98, below: 16 + height * 0.08 };
 }

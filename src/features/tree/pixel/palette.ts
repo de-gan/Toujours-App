@@ -113,6 +113,21 @@ const RAMPS: Record<string, (string | Entry)[]> = {
     { hex: "#d0e2e4", phases: { evening: "#f3e7d0", night: "#f4f1e0" }, emit: true },
     { hex: "#e9f0ea", phases: { evening: "#fbf4e2", night: "#fffdf2" }, emit: true },
   ],
+  // The light an old tree keeps under its leaves: sunlit green by day, a low gold after dark.
+  amber: [
+    { hex: "#4d6f5c", phases: { evening: "#8f6a45", night: "#5f5140" }, emit: true },
+    { hex: "#557a62", phases: { evening: "#b98549", night: "#94703f" }, emit: true },
+    { hex: "#628769", phases: { evening: "#dba75c", night: "#cf9c4e" }, emit: true },
+    { hex: "#709579", phases: { evening: "#f6d58d", night: "#f7d88c" }, emit: true },
+  ],
+  // The bright air behind it, low over the ground, that deepens with its years.
+  mist: [
+    { hex: "#c4d7c9", phases: { evening: "#eeb596", night: "#2b4462" } },
+    { hex: "#d1e0cc", phases: { evening: "#f6cda1", night: "#336074" } },
+    { hex: "#dee9d3", phases: { evening: "#fde4b6", night: "#3f7283" } },
+  ],
+  // Caramel skin: warmer and rosier than any wood or gold.
+  skin: ["#98593f", "#c98d66"],
 };
 
 export type ColorName = string;

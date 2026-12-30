@@ -91,6 +91,74 @@ test.describe("on the tree's review page", () => {
   });
 });
 
+test.describe("the days to come (the demo page)", () => {
+  test.use({ storageState: signedOut });
+
+  test("slide through the days, buy, move, put away, and go back in time", async ({ page }) => {
+    const response = await page.goto("/en/design/tree/demo");
+    test.skip(response?.status() === 404, "the demo only exists in development");
+    const dew = page.locator("[data-dew]");
+    const row = page.locator("[data-item=pond]");
+    await expect(page.locator("canvas").first()).toBeAttached({ timeout: 30_000 });
+    await expect(row.getByRole("button", { name: "Buy Lily pond" })).toBeDisabled();
+    await page.getByRole("button", { name: "1 month", exact: true }).click();
+    await expect(dew).toHaveText("30");
+    await row.getByRole("button", { name: "Buy Lily pond" }).click();
+    await expect(dew).toHaveText("5");
+    await row.getByRole("button", { name: "Move Lily pond" }).click();
+    await row.getByRole("button", { name: "Put away Lily pond" }).click();
+    await expect(row).toContainText("Yours, put away");
+    await expect(dew).toHaveText("5");
+    await page.getByLabel("Exact day").fill("20");
+    await expect(dew).toHaveText("20");
+    await expect(row).toContainText("Yours from day 30");
+    await page.getByLabel("Day", { exact: true }).focus();
+    await page.keyboard.press("End");
+    await expect(page.getByLabel("Exact day")).toHaveValue("3650");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
+
+  test("who comes by: ask for company, dress them, and visit again", async ({ page }) => {
+    const response = await page.goto("/en/design/tree/demo");
+    test.skip(response?.status() === 404, "the demo only exists in development");
+    const who = page.locator("[data-who]");
+    await expect(page.locator("canvas").first()).toBeAttached({ timeout: 30_000 });
+    await page.getByLabel("Exact day").fill("900");
+    await page.getByLabel("The two of you").selectOption("bench");
+    await expect(who).toContainText("on the bench");
+    await page.getByText("What you two look like").click();
+    await page.getByRole("group", { name: "One of you" }).getByLabel("Hair").selectOption("auburn");
+    await page.getByLabel("Animals").selectOption("all");
+    await page.getByLabel("Light").selectOption("night");
+    await expect(who).toContainText("an owl");
+    await page.getByLabel("The two of you").selectOption("none");
+    await page.getByLabel("Animals").selectOption("chance");
+    const seen = new Set<string>();
+    for (let i = 0; i < 6; i += 1) {
+      await page.getByRole("button", { name: "Visit again" }).click();
+      seen.add((await who.textContent()) ?? "");
+    }
+    expect(seen.size).toBeGreaterThan(2);
+    // a pose that needs a grown tree goes to the first day it can be
+    await page.getByLabel("Exact day").fill("10");
+    await page.getByLabel("The two of you").selectOption("swing");
+    await expect(page.getByLabel("Exact day")).toHaveValue("300");
+    await expect(who).toContainText("swing");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
+
+  test("playing moves the days on, and stops when asked", async ({ page }) => {
+    const response = await page.goto("/en/design/tree/demo");
+    test.skip(response?.status() === 404, "the demo only exists in development");
+    await page.getByRole("button", { name: "Play the years" }).click();
+    await expect.poll(async () => Number(await page.getByLabel("Exact day").inputValue())).toBeGreaterThan(5);
+    await page.getByRole("button", { name: "Pause" }).click();
+    const day = await page.getByLabel("Exact day").inputValue();
+    await page.waitForTimeout(600);
+    await expect(page.getByLabel("Exact day")).toHaveValue(day);
+  });
+});
+
 test.describe("signed out", () => {
   test.use({ storageState: signedOut });
   for (const old of ["world", "world/sky", "world/house/living-room", "world/grove"]) {

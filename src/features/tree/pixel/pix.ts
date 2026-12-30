@@ -286,7 +286,7 @@ export class Pix {
         const o = y * this.w + x;
         const v = this.c[o];
         if (!v) continue;
-        const level = Math.max(0, Math.min(2, Math.floor(this.light[o] + (bayer(x, y) - 0.5) * 0.4)));
+        const level = Math.max(0, Math.min(2, Math.floor(this.light[o] + (bayer(x, y) - 0.5) * 0.85)));
         const tab = t[this.kind[o] ? "fey" : "warm"][level];
         d[o * 4] = tab[v * 4];
         d[o * 4 + 1] = tab[v * 4 + 1];

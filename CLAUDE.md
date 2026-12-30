@@ -152,7 +152,7 @@ Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Lette
 
 - **Not surfaced:** the `games`, `game_*` and `home_updates` tables exist without a UI. Don't build on them without asking.
 - **Notifications:** not built. Settings stores choices in `user_preferences.notification_preferences` (`letters`, `surprises`, `reunion`, `moods`, `memories`; a missing key means yes). There is no service worker, no Web Push and no email notification. **[PLANNED]** in `docs/mobile/native-plan.md` §13.
-- **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/tree`) are the living style guide and review pages. They call `notFound()` in production. `/design/tree` is the real tree page in memory, at any age, light and seed.
+- **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/tree`) are the living style guide and review pages. They call `notFound()` in production. `/design/tree` is the real tree page in memory, at any age, light and seed; `/design/tree/demo` slides through the days to come, and tries a proposed shop, visiting animals and the two people (phases 2 and 3).
 - Open Phase 2 decisions are in `docs/phase-2/architecture.md` §9.
 
 ---
@@ -267,7 +267,7 @@ Full detail: `docs/ARCHITECTURE.md` §10 and `docs/DATABASE.md` §3 (policy help
 
 ## 10. Performance
 
-- **Assets:** the tree is drawn in code onto a canvas (2–25 ms a picture on a Mac; not yet measured on an iPhone). Brand ornaments are CSS masks. Photos use client-made derivatives (`.thumb.webp` 720 px, `.display.webp` 2048 px, `.poster.webp`) and plain `<img>`, never `next/image` (private bytes must not pass through a shared optimizer). Signed URLs come from **one** `createSignedUrls` batch per request.
+- **Assets:** the tree is drawn in code onto a canvas (25–75 ms a picture on a Mac; not yet measured on an iPhone). Brand ornaments are CSS masks. Photos use client-made derivatives (`.thumb.webp` 720 px, `.display.webp` 2048 px, `.poster.webp`) and plain `<img>`, never `next/image` (private bytes must not pass through a shared optimizer). Signed URLs come from **one** `createSignedUrls` batch per request.
 - **Lazy loading:** images are lazy by default. Home reads only the widgets on the person's layout, each streaming separately.
 - **Rendering:** memoize what's passed to dnd-kit, keep static art server-rendered, and avoid page-wide rerenders on pointer moves (the coloring camera uses transforms).
 - **Animation:** CSS `transform`/`opacity`, only a few elements moving at once, paused in hidden tabs, stopped under reduced motion. Nothing runs continuously when idle. Music (Web Audio) is created only on a press and never autoplays.

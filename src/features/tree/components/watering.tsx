@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { cssOf } from "../pixel/palette";
 import { OverlaySheet, PixSprite, useStage } from "../pixel/stage";
 import { canArt, SPOUT } from "../scene/can";
+import { girthAt } from "../scene/growth";
 import { rustle, type TreePicture, type TreeView } from "../scene/scene";
 import styles from "./tree.module.css";
 
@@ -26,7 +27,7 @@ export function Watering({ picture, view }: { picture: TreePicture; view: TreeVi
   const { foot, height } = picture;
   // beside the sapling, or at the great trunk's roots: always within reach of the soil
   const canY = Math.round(foot.y - 24 - Math.min(16, height * 0.2));
-  const canX = Math.round(foot.x - 25 - Math.min(18, height * 0.07));
+  const canX = Math.round(foot.x - 25 - girthAt(view.growth, view.tree?.cycles ?? 0) * 0.55);
   const spoutX = canX + SPOUT.x;
   const spoutY = canY + SPOUT.y;
   const spread = 3 + Math.min(10, height * 0.05);

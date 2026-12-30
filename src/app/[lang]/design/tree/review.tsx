@@ -7,10 +7,8 @@ import { TreeExperience, type TreeIO } from "@/features/tree/components/tree-exp
 import { TreePortrait } from "@/features/tree/components/tree-portrait";
 import type { TreeState } from "@/features/tree/model";
 import type { Phase } from "@/features/tree/pixel/palette";
+import { FROM, GROWTH } from "./sample";
 
-/** As in migration growing_tree (a unit test keeps them equal). */
-const GROWTH = { seed_height: 13, reach: 232, half: 240, ease: 0.82, girth: 0.00135, girth_ease: 1.86, ripen: { limb: 95, twig: 80, root: 170 } };
-const FROM = [0, 10, 45, 120, 300, 730];
 const ME = { id: "00000000-0000-4000-8000-000000000001", name: "Robin" };
 const PARTNER = { id: "00000000-0000-4000-8000-000000000002", name: "Camille" };
 

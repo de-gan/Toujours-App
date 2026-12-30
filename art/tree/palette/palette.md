@@ -137,3 +137,12 @@
 | 133 | `glass2` | `#eef5ef` | `#f9dfb4` | `#55628a` | hand-set |
 | 134 | `moon0` | `#d0e2e4` | `#f3e7d0` | `#f4f1e0` | emissive, hand-set |
 | 135 | `moon1` | `#e9f0ea` | `#fbf4e2` | `#fffdf2` | emissive, hand-set |
+| 136 | `amber0` | `#4d6f5c` | `#8f6a45` | `#5f5140` | emissive, hand-set |
+| 137 | `amber1` | `#557a62` | `#b98549` | `#94703f` | emissive, hand-set |
+| 138 | `amber2` | `#628769` | `#dba75c` | `#cf9c4e` | emissive, hand-set |
+| 139 | `amber3` | `#709579` | `#f6d58d` | `#f7d88c` | emissive, hand-set |
+| 140 | `mist0` | `#c4d7c9` | `#eeb596` | `#2b4462` | hand-set |
+| 141 | `mist1` | `#d1e0cc` | `#f6cda1` | `#336074` | hand-set |
+| 142 | `mist2` | `#dee9d3` | `#fde4b6` | `#3f7283` | hand-set |
+| 143 | `skin0` | `#98593f` | `#8c462b` | `#3c384d` | derived |
+| 144 | `skin1` | `#c98d66` | `#b97045` | `#504f6a` | derived |

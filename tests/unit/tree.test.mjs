@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 // The renderer's modules import each other without extensions, as the app does.
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier.startsWith("@/")) return next(new URL(`../../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
     try {
       return next(specifier, context);
     } catch (error) {
@@ -32,8 +33,8 @@ const sql = readFileSync("supabase/migrations/20270105120000_growing_tree.sql", 
 const growth = JSON.parse(/\('growth', '(\{.*\})'\)/.exec(sql)[1]);
 
 const only = (seed, cycles) => {
-  const p = new Pix(260, 320);
-  drawTree(p, 130, 290, skeletonOf(seed), growth, cycles);
+  const p = new Pix(300, 320);
+  drawTree(p, 150, 290, skeletonOf(seed), growth, cycles);
   return p;
 };
 const box = (p) => {
@@ -43,7 +44,7 @@ const box = (p) => {
     const x = i % p.w;
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, Math.floor(i / p.w)); area += 1;
   }
-  return { left: 130 - x0, right: x1 - 130, top: 290 - y0, area };
+  return { left: 150 - x0, right: x1 - 150, top: 290 - y0, area };
 };
 
 test("height and girth rise every single day, slower and slower, for thirty years", () => {
@@ -142,7 +143,7 @@ test("stages, refusals and the review page's growth match the migration", () => 
   assert.deepEqual(stages.map((s) => s[1]), [...STAGE_IDS]);
   const raised = new Set([...sql.matchAll(/raise exception 'tree:([a-z_]+)'/g)].map((m) => m[1]));
   assert.deepEqual([...raised].sort(), [...TREE_REFUSALS].sort());
-  const review = readFileSync("src/app/[lang]/design/tree/review.tsx", "utf8");
+  const review = readFileSync("src/app/[lang]/design/tree/sample.ts", "utf8");
   assert.deepEqual(new Function(`return ${/const GROWTH = (\{.*\});/.exec(review)[1]}`)(), growth);
   assert.deepEqual(JSON.parse(/const FROM = (\[.*\]);/.exec(review)[1]), stages.map((s) => s[2]));
 });
@@ -159,4 +160,100 @@ test("every stage and refusal has words in both languages, and French is typeset
   }
   assert.equal(en.nav.tree, "Tree");
   assert.equal(fr.nav.tree, "Arbre");
+});
+
+/* ------------------------------------------- the design demo's shop (a proposal) */
+
+const DEMO = "../../src/app/[lang]/design/tree/demo/";
+const { balanceAt, canBuy, dayOf, wateredBy, PACES } = await import(`${DEMO}ledger.ts`);
+const { fromStream } = await import("../../src/features/tree/scene/stream.ts");
+const { arrange } = await import(`${DEMO}visit.ts`);
+const { POSES, LOOKS } = await import(`${DEMO}people.ts`);
+const { KINDS } = await import(`${DEMO}visitors.ts`);
+const { ITEMS, SPOTS, extraOf, nextSpot, portraitOf, priceOf } = await import(`${DEMO}items.ts`);
+
+test("the demo's days: never more than one watering a day, and back again", () => {
+  for (const pace of PACES) {
+    for (let day = 1; day < 800; day += 1) {
+      const step = wateredBy(day, pace) - wateredBy(day - 1, pace);
+      assert.ok(step === 0 || step === 1);
+    }
+    for (const watered of [0, 1, 45, 730]) assert.equal(wateredBy(dayOf(watered, pace), pace), watered);
+  }
+});
+
+test("the demo's shop: no debt at any day, and a purchase never undoes a later one", () => {
+  const pond = [{ id: "pond", at: 30, spot: 0, away: false }];
+  assert.equal(balanceAt(29, pond, priceOf), 29);
+  assert.equal(balanceAt(30, pond, priceOf), 5);
+  assert.equal(canBuy("pond", 24, [], priceOf), false);
+  assert.equal(canBuy("pond", 25, [], priceOf), true);
+  assert.equal(canBuy("pond", 90, pond, priceOf), false, "already theirs");
+  assert.equal(canBuy("mushrooms", 20, pond, priceOf), false, "the pond on day 30 could not be paid for");
+  assert.equal(canBuy("tulips", 20, pond, priceOf), true);
+});
+
+test("the demo's things: a place for each at once, whole on a phone, and drawn", () => {
+  for (const size of ["small", "large", "water", "seat", "shade"]) {
+    const items = ITEMS.filter((i) => i.size === size);
+    assert.ok(SPOTS[size].length > items.length, "one is always free to move to");
+    const used = new Set();
+    for (const item of items) {
+      const at = nextSpot(item, -1, used);
+      assert.ok(at >= 0);
+      used.add(at);
+      const [x, y] = SPOTS[size][at];
+      if (size !== "water") assert.ok(fromStream(x, y) > 1.2, `${item.id} would stand in the stream`);
+      assert.ok(Math.abs(x) + 6 <= SAFE.half + 3, `${item.id} would leave a phone's picture`);
+    }
+  }
+  const plain = treePicture({ w: 200, h: 320, growth, tree: { seed: 7, cycles: 400, damp: false } });
+  const same = treePicture({ w: 200, h: 320, growth, tree: { seed: 7, cycles: 400, damp: false }, extras: [] });
+  assert.deepEqual(same.base.c, plain.base.c, "nothing placed changes nothing");
+  for (const item of ITEMS) {
+    const pix = portraitOf(item);
+    assert.ok(pix.w > 4 && pix.h > 4, item.id);
+    const extra = extraOf(item, 0, growth, 400, 90);
+    const { base } = treePicture({ w: 200, h: 320, growth, tree: { seed: 7, cycles: 400, damp: false }, extras: [extra] });
+    assert.notDeepEqual(base.c, plain.base.c, `${item.id} shows`);
+  }
+});
+
+const visiting = (over = {}, placed = [], cycles = 900, phase = "day") =>
+  arrange({ seed: 7, cycles, phase, growth, placed, visit: { number: 1, animals: "chance", people: "chance", pair: LOOKS, ...over } });
+
+test("the demo's visits: the same one is always the same, and the couple come about once in four", () => {
+  for (const number of [1, 2, 3]) assert.deepEqual(visiting({ number }).who, visiting({ number }).who);
+  let together = 0, alone = 0;
+  const met = new Set();
+  for (let number = 1; number <= 600; number += 1) {
+    const { who } = visiting({ number });
+    if (/^The two|^One of/.test(who[0] ?? "")) together += 1;
+    if (!who.length) alone += 1;
+    for (const w of who) met.add(w);
+  }
+  assert.ok(together > 110 && together < 210, String(together));
+  assert.ok(alone > 0 && alone < 60, String(alone));
+  for (const k of KINDS.filter((q) => q.phases.includes("day"))) assert.ok(met.has(k.name), `${k.id} never comes`);
+  assert.deepEqual(visiting({ people: "none", animals: "none" }).extras, []);
+  assert.deepEqual(visiting({ people: "none", animals: "all" }, [], 0).who, [], "nothing comes to bare earth");
+});
+
+test("the demo's people and animals are drawn, and what moves stays inside its box", () => {
+  const placed = ITEMS.map((item) => ({ item, spot: ITEMS.filter((i) => i.size === item.size).indexOf(item), age: 90 }));
+  for (const seed of [7, 42]) {
+    for (const pose of POSES) {
+      const { extras, who } = arrange({ seed, cycles: 900, phase: "night", growth, placed, visit: { number: 3, animals: "all", people: pose.id, pair: LOOKS } });
+      assert.equal(who[0], pose.says);
+      const picture = treePicture({ w: 240, h: 320, growth, tree: { seed, cycles: 900, damp: false }, extras });
+      const ids = picture.overlays.map((o) => o.id);
+      assert.equal(new Set(ids).size, ids.length, "every moving thing has its own name");
+      for (const o of picture.overlays.filter((q) => q.id !== "stream")) {
+        // whatever the frame, its rim is the still picture's
+        const still = picture.base.crop(o.x, o.y, o.frames[0].w, o.frames[0].h);
+        for (const [n, f] of o.frames.entries()) for (let x = 0; x < f.w; x += 1) assert.equal(f.c[x], still.c[x], `${pose.id}: ${o.id} is cut off at the top in frame ${n}`);
+        for (const f of o.frames) for (let y = 0; y < f.h; y += 1) for (const x of [0, f.w - 1]) assert.equal(f.c[y * f.w + x], still.c[y * f.w + x], `${pose.id}: ${o.id} is cut off at the side`);
+      }
+    }
+  }
 });

@@ -20,6 +20,7 @@ export function TreeCanvas({
   phase,
   paused,
   safe,
+  extras,
   className,
   overlay,
 }: {
@@ -28,6 +29,7 @@ export function TreeCanvas({
   phase: Phase;
   paused?: boolean;
   safe?: Safe;
+  extras?: TreeView["extras"];
   className?: string;
   /** Drawn over the picture, in its art pixels. */
   overlay?: (picture: TreePicture, view: TreeView) => ReactNode;
@@ -52,8 +54,8 @@ export function TreeCanvas({
   const cycles = tree?.cycles ?? 0;
   const damp = tree?.damp ?? false;
   const view = useMemo<TreeView | null>(
-    () => (size ? { w: size.w, h: size.h, growth, tree: seed === undefined ? null : { seed, cycles, damp }, safe } : null),
-    [size, growth, seed, cycles, damp, safe],
+    () => (size ? { w: size.w, h: size.h, growth, tree: seed === undefined ? null : { seed, cycles, damp }, safe, extras } : null),
+    [size, growth, seed, cycles, damp, safe, extras],
   );
   const picture = useMemo(() => (view ? treePicture(view) : null), [view]);
 

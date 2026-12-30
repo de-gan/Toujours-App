@@ -11,6 +11,7 @@ import { idx, type ColorName } from "../pixel/palette";
 import { bayer, noise2, rng, type Pix } from "../pixel/pix";
 import type { Light } from "../pixel/scene";
 import { clamp, ripeness } from "./growth";
+import { drawFern, fromStream } from "./stream";
 
 /** Where the floor meets the hills, above the foot of the tree. */
 export const HORIZON = -58;
@@ -33,6 +34,41 @@ export function drawBackdrop(p: Pix, ox: number, oy: number, cycles: number) {
       const top = Math.round(horizon - lift - Math.sin(wx / 61 + layer * 2.1) * 6 - Math.sin(wx / 23 + layer * 4) * 2 - Math.sin(wx / 107 + layer) * 6);
       for (let y = top; y < horizon; y += 1) p.set(x, y, FAR[layer]);
     }
+  }
+  // bright air low behind the tree, a little more of it every year
+  const haze = clamp((cycles - 200) / 1300) ** 0.6;
+  if (haze) {
+    const rx = 70 + 110 * haze;
+    const ry = 36 + 66 * haze;
+    const cy = horizon - 14;
+    for (let y = Math.max(0, Math.floor(cy - ry)); y < horizon; y += 1) {
+      for (let x = Math.max(0, Math.floor(ox - rx)); x < Math.min(p.w, ox + rx); x += 1) {
+        const v = (1 - Math.hypot((x - ox) / rx, (y - cy) / ry)) * 3.1 * haze + (bayer(x, y) - 0.5) * 0.36;
+        if (v > 0.5) p.set(x, y, MIST[Math.min(2, Math.floor(v - 0.5))]);
+      }
+    }
+  }
+  // old broad trees far off, soft in that air, then the undergrowth at the meadow's end
+  const q0 = rng(313);
+  for (let i = 0; i < 26; i += 1) {
+    const [wx, tall, born, seed] = [(q0() - 0.5) * SPAN * 2, 26 + q0() * 30, 90 + q0() * 700, Math.floor(q0() * 1e6)];
+    const a = ripeness(cycles, born, 220);
+    if (a < 0.08 || Math.abs(wx) < 52) continue;
+    const r1 = rng(seed);
+    const x = Math.round(ox + wx);
+    const hgt = tall * a;
+    p.rect(x - 1, Math.round(horizon - hgt * 0.5), Math.max(1, Math.round(3 * a)), Math.round(hgt * 0.5) + 1, "far2");
+    for (let k = 0; k < 7; k += 1) {
+      const [cx, cy, rr] = [x + (r1() - 0.5) * hgt * 0.9, horizon - hgt * (0.55 + r1() * 0.45), hgt * (0.16 + r1() * 0.13)];
+      p.ellipse(cx, cy, rr * 1.35, rr, (px, py, nx, ny) => (nx * nx + ny * ny > 0.75 && bayer(px, py) > 0.5 ? null : ny < -0.45 && nx < 0.3 ? "far1" : "far2"));
+    }
+  }
+  const brush = noise2(19);
+  const thick = clamp((cycles - 30) / 700);
+  for (let x = 0; x < p.w && thick; x += 1) {
+    const wx = x - ox;
+    const tall = Math.round((brush(wx / 13 + 700, 3) * 13 + brush(wx / 4 + 90, 8) * 5) * thick * clamp((Math.abs(wx) - 18) / 70));
+    for (let k = 0; k < tall; k += 1) p.set(x, horizon - 1 - k, k > tall - 3 && bayer(x, k) > 0.45 ? "fey2" : k > tall * 0.5 ? "fey1" : "fey0");
   }
   // a wood arrives behind it, tree by tree, over the first few years
   const r = rng(907);
@@ -64,6 +100,7 @@ export function drawBackdrop(p: Pix, ox: number, oy: number, cycles: number) {
 
 const SKY = ["sky0", "sky1", "sky2", "sky3", "sky4", "sky5"].map(idx);
 const FAR = ["far0", "far1", "far2"].map(idx);
+const MIST = ["mist0", "mist1", "mist2"].map(idx);
 
 export function drawFloor(p: Pix, ox: number, oy: number, cycles: number, height: number, damp: boolean) {
   const horizon = oy + HORIZON;
@@ -121,7 +158,17 @@ export function growingThings(cycles: number): Growing[] {
     const x = (r() - 0.5) * SPAN * 2;
     const y = HORIZON + 6 + r() * 170;
     return { x, y, kind: r(), tint: r(), born: 8 + Math.abs(x) * 0.6 + Math.abs(y) * 0.4 + r() * r() * 900 };
-  });
+  }).filter((t) => fromStream(t.x, t.y) > 1.3);
+  // drifts of small flowers at the roots and along the banks, once the ground is kind
+  const drift = rng(515);
+  for (let i = 0; i < 26; i += 1) {
+    const [cx, cy, born, tint] = [(drift() - 0.5) * (i < 12 ? 150 : 460), -30 + drift() * 72, 110 + i * 34, drift()];
+    for (let k = 0; k < 10; k += 1) {
+      const [x, y] = [cx + (drift() + drift() - 1) * 21, cy + (drift() + drift() - 1) * 7];
+      const own = { x, y, kind: 0.7, tint: clamp(tint * 0.72 + (drift() - 0.5) * 0.16, 0, 0.99), born: born + drift() * 240 };
+      if (fromStream(x, y) > 1.25 && Math.abs(x) > 20) all.push(own);
+    }
+  }
   return all.filter((t) => t.born < cycles && !(Math.abs(t.x) < 7 && Math.abs(t.y) < 4)).sort((a, b) => a.y - b.y);
 }
 
@@ -160,6 +207,10 @@ export function drawGrowing(p: Pix, ox: number, oy: number, t: Growing, cycles: 
     p.set(x, y - 3, "wisp1");
     return { x, y: y - 2, radius: 9, strength: 0.6, kind: "fey" };
   }
+  if (t.kind > 0.955) {
+    drawFern(p, x, y, 3 + 7 * a, 1 + Math.floor(t.tint * 1e6));
+    return null;
+  }
   if (cycles > 30) {
     const rx = 2 + 5 * a;
     shadow(p, x + 1, y, rx + 1, 1.6, GRASS_SHADE);
@@ -168,9 +219,33 @@ export function drawGrowing(p: Pix, ox: number, oy: number, t: Growing, cycles: 
   return null;
 }
 
+/** Dark leaves close to the eye, low at the sides, that frame the place in time. */
+export function drawForeground(p: Pix, ox: number, oy: number, cycles: number) {
+  const r = rng(616);
+  for (const [wx, wy, size] of [[-124, 118, 24], [128, 122, 26], [-172, 108, 26], [186, 112, 28], [-236, 116, 34], [252, 118, 34], [-318, 120, 40], [336, 122, 40], [-420, 120, 44], [430, 122, 44]] as const) {
+    const seed = 1 + Math.floor(r() * 1e6);
+    const a = ripeness(cycles, 70 + r() * 160, 240);
+    if (a < 0.1) continue;
+    const s = size * a;
+    // a heap of low masses, highest in the middle
+    for (const [k, [at, up, wide]] of ([[-1.15, -0.02, 0.34], [1.1, -0.04, 0.36], [-0.62, 0.12, 0.5], [0.6, 0.1, 0.52], [0, 0.2, 0.6]] as const).entries()) {
+      p.clump(ox + wx + at * s, oy + wy - up * s, wide * s * 1.25, wide * s * 0.9, ["leaf0", "leaf0", "leaf0", "leaf1", "leaf2"], seed + k);
+    }
+    for (let i = 0; i < 4; i += 1) drawFern(p, Math.round(ox + wx + (r() - 0.5) * s * 1.7), Math.round(oy + wy - s * 0.3), s * 0.42, seed + i);
+    for (let i = 0; i < 6; i += 1) {
+      const x = Math.round(ox + wx + (r() - 0.5) * s * 2);
+      const y = Math.round(oy + wy - s * (0.3 + r() * 0.35));
+      const c = r() < 0.65 ? "white" : "blue";
+      if (r() > a) continue;
+      // a full round head of small petals
+      p.ellipse(x, y, 3.4, 2.6, (px, py, nx, ny) => (nx + ny < -0.35 ? `${c}3` : bayer(px, py) > 0.5 ? `${c}2` : `${c}1`));
+    }
+  }
+}
+
 /** A few stones that were always there. */
 export function drawStones(p: Pix, ox: number, oy: number) {
-  for (const [x, y, w, h] of [[-34, 13, 8, 4], [-27, 16, 4, 3], [41, -7, 6, 3], [66, 24, 9, 5], [-78, -14, 6, 3], [-150, 20, 10, 5], [128, -10, 7, 4], [210, 26, 9, 5]]) {
+  for (const [x, y, w, h] of [[41, -9, 6, 3], [-84, -16, 6, 3], [-190, 20, 10, 5], [148, -10, 7, 4], [210, 26, 9, 5]]) {
     shadow(p, ox + x + w / 2 + 1, oy + y + h, w / 2 + 1, 1.4, GRASS_SHADE);
     stone(p, ox + x, oy + y, w, h, ["stone0", "stone2", "stone3", "stone4"]);
   }
