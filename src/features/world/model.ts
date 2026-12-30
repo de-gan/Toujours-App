@@ -171,7 +171,7 @@ const furnishing = z.object({
   flowers_at: timestamp.nullable().optional().transform((v) => v ?? null),
 });
 
-/** A note on the board: its words, and once translated, the same in the other language. */
+/** A note on the board, in the language it was written in. */
 const note = z.object({
   id,
   by: userId,
@@ -180,7 +180,6 @@ const note = z.object({
   edited_at: timestamp,
   seen_at: timestamp.nullable(),
   locale: z.enum(["en", "fr"]).nullable().catch(null),
-  translation: z.object({ locale: z.enum(["en", "fr"]), body: z.string() }).nullable().catch(null),
 });
 
 /** A room's arrangement as house_arrange saved it (also each room's `previous`). */

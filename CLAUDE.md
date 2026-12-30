@@ -35,7 +35,6 @@ It should feel romantic but sophisticated, intimate and personal, elegant and qu
 | Motion | `motion` (`motion/react`) | 15.0.2 | Tokens in `src/lib/motion.ts`. |
 | Drag and drop | `@dnd-kit/react`, `@dnd-kit/dom` | 0.5.4 | Home layout editing only (pre-1.0: see `docs/DEVELOPMENT_GUIDELINES.md`). |
 | Icons, toasts | `lucide-react` 1.89, `sonner` 2.0 | | |
-| Translation | `@anthropic-ai/sdk` (server only) | 1.18.0 | `src/lib/translation/translator.ts`. |
 | Tests | `@playwright/test` 1.65.2; Node's `node --test`; SQL suites | | §13. |
 | Lint | `eslint` 10 + `eslint-config-next` 16.5 | | core-web-vitals + TypeScript. No Prettier: follow the surrounding style. |
 | Hosting | Vercel | | `vercel.json` pins Functions to `pdx1`, next to Supabase `us-west-2`. |
@@ -56,7 +55,7 @@ Full detail: `docs/ARCHITECTURE.md`.
 - **Server-rendered.** Server Components read the session from cookies and query Supabase per request (`createSupabaseServerClient()` calls `connection()` and `cookies()`). The app cannot be a static export.
 - **Partial Prerendering.** Each `[lang]` route has a static shell (`generateStaticParams` gives `en`, `fr`). Private content streams in.
 - **Every data-reading page has its own in-page `<Suspense>`.** The pattern is a synchronous default export: `<Suspense fallback={<PageLoading/>}><XContent/></Suspense>`. A boundary in a layout or a parent `loading.tsx` does not show on client navigation, and the dev overlay reports an "Instant" error that misleadingly points at `MemberGate`.
-- **Mutations are Server Actions** (`"use server"` in `features/*/actions.ts`, plus `home/layout-actions.ts` and `auth/preferences.ts`). Some use `after()` for cleanup or translation.
+- **Mutations are Server Actions** (`"use server"` in `features/*/actions.ts`, plus `home/layout-actions.ts` and `auth/preferences.ts`). Some use `after()` for cleanup.
 - **No API routes or Route Handlers** (no `route.ts`, no `src/app/api/`).
 - **The browser Supabase client** (`lib/supabase/client.ts`) is used only for direct Storage uploads and Realtime. Data reads go through server code.
 - **Time-dependent UI** (countdowns, "today", unlocks, the world clock) renders on the client with `useSyncExternalStore`, seeded by the server's time.
@@ -84,7 +83,6 @@ src/
   i18n/                    config, server/client helpers, format, dictionaries/{en,fr}.ts
   lib/supabase/            server, browser and proxy clients; env; generated database.types.ts
   lib/realtime/            join-channel.ts, use-live-refresh.ts
-  lib/translation/         server-only translator, validation, fingerprint
   lib/native/              telling the iOS app from a browser (user agent) and what it leaves out; presentation only
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
@@ -142,7 +140,7 @@ Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Lette
 |---|---|---|
 | **Home** | A greeting, then each person's own arrangement of widgets: main countdown, other countdowns, daily affirmation, moods, distance, Daily Connection, wishes (bucket list), shared monthly calendar, coming up, and Our little world. Edit mode: add, remove, resize (small/medium/large), reorder with dnd-kit. Each widget streams on its own and sizes itself with container queries. | `home_layouts` (one row per user, owner-only RLS, `save_home_layout`; no row means `DEFAULT_LAYOUT`), registry `features/home/widgets/registry.ts` |
 | **Memories (Canvas)** | A shared infinite board of photos, videos, drawings and notes. Either partner arranges anything; only an item's creator edits its content or deletes it (D-4). Live for both. The old gallery and albums were retired, but their tables remain and must not be dropped or renamed. | `boards`, `board_items`; `albums`, `memories`, `memory_albums` (legacy) |
-| **Letters** | Kinds and occasions, scheduled (`publish_at`) and locked (`unlock_at`) letters, sealed envelopes, author-only edits, read receipts, translation. **Note jars** under `/letters/notes`: sealed notes drawn one at a time. | `letters` + `letter_translations` (title and body live here, `is_source = true`), `letter_reads`, `list_sealed_letters()`, `save_letter()`; `jar_notes`, `draw_jar_note()` |
+| **Letters** | Kinds and occasions, scheduled (`publish_at`) and locked (`unlock_at`) letters, sealed envelopes, author-only edits, read receipts. **Note jars** under `/letters/notes`: sealed notes drawn one at a time. | `letters` + `letter_translations` (title and body live here, `is_source = true`), `letter_reads`, `list_sealed_letters()`, `save_letter()`; `jar_notes`, `draw_jar_note()` |
 | **Together** | Mood check-ins, the shared bucket list, the distance strip (coordinates never sent to the partner), Daily Connection, Check-ins, Conversation Cards. | `mood_checkins`, `bucket_list_items`, `member_locations`, `get_together_distance()`, `connection_*`, `conversation_*` |
 | **Countdowns and calendar** | Several countdowns with one main; shared events with types, location and yearly repeats. The calendar also shows the derived anniversary, sealed letters and presents. | `events` (+ `show_countdown`, `is_main`, `repeats_yearly`), `set_main_countdown()` |
 | **Affirmation** | One shared daily affirmation per space ("reveal another" is personal and not recorded). | `affirmations`, `affirmation_days`, `daily_affirmation()` |
@@ -289,8 +287,8 @@ Full detail: `docs/ARCHITECTURE.md` §10 and `docs/DATABASE.md` §3 (policy help
 - **World and game tables:** catalogs are readable by `authenticated`; state is readable only by members; **no insert, update or delete grants** for `anon` or `authenticated`. All writes go through the 36 granted RPCs. Internal helpers (`world_grant`, `world_spend`, `world_bump`, snapshots, …) are revoked. Every `security definer` function pins `search_path = ''`.
 - **Currency, rewards, inventory and purchases:** never accept client-supplied prices, rewards, balances, growth, completion or ids of spaces and users. Claims are idempotent by `claim_key`, spending is guarded, and both run in one transaction under the world lock. Mini-game answers are size-limited and replayed by the server.
 - **Hidden content** reaches clients only through definer functions that return envelopes or tags, never contents (sealed letters, wrapped presents, undrawn jar notes, quiz and mystery answers in owner-only `surprise_item_secrets`). Undiscovered world items show silhouettes and hints, never names.
-- **User-generated content:** text is rendered as React text, never as HTML (letter formatting is a tiny parsed subset, `letters/markup.ts`). `dangerouslySetInnerHTML` appears only for the theme script and the authored ornaments; never use it for data. Lengths are bounded in zod and in the database. Translations are validated before storage. Media are re-encoded on the client (EXIF/GPS stripped), sniffed and finalized on the server, stored privately and served by short-lived signed URLs.
-- **Secrets:** no service-role key anywhere. The app runs as the member with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. `ANTHROPIC_API_KEY` is server-only. Never put a secret in a `NEXT_PUBLIC_` variable.
+- **User-generated content:** text is rendered as React text, never as HTML (letter formatting is a tiny parsed subset, `letters/markup.ts`). `dangerouslySetInnerHTML` appears only for the theme script and the authored ornaments; never use it for data. Lengths are bounded in zod and in the database. Media are re-encoded on the client (EXIF/GPS stripped), sniffed and finalized on the server, stored privately and served by short-lived signed URLs.
+- **Secrets:** no service-role key anywhere. The app runs as the member with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never put a secret in a `NEXT_PUBLIC_` variable.
 - **Headers** (`next.config.ts`): `nosniff`, `strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy`. `robots: noindex`. **CSP:** an allow-list built by `lib/security/csp.ts` (Toujours and the Supabase project only; `vercel.live` on previews). It has no nonce, because Partial Prerendering can't carry one, so `'unsafe-inline'` stays. A new external origin must be added there; Playwright specs import `test` from `tests/e2e/fixtures.ts`, which fails on any violation.
 - **Test new tables and functions as each member and as an outsider** (a second space) before shipping. The rolled-back `DO` block method is in `docs/DATABASE.md`.
 - Supabase leaked-password protection is off **by the owner's decision**: don't flag it.
@@ -316,7 +314,7 @@ Full detail: `docs/ARCHITECTURE.md` §10 and `docs/DATABASE.md` §3 (policy help
 - **The world** has its own typed dictionary (`features/world/i18n/{en,fr}.ts`, `getWorldI18n()`, `WorldI18nProvider`). Every catalog id (species, decorations, achievements, rooms, steps, furnishings, swatches, bouquets, …) needs both translations, and `tests/unit/world-catalog.test.mjs` fails otherwise.
 - **Everything is localized:** labels, errors (each refusal code has a string), toasts, `aria-label`s, metadata titles, history lines, achievement names and hints.
 - **French typography:** `’`, a no-break space before `? ! ; :`, « guillemets », accented capitals. Unit tests check the world dictionary.
-- **User content** stores `source_locale`. It is translated **once**, server-side (Anthropic, validated), and stored with `origin` and `source_hash` (house notes: `md5(body)`). Letters use an author-reviewed suggestion saved with the letter; jar notes and house notes are translated in `after()`. Translations are reused and regenerated only when the original changes or on request. Originals are preserved. Never call a translation API on view. Without `ANTHROPIC_API_KEY`, originals are shown. Details: `docs/ARCHITECTURE.md` §9.
+- **User content is never translated** (the user's decision, 2026-12-30): letters, jar notes and house notes appear only in the language they were written in. There is no translation API and no AI key. The database keeps its older parts, unused: `jar_note_translations`, non-source rows of `letter_translations`, `world_house_notes.translation`, `house_note_translation()` and `save_letter`'s `p_translation` (always null, which removes an old translation when its letter is saved). A new letter's `source_locale` is its author's language; nobody is asked.
 - **Long French strings** must fit at 320 px (E2E checks titles).
 
 ---

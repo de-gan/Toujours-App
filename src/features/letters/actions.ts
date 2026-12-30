@@ -1,7 +1,8 @@
 "use server";
 
 /**
- * Letters: every mutation, plus the translation suggestion.
+ * Letters: every mutation. A letter is kept and shown only in the language
+ * it was written in.
  *
  * - Who and which space come from the verified session; the recipient is the
  *   other member of that space, read from space_memberships. Nothing about
@@ -16,12 +17,9 @@
 import { logError } from "@/lib/log";
 import { getSpacePeople } from "@/features/auth/people";
 import { getMemberContext } from "@/features/auth/context";
-import type { Locale } from "@/i18n/config";
 import type { Database } from "@/lib/supabase/database.types";
-import { translateFields } from "@/lib/translation/translator";
 import { plainText } from "./markup";
-import { letterIdSchema, letterTextSchema, saveLetterSchema, type SaveLetterInput } from "./schemas";
-import { letterFingerprint } from "./server/queries";
+import { letterIdSchema, saveLetterSchema, type SaveLetterInput } from "./schemas";
 import { hasArrived, letterPhase, planDelivery } from "./state";
 import type { ActionResult, LetterPhase, LettersError } from "./types";
 
@@ -74,31 +72,6 @@ export async function saveLetter(input: SaveLetterInput): Promise<ActionResult<{
   const delivery = planDelivery(letter, existing, now);
   if (typeof delivery === "string") return fail(delivery);
 
-  let translation: {
-    locale: Locale;
-    title: string;
-    body: string;
-    origin: string;
-    source_hash: string;
-  } | null = null;
-  if (letter.translation) {
-    const { title, body, origin } = letter.translation;
-    // Every part of the original needs its counterpart.
-    if ((letter.title !== "" && title === "") || (hasWords(letter.body) && !hasWords(body)))
-      return fail("invalidInput");
-    translation = {
-      locale: letter.sourceLocale === "en" ? "fr" : "en",
-      title,
-      body,
-      origin,
-      // Stamped with the original it was reviewed against: editing the original makes it stale.
-      source_hash: letterFingerprint({
-        title: letter.title,
-        body: letter.body,
-      }),
-    };
-  }
-
   const args: NullableArgs<SaveLetterArgs, "p_letter_id" | "p_category" | "p_unlock_at" | "p_translation"> = {
     p_letter_id: letter.id,
     p_space_id: member.spaceId,
@@ -111,7 +84,7 @@ export async function saveLetter(input: SaveLetterInput): Promise<ActionResult<{
     p_source_locale: letter.sourceLocale,
     p_title: letter.title,
     p_body: letter.body,
-    p_translation: translation,
+    p_translation: null,
   };
   // The generated types can't say which SQL arguments accept null; these do.
   const { data: id, error } = await supabase.rpc("save_letter", args as SaveLetterArgs);
@@ -162,36 +135,4 @@ export async function markLetterOpened(id: string): Promise<ActionResult<null>> 
       { onConflict: "letter_id,user_id", ignoreDuplicates: true },
     );
   return error ? fail("failed", error) : { ok: true, data: null };
-}
-
-/**
- * A suggested translation for the author to review. Nothing is stored: the
- * author reads it, corrects it if needed, and it is saved with the letter.
- */
-export async function suggestLetterTranslation(input: { title: string; body: string }): Promise<
-  ActionResult<{
-    sourceLocale: Locale;
-    locale: Locale;
-    title: string;
-    body: string;
-  }>
-> {
-  const ctx = await getMemberContext();
-  if (!ctx) return fail("notSignedIn");
-  const parsed = letterTextSchema.safeParse(input);
-  if (!parsed.success) return fail("invalidInput");
-  const { title, body } = parsed.data;
-  if (!hasWords(body)) return fail("bodyRequired");
-
-  const result = await translateFields({ title: title || null, body }, "other", "letter");
-  if (!result?.fields || !result.targetLocale) return fail("translationFailed");
-  return {
-    ok: true,
-    data: {
-      sourceLocale: result.sourceLocale,
-      locale: result.targetLocale,
-      title: result.fields.title ?? "",
-      body: result.fields.body ?? "",
-    },
-  };
 }

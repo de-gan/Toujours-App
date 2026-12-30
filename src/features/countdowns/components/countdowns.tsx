@@ -22,6 +22,7 @@ import { plural } from "@/i18n/format";
 import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { useNow } from "@/lib/use-now";
 import { useTimeZone } from "@/lib/use-time-zone";
+import { CardTitle, cardSurface } from "@/features/home/components/dashboard-card";
 import { cn } from "@/lib/utils";
 import { featuredCountdown } from "../time";
 import type { CountdownView } from "../types";
@@ -114,11 +115,9 @@ export function CountdownListWidget(props: Props) {
   const hidden = others.length - SHOWN;
 
   return (
-    <section aria-labelledby="home-countdowns" className="flex h-full flex-col gap-4">
+    <section aria-labelledby="home-countdowns" className={cn(cardSurface, "h-full")}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 id="home-countdowns" className="type-label text-ink-soft">
-          {tc.title}
-        </h2>
+        <CardTitle id="home-countdowns">{tc.title}</CardTitle>
         <Button variant="quiet" size="sm" onClick={() => edit(null)}>
           <Plus aria-hidden />
           {tc.add}
@@ -146,7 +145,7 @@ export function CountdownListWidget(props: Props) {
           ) : null}
         </>
       ) : (
-        <p className="flex flex-1 items-center rounded-media border border-dashed border-stone p-[clamp(1rem,6cqi,2rem)] text-small text-ink-soft italic">
+        <p className="text-small text-ink-soft italic">
           {tc.othersEmpty}
         </p>
       )}

@@ -11,6 +11,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh overflow-x-clip">
       <Masthead />
       <MobileTopBar />
+      {/* Behind the iPhone's clock and battery, so the page never scrolls under them. No height elsewhere. */}
+      <div aria-hidden data-status-strip className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-paper" />
       <main
         id="main"
         tabIndex={-1}

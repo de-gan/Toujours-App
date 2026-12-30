@@ -1,56 +1,9 @@
 import { expect, test } from "./fixtures";
 import en from "../../src/i18n/dictionaries/en";
 import fr from "../../src/i18n/dictionaries/fr";
-import { sourceFingerprint } from "../../src/lib/translation/fingerprint";
-import { readTranslation } from "../../src/lib/translation/validate";
 import { credentials, signedOut } from "./credentials";
 
-/**
- * Interface language and content translations. The lifecycle rules run
- * without a browser or the translation provider; nothing here calls Claude
- * or writes data.
- */
-
-test.describe("stored translations", () => {
-  test("the fingerprint depends on every field and their order", () => {
-    expect(sourceFingerprint(["a", "b"])).toBe(sourceFingerprint(["a", "b"]));
-    expect(sourceFingerprint(["a", "b"])).not.toBe(sourceFingerprint(["b", "a"]));
-    expect(sourceFingerprint(["a", null])).not.toBe(sourceFingerprint(["a", ""]));
-    expect(sourceFingerprint(["x"])).toMatch(/^[0-9a-f]{64}$/);
-  });
-});
-
-test.describe("checking the provider's answer", () => {
-  const fields = { title: "Our first walk", caption: null as string | null };
-
-  test("a well-formed translation is accepted and trimmed", () => {
-    expect(
-      readTranslation({ source_locale: "en", translation: { title: " Notre première balade " } }, fields, "fr"),
-    ).toEqual({
-      sourceLocale: "en",
-      fields: { title: "Notre première balade", caption: null },
-    });
-  });
-
-  test("detection only returns the language", () => {
-    expect(readTranslation({ source_locale: "fr" }, fields, null)).toEqual({ sourceLocale: "fr", fields: null });
-  });
-
-  test("failed or malformed answers fall back to the original", () => {
-    for (const output of [
-      null,
-      "Notre première balade",
-      { source_locale: "de", translation: { title: "Unser erster Spaziergang" } },
-      { source_locale: "en" },
-      { source_locale: "en", translation: {} },
-      { source_locale: "en", translation: { title: "   " } },
-      { source_locale: "en", translation: { title: 42 } },
-      { source_locale: "en", translation: { title: "x".repeat(500) } },
-    ]) {
-      expect(readTranslation(output, fields, "fr"), JSON.stringify(output)).toBeNull();
-    }
-  });
-});
+/** The interface in both languages. What people write is never translated. */
 
 test.describe("interface dictionaries", () => {
   const shape = (value: unknown): unknown =>

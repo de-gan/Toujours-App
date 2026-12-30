@@ -61,7 +61,10 @@ test.describe("one account", () => {
     const shown = await heading.textContent();
     await calendar(page).getByRole("button", { name: tc.next }).click();
     await expect(heading).not.toHaveText(shown ?? "");
+    // Two months on: next month's grid may still show today, among its first days.
+    await calendar(page).getByRole("button", { name: tc.next }).click();
     await expect(month(page).locator("[aria-current=date]")).toHaveCount(0);
+    await calendar(page).getByRole("button", { name: tc.previous }).click();
     await calendar(page).getByRole("button", { name: tc.previous }).click();
     await calendar(page).getByRole("button", { name: tc.previous }).click();
     await calendar(page).getByRole("button", { name: tc.today }).click();

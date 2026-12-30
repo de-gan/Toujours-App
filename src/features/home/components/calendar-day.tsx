@@ -89,7 +89,7 @@ export function CalendarDay({
                 key={o.key}
                 data-occurrence={o.key}
                 className={cn(
-                  "relative flex gap-3.5 rounded-media bg-ivory p-4 transition-shadow duration-500",
+                  "relative flex gap-3.5 rounded-media bg-paper/70 p-4 transition-shadow duration-500",
                   focused === o.key && "shadow-[inset_0_0_0_1.5px_var(--color-ink)]",
                 )}
               >

@@ -24,7 +24,7 @@ import { useI18n } from "@/i18n/client";
 import { listenForCalendarFocus } from "../calendar-focus";
 import { byDay, monthGrid, monthOf, occurrencesBetween, todayIn, type Occurrence } from "../calendar";
 import type { CalendarData, EventView } from "../types";
-import { cardSurface } from "./dashboard-card";
+import { CardTitle, cardSurface } from "./dashboard-card";
 import { CalendarDay } from "./calendar-day";
 import { CalendarMonth } from "./calendar-month";
 import { EventDialog } from "./event-dialog";
@@ -104,12 +104,11 @@ export function SharedCalendar({
   useEffect(() => listenForCalendarFocus((o) => reveal(o)), []);
 
   return (
-    <section ref={sectionRef} aria-labelledby="home-calendar" className="flex h-full scroll-mt-24 flex-col gap-4">
-      <h2 id="home-calendar" className="type-label text-ink-soft">
-        {t.home.calendar.title}
-      </h2>
-      <div className="grid gap-6 @4xl:grid-cols-12 @4xl:gap-10">
-        <div className={cn(cardSurface, "gap-0 p-3 sm:p-6 @4xl:col-span-8")}>
+    <section ref={sectionRef} aria-labelledby="home-calendar" className={cn(cardSurface, "h-full scroll-mt-24")}>
+      <CardTitle id="home-calendar">{t.home.calendar.title}</CardTitle>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 @4xl:grid-cols-12 @4xl:gap-10">
+        {/* The days use the whole width of a narrow card: seven to a row need the room. */}
+        <div className="@max-md:-mx-2 @4xl:col-span-8">
           <CalendarMonth
             month={month}
             days={days}
@@ -122,7 +121,7 @@ export function SharedCalendar({
             onPick={pick}
           />
         </div>
-        <div className="@4xl:col-span-4">
+        <div className="border-t border-line pt-5 @4xl:col-span-4 @4xl:border-t-0 @4xl:pt-0">
           <CalendarDay
             ref={dayRef}
             day={selected}

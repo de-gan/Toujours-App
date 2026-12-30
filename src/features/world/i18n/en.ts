@@ -1283,13 +1283,10 @@ const en = {
       empty: "No notes yet. Leave the first.",
       by: "{actor}, {time}",
       edited: "edited",
-      translate: "Show in {language}",
-      original: "Show the original",
       full: "You have six notes up: take one down to pin another.",
       posted: "Pinned.",
       removed: "Taken down.",
       latest: "Latest: “{body}”",
-      languages: { en: "English", fr: "French" },
     },
     keepsake: {
       look: "Something small, here",

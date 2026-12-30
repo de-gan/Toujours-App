@@ -41,18 +41,9 @@ export type LetterSummary = {
 
 export type LetterText = { title: string; body: string };
 
-export type LetterTranslation = LetterText & {
-  locale: Locale;
-  /** machine: a suggestion the author accepted as is; author: written or corrected by the author. */
-  origin: "author" | "machine";
-  /** Checked against the original as it is now. Stale translations are never shown to the recipient. */
-  current: boolean;
-};
-
 export type LetterDetail = LetterSummary & {
   sourceLocale: Locale;
   original: LetterText;
-  translation: LetterTranslation | null;
   /** The words changed after the letter arrived. */
   edited: boolean;
 };
@@ -66,8 +57,6 @@ export type LettersError =
   | "unlockRequired"
   | "unlockBeforeDelivery"
   | "categoryRequired"
-  | "translationStale"
-  | "translationFailed"
   | "failed";
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: LettersError };

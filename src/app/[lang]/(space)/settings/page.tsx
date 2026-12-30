@@ -41,7 +41,7 @@ function Group({ id, title, children }: { id: string; title: string; children: R
  * notifications), then what the two of you share, then the password and
  * leaving. Everything is read as the member under RLS; the partner's
  * preferences are never read. Switching language also saves it to the
- * person's profile, used when they sign in and to prepare translations.
+ * person's profile, used when they sign in.
  */
 async function SettingsContent() {
   const { locale, t } = await getI18n();

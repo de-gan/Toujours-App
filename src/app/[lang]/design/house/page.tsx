@@ -148,8 +148,8 @@ async function Library({ searchParams }: { searchParams: Search }) {
         furnishings_open: catalog.furnishings.map((t) => t.id),
         swatches_open: catalog.swatches.map((x) => x.id),
         notes: [
-          { id: sampleId(900), by: PARTNER, body: locale === "fr" ? "Le thé est prêt, viens vite." : "Tea’s ready, come quickly.", at, edited_at: at, seen_at: null, locale, translation: null },
-          { id: sampleId(901), by: SAMPLE_ME, body: locale === "fr" ? "J’ai cueilli des tulipes pour toi." : "I picked you some tulips.", at, edited_at: at, seen_at: at, locale, translation: null },
+          { id: sampleId(900), by: PARTNER, body: locale === "fr" ? "Le thé est prêt, viens vite." : "Tea’s ready, come quickly.", at, edited_at: at, seen_at: null, locale },
+          { id: sampleId(901), by: SAMPLE_ME, body: locale === "fr" ? "J’ai cueilli des tulipes pour toi." : "I picked you some tulips.", at, edited_at: at, seen_at: at, locale },
         ],
       },
     });

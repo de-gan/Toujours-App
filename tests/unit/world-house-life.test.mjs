@@ -155,14 +155,6 @@ test("only flowers grown to bloom, of a vessel's kinds, can go in it", () => {
   ]);
 });
 
-test("a note shows in your language only if it was translated into it", () => {
-  const n = { body: "Bonjour", locale: "fr", translation: { locale: "en", body: "Hello" } };
-  assert.equal(life.noteText(n, "en", false), "Hello");
-  assert.equal(life.noteText(n, "en", true), "Bonjour");
-  assert.equal(life.noteText(n, "fr", false), "Bonjour");
-  assert.equal(life.noteText({ body: "Hi", locale: null, translation: null }, "fr", false), "Hi");
-});
-
 test("keepsakes show once their corner is restored; the mouse only after dark; never twice", () => {
   const k = { id: "mouse-hole", requirement: { projects: ["kitchen-range-1"] }, min_species: 0 };
   const state = (ready, found = false) => ({

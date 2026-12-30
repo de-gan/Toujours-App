@@ -88,12 +88,6 @@ export function nextValue(spec: ActionSpec, current: unknown, now: number): bool
   return current !== true;
 }
 
-/** The latest note's words in your language, if it was translated into it. */
-export function noteText(note: { body: string; locale: "en" | "fr" | null; translation: { locale: "en" | "fr"; body: string } | null }, locale: "en" | "fr", original: boolean): string {
-  if (!original && note.translation && note.translation.locale === locale && note.locale !== locale) return note.translation.body;
-  return note.body;
-}
-
 /**
  * Whether a keepsake can be seen now: not found yet, its steps done, enough
  * species grown, and (the mouse) only after dark.

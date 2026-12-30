@@ -112,7 +112,7 @@ export function BucketList({ items, people, spaceId }: { items: BucketItem[]; pe
   };
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <p className="flex gap-4 text-small text-ink-soft">
           <span>{plural(tb.countPlanned, items.filter((item) => item.status !== "completed").length, locale)}</span>

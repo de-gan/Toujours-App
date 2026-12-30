@@ -54,6 +54,24 @@ test.describe("in the app", () => {
       });
     }
 
+    test("nothing scrolls behind the clock", async ({ page }) => {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34 } });
+      await page.goto("/en/together");
+      await expect(page.locator("#bucket")).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 600));
+      const strip = page.locator("[data-status-strip]");
+      await expect(strip).toBeInViewport();
+      expect(await strip.boundingBox()).toEqual({ x: 0, y: 0, width: 375, height: 59 });
+      // Solid, and the topmost thing there.
+      const seen = await page.evaluate(() => {
+        const top = document.elementFromPoint(187, 30);
+        return { strip: !!top?.hasAttribute("data-status-strip"), colour: top && getComputedStyle(top).backgroundColor };
+      });
+      expect(seen.strip).toBe(true);
+      expect(seen.colour).toMatch(/^rgb\(/);
+    });
+
     test("the first paint already leaves Surprises out", async ({ browser, page }) => {
       const context = await browser.newContext({ storageState: await page.context().storageState(), userAgent: app, viewport: { width: 375, height: 812 } });
       const early = await context.newPage();

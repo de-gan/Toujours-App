@@ -12,14 +12,11 @@
  * - Each action returns the whole new world (or the database's refusal),
  *   so the page never computes game state itself.
  */
-import { createHash } from "node:crypto";
-import { after } from "next/server";
 import { getMemberContext } from "@/features/auth/context";
 import { registerUploadedAsset, removeMediaIfUnused, sweepUnusedMedia } from "@/features/media/server/assets";
 import { signAssets } from "@/features/media/server/media";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { logError } from "@/lib/log";
-import { translateFields } from "@/lib/translation/translator";
 import {
   historySchema as historyRows,
   ledgerEntrySchema,
@@ -552,40 +549,14 @@ export async function findKeepsake(id: string): Promise<WorldResult<WorldState>>
   return toWorldResult(data, error);
 }
 
-/**
- * Detects a note's language and stores its translation into the other one,
- * after the response. Kept only if the note still has these words.
- */
-async function translateHouseNote(supabase: NonNullable<Awaited<ReturnType<typeof getMemberContext>>>["supabase"], id: string, body: string) {
-  const result = await translateFields({ body }, "other", "caption");
-  if (!result?.fields?.body || !result.targetLocale || !result.sourceLocale || result.sourceLocale === result.targetLocale) return;
-  const { error } = await supabase.rpc("house_note_translation", {
-    p_id: id,
-    p_hash: createHash("md5").update(body, "utf8").digest("hex"),
-    p_source: result.sourceLocale,
-    p_locale: result.targetLocale,
-    p_body: result.fields.body.slice(0, 400),
-  });
-  if (error) logError("world", error);
-}
-
 /** Leaves a note on the board (id null) or changes one of your own. */
 export async function writeNote(input: NoteWriteInput): Promise<WorldResult<WorldState>> {
   const ctx = await getMemberContext();
   if (!ctx) return refused("notSignedIn");
   const parsed = noteWriteSchema.safeParse(input);
   if (!parsed.success) return refused("invalid_input");
-  const { supabase, member } = ctx;
-  const { data, error } = await supabase.rpc("house_note_write", { p_id: parsed.data.id as string, p_body: parsed.data.body });
-  const result = toWorldResult(data, error);
-  if (result.ok) {
-    const body = parsed.data.body;
-    const note = parsed.data.id
-      ? result.data.house.notes.find((n) => n.id === parsed.data.id)
-      : result.data.house.notes.find((n) => n.by === member.id && n.body === body);
-    if (note && note.body === body) after(() => translateHouseNote(supabase, note.id, body));
-  }
-  return result;
+  const { data, error } = await ctx.supabase.rpc("house_note_write", { p_id: parsed.data.id as string, p_body: parsed.data.body });
+  return toWorldResult(data, error);
 }
 
 /** Takes one of your own notes down. */

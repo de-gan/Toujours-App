@@ -2,31 +2,26 @@
 
 /**
  * Writing a letter: the kind and occasion, the paper itself (title, words,
- * light formatting, signature), an optional translation the author reviews,
- * and when it arrives.
+ * light formatting, signature), and when it arrives.
  *
  * - Nothing here decides who may see what: the server works out the status
  *   from the choices (planDelivery) and RLS keeps unpublished and locked
  *   words from the recipient.
- * - A translation is only ever a suggestion until the author saves it with
- *   the letter. If the original changes afterwards, the translation must be
- *   redone, confirmed or removed before saving, so it never says something
- *   the original no longer does.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { toast } from "sonner";
-import { Bold, Italic, Languages, Quote } from "lucide-react";
+import { Bold, Italic, Quote } from "lucide-react";
 import { Byline } from "@/components/brand/partner-ink";
 import { Button } from "@/components/ui/button";
-import { Field, Label, Select, Textarea } from "@/components/ui/field";
+import { Field, Label, Select } from "@/components/ui/field";
 import type { SpacePerson } from "@/features/auth/people";
 import { useI18n } from "@/i18n/client";
-import { locales, type Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import { interpolate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
-import { saveLetter, suggestLetterTranslation } from "../actions";
+import { saveLetter } from "../actions";
 import { useTimeZone } from "@/lib/use-time-zone";
 import {
   BODY_MAX,
@@ -44,16 +39,6 @@ import { letterPath, lettersPath } from "../paths";
 import type { LetterDetail, LettersError } from "../types";
 
 type People = { me: SpacePerson; partner: SpacePerson | null };
-type Text = { title: string; body: string };
-
-type DraftTranslation = Text & {
-  locale: Locale;
-  /** The machine suggestion as it came back, to tell accepted from corrected. */
-  suggested: Text | null;
-  /** The original this translation matches; null when it no longer does. */
-  reviewedFor: Text | null;
-};
-
 
 export function LetterComposer({
   initial,
@@ -80,7 +65,8 @@ export function LetterComposer({
   const [category, setCategory] = useState<string | null>(initial?.category ?? null);
   const [title, setTitle] = useState(initial?.original.title ?? "");
   const [body, setBody] = useState(initial?.original.body ?? "");
-  const [sourceLocale, setSourceLocale] = useState<Locale>(initial?.sourceLocale ?? people.me.language ?? locale);
+  // Not asked for: a letter keeps the language it was saved with; a new one takes its author's.
+  const sourceLocale: Locale = initial?.sourceLocale ?? people.me.language ?? locale;
   // A draft keeps its chosen arrival time; one saved for "now" has publish_at ≈ updated_at.
   const [later, setLater] = useState(
     initial?.phase === "scheduled" ||
@@ -88,18 +74,6 @@ export function LetterComposer({
   );
   const [publishAt, setPublishAt] = useState<string | null>(later ? (initial?.publishAt ?? null) : null);
   const [unlockAt, setUnlockAt] = useState<string | null>(initial?.unlockAt ?? null);
-  const [translation, setTranslation] = useState<DraftTranslation | null>(() => {
-    const saved = initial?.translation;
-    if (!saved) return null;
-    const text = { title: saved.title, body: saved.body };
-    return {
-      ...text,
-      locale: saved.locale,
-      suggested: saved.origin === "machine" ? text : null,
-      reviewedFor: saved.current ? initial.original : null,
-    };
-  });
-  const [suggesting, setSuggesting] = useState(false);
   const [error, setError] = useState<LettersError | null>(null);
 
   /* ------------------------------------------------ unsaved changes */
@@ -109,11 +83,9 @@ export function LetterComposer({
     category,
     title,
     body,
-    sourceLocale,
     later,
     publishAt,
     unlockAt,
-    translation,
   });
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
   const dirty = snapshot !== savedSnapshot;
@@ -126,12 +98,6 @@ export function LetterComposer({
 
   /* ------------------------------------------------------ derived */
 
-  const translationStale =
-    !!translation &&
-    (translation.locale === sourceLocale ||
-      !translation.reviewedFor ||
-      translation.reviewedFor.title !== title ||
-      translation.reviewedFor.body !== body);
   const bodyLimit = type === "note" ? NOTE_BODY_MAX : BODY_MAX;
   const nowInput = useMemo(() => toLocalInput(new Date().toISOString(), timeZone), [timeZone]);
   const primaryLabel = arrived ? tc.saveChanges : later ? tc.schedule : tc.send;
@@ -163,34 +129,10 @@ export function LetterComposer({
     }
   };
 
-  /* -------------------------------------------------- translation */
-
-  const suggest = async () => {
-    setSuggesting(true);
-    setError(null);
-    const result = await suggestLetterTranslation({ title, body });
-    setSuggesting(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    const { sourceLocale: detected, locale: target, title: translatedTitle, body: translatedBody } = result.data;
-    setSourceLocale(detected);
-    const text = { title: translatedTitle, body: translatedBody };
-    setTranslation({ ...text, locale: target, suggested: text, reviewedFor: { title, body } });
-  };
-
-  const editTranslation = (patch: Partial<Text>) =>
-    setTranslation((current) => (current ? { ...current, ...patch } : current));
-
   /* --------------------------------------------------------- save */
 
   const save = (intent: "draft" | "send") => {
     setError(null);
-    if (translation && translationStale) {
-      setError("translationStale");
-      return;
-    }
     startTransition(async () => {
       const result = await saveLetter({
         id: initial?.id ?? null,
@@ -202,18 +144,6 @@ export function LetterComposer({
         sourceLocale,
         title,
         body,
-        translation: translation
-          ? {
-              title: translation.title.trim(),
-              body: translation.body,
-              origin:
-                translation.suggested &&
-                translation.suggested.title === translation.title &&
-                translation.suggested.body === translation.body
-                  ? "machine"
-                  : "author",
-            }
-          : null,
       });
       if (!result.ok) {
         setError(result.error);
@@ -370,116 +300,6 @@ export function LetterComposer({
           </p>
         ) : null}
       </div>
-
-      {/* Language and translation */}
-      <section className="flex flex-col gap-6" aria-labelledby={`${ids}-translation`}>
-        <Field label={tc.language} className="max-w-xs">
-          {(control) => (
-            <Select
-              {...control}
-              value={sourceLocale}
-              onChange={(event) => setSourceLocale(event.target.value as Locale)}
-            >
-              {locales.map((key) => (
-                <option key={key} value={key}>
-                  {tc.languages[key]}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-
-        {people.partner ? (
-          <div className="flex flex-col gap-5">
-            <h2 id={`${ids}-translation`} className="type-heading text-ink">
-              {interpolate(tl.reader.translationFor, { name: partnerName })}
-            </h2>
-            {!translation ? (
-              <div className="flex max-w-measure flex-col items-start gap-4">
-                <p className="text-ink-soft">
-                  {people.partner.language
-                    ? `${interpolate(tl.translation.partnerReads[people.partner.language], { name: partnerName })} `
-                    : ""}
-                  {interpolate(tl.translation.offer, { name: partnerName })}
-                </p>
-                <Button
-                  type="button"
-                  variant={people.partner.language && people.partner.language !== sourceLocale ? "secondary" : "quiet"}
-                  onClick={suggest}
-                  disabled={suggesting || !body.trim()}
-                  aria-busy={suggesting}
-                >
-                  <Languages aria-hidden strokeWidth={1.5} />
-                  {suggesting ? tl.translation.suggesting : tl.translation.suggest}
-                </Button>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-5">
-                <p className="max-w-measure text-small text-ink-soft">{tl.translation.review}</p>
-                {translationStale ? (
-                  <div
-                    role="status"
-                    className="flex max-w-measure flex-col items-start gap-3 border-l-2 border-gold pl-4"
-                  >
-                    <p className="text-small text-ink">{tl.translation.stale}</p>
-                    <div className="flex flex-wrap gap-3">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={suggest}
-                        disabled={suggesting}
-                        aria-busy={suggesting}
-                      >
-                        {suggesting ? tl.translation.suggesting : tl.translation.redo}
-                      </Button>
-                      {translation.locale !== sourceLocale ? (
-                        <Button
-                          type="button"
-                          variant="quiet"
-                          size="sm"
-                          onClick={() => setTranslation({ ...translation, reviewedFor: { title, body } })}
-                        >
-                          {tl.translation.keep}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
-                {title || translation.title ? (
-                  <Field label={tl.translation.titleLabel}>
-                    {(control) => (
-                      <input
-                        {...control}
-                        value={translation.title}
-                        onChange={(event) => editTranslation({ title: event.target.value })}
-                        maxLength={TITLE_MAX}
-                        lang={translation.locale}
-                        className="h-12 w-full rounded-t-control bg-ivory px-4 font-serif text-subheading text-ink shadow-[inset_0_-1px_0_var(--color-field)] focus-visible:shadow-[inset_0_-2px_0_var(--color-brand)] focus-visible:outline-none"
-                      />
-                    )}
-                  </Field>
-                ) : null}
-                <Field label={tl.translation.bodyLabel}>
-                  {(control) => (
-                    <Textarea
-                      {...control}
-                      value={translation.body}
-                      onChange={(event) => editTranslation({ body: event.target.value })}
-                      maxLength={bodyLimit}
-                      lang={translation.locale}
-                      className="min-h-64 type-letter [field-sizing:content]"
-                    />
-                  )}
-                </Field>
-                <Button type="button" variant="quiet" className="self-start" onClick={() => setTranslation(null)}>
-                  {tl.translation.remove}
-                </Button>
-              </div>
-            )}
-          </div>
-        ) : null}
-      </section>
 
       {/* Delivery */}
       <fieldset className="flex flex-col gap-5">

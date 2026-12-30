@@ -1225,13 +1225,10 @@ const fr: WorldDictionary = {
       empty: "Aucun mot pour l’instant. Laissez le premier.",
       by: "{actor}, {time}",
       edited: "modifié",
-      translate: "Afficher en {language}",
-      original: "Afficher l’original",
       full: "Vous avez six mots épinglés : retirez-en un pour en épingler un autre.",
       posted: "C’est épinglé.",
       removed: "C’est retiré.",
       latest: "Le dernier : « {body} »",
-      languages: { en: "anglais", fr: "français" },
     },
     keepsake: {
       look: "Quelque chose de petit, ici",

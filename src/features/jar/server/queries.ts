@@ -5,9 +5,8 @@ import type { Member } from "@/features/auth/session";
 import type { Supabase } from "@/features/media/server/media";
 import { isLocale } from "@/i18n/config";
 import { logError } from "@/lib/log";
-import { sourceFingerprint } from "@/lib/translation/fingerprint";
 import { PAPERS, isPaper } from "../constants";
-import type { JarNote, JarSnapshot, JarState, NoteTranslation } from "../types";
+import type { JarNote, JarSnapshot, JarState } from "../types";
 
 /**
  * Reading the jars, always as the member under RLS:
@@ -17,9 +16,8 @@ import type { JarNote, JarSnapshot, JarState, NoteTranslation } from "../types";
  */
 
 export const NOTE_COLUMNS =
-  "id, author_id, title, body, paper, source_locale, created_at, first_opened_at, jar_note_translations(locale, title, body, source_hash)";
+  "id, author_id, title, body, paper, source_locale, created_at, first_opened_at";
 
-type TranslationRow = { locale: string; title: string | null; body: string; source_hash: string };
 export type NoteRow = {
   id: string;
   author_id: string;
@@ -29,18 +27,7 @@ export type NoteRow = {
   source_locale: string | null;
   created_at: string;
   first_opened_at: string | null;
-  jar_note_translations?: TranslationRow[] | null;
 };
-
-/** The translation made from these exact words, if there is one. */
-export function currentTranslation(
-  note: { title: string | null; body: string; sourceLocale: string | null },
-  rows: readonly TranslationRow[],
-): NoteTranslation | null {
-  const hash = sourceFingerprint([note.title, note.body]);
-  const row = rows.find((entry) => entry.source_hash === hash && entry.locale !== note.sourceLocale);
-  return row && isLocale(row.locale) ? { locale: row.locale, title: row.title, body: row.body } : null;
-}
 
 export function toNote(row: NoteRow, viewerId: string): JarNote {
   return {
@@ -53,10 +40,6 @@ export function toNote(row: NoteRow, viewerId: string): JarNote {
     sourceLocale: isLocale(row.source_locale) ? row.source_locale : null,
     createdAt: row.created_at,
     openedAt: row.first_opened_at,
-    translation: currentTranslation(
-      { title: row.title, body: row.body, sourceLocale: row.source_locale },
-      row.jar_note_translations ?? [],
-    ),
   };
 }
 
