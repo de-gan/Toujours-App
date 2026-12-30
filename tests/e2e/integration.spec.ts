@@ -291,7 +291,7 @@ test.describe("across pages, both partners", () => {
       await expect(b.locator("#connection h3:visible").first()).toHaveText(prompt!);
 
       // B checks in on Together; A's Home shows the mood and the wish without reloading.
-      await b.getByRole("button", { name: /^(Check in|Check in again)$/ }).click();
+      await b.getByRole("button", { name: /^(Check in|Check in again)$/ }).and(b.locator(":not([aria-expanded])")).click();
       const sheet = b.getByRole("dialog");
       await sheet.getByRole("radio", { name: en.together.moods.labels.excited }).click();
       await sheet.getByRole("textbox", { name: en.together.checkIn.needs.wouldLike.label }).fill(wish);

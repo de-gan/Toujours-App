@@ -24,15 +24,12 @@ export async function getSpacePeople(
   supabase: Supabase,
   member: Member,
 ): Promise<{ me: SpacePerson; partner: SpacePerson | null }> {
-  const { data: memberships } = await supabase
-    .from("space_memberships")
-    .select("user_id, role")
-    .eq("space_id", member.spaceId);
+  // Side by side: RLS shows a member only their own profile and their partner's.
+  const [{ data: memberships }, { data: profiles }] = await Promise.all([
+    supabase.from("space_memberships").select("user_id, role").eq("space_id", member.spaceId),
+    supabase.from("profiles").select("user_id, display_name, preferred_language"),
+  ]);
   const rows = memberships ?? [];
-  const ids = rows.map((row) => row.user_id);
-  const { data: profiles } = ids.length
-    ? await supabase.from("profiles").select("user_id, display_name, preferred_language").in("user_id", ids)
-    : { data: [] };
   const byId = new Map((profiles ?? []).map((row) => [row.user_id, row]));
 
   const person = (userId: string, role: string): SpacePerson => {

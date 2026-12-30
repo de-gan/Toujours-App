@@ -126,6 +126,29 @@ export class Camera {
     });
   }
 
+  /** Back to an earlier view. */
+  show(view: View) {
+    this.set(view);
+  }
+
+  /**
+   * Brings a box to where it can be read while it is written on: between
+   * `top` and `bottom` (screen), as large as fits. A box taller than that at
+   * `minZoom` shows its end, where the writing is.
+   */
+  bringIntoView(box: { left: number; top: number; right: number; bottom: number }, area: { top: number; bottom: number }, minZoom: number) {
+    const width = box.right - box.left;
+    const height = box.bottom - box.top;
+    const room = Math.max(1, area.bottom - area.top - 24);
+    const zoom = clamp(Math.max(Math.min((this.size.width * 0.86) / width, room / height), minZoom), ZOOM_MIN, 1);
+    const tall = height * zoom > room;
+    this.set({
+      zoom,
+      x: this.size.width / 2 - ((box.left + box.right) / 2) * zoom,
+      y: tall ? area.bottom - 12 - box.bottom * zoom : (area.top + area.bottom) / 2 - ((box.top + box.bottom) / 2) * zoom,
+    });
+  }
+
   /** The board point at the centre of the screen. */
   centerPoint(): Point {
     return this.toBoard({ x: this.size.width / 2, y: this.size.height / 2 });

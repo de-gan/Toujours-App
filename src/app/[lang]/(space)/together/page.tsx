@@ -3,6 +3,7 @@ import { Suspense, cache, type ReactNode } from "react";
 import { characterStyle, type Tone } from "@/components/brand/character";
 import { Ornament } from "@/components/brand/ornament";
 import type { OrnamentName } from "@/components/brand/ornament-art";
+import { NotedHeading } from "@/components/layout/noted-heading";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageLoading } from "@/components/layout/page-loading";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
@@ -147,17 +148,22 @@ function Experience({
       id={id}
       aria-labelledby={`${id}-title`}
       style={characterStyle(tone, ornament)}
-      className={cn("flex scroll-mt-28 flex-col gap-8", className)}
+      className={cn("flex scroll-mt-28 flex-col gap-5", className)}
     >
-      <header className="flex flex-col gap-3">
+      <header className="flex flex-col gap-1">
         <p aria-hidden className="flex items-center gap-3 font-serif text-(--tone-ink) italic numerals-tabular">
           <Ornament name={ornament} className="-my-2 size-14 [stroke-width:1.5]" />
           {number}
         </p>
-        <h2 id={`${id}-title`} className="type-heading text-ink">
-          {title}
-        </h2>
-        {intro ? <p className="max-w-measure text-ink-soft">{intro}</p> : null}
+        {intro ? (
+          <NotedHeading as="h2" id={`${id}-title`} className="type-heading text-ink" note={intro}>
+            {title}
+          </NotedHeading>
+        ) : (
+          <h2 id={`${id}-title`} className="type-heading text-ink">
+            {title}
+          </h2>
+        )}
       </header>
       {children}
     </section>
@@ -176,38 +182,15 @@ function CardSkeleton({ className }: { className?: string }) {
 async function TogetherContent() {
   const { t } = await session();
   const tt = t.together;
-  const parts = [
-    { id: "connection", label: tt.nav.connection },
-    { id: "check-in", label: tt.nav.checkIn },
-    { id: "cards", label: tt.nav.cards },
-    { id: "bucket", label: tt.nav.bucket },
-  ];
 
   return (
-    <>
-      <PageHeader title={t.nav.together} standfirst={t.pages.togetherIntro} ornament="infinity" />
+    <div className="rhythm-close">
+      <PageHeader title={t.nav.together} standfirst={t.pages.togetherIntro} foldStandfirst ornament="infinity" />
 
-      <div className="mt-intro flex flex-col gap-6">
+      <div className="mt-intro">
         <Suspense fallback={<Skeleton className="h-20 w-full" />}>
           <DistancePart />
         </Suspense>
-        <nav aria-label={tt.nav.label}>
-          <ol className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
-            {parts.map((part, index) => (
-              <li key={part.id} className="shrink-0">
-                <a
-                  href={`#${part.id}`}
-                  className="flex min-h-11 items-baseline gap-2 rounded-control px-3 text-small text-ink-soft transition-colors duration-200 hover:bg-ivory hover:text-ink"
-                >
-                  <span aria-hidden className="font-serif text-ink-faint italic numerals-tabular">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  {part.label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
       </div>
 
       <div className="mt-section flex flex-col gap-section">
@@ -235,7 +218,7 @@ async function TogetherContent() {
           </Suspense>
         </Experience>
       </div>
-    </>
+    </div>
   );
 }
 

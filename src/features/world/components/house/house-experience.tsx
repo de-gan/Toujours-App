@@ -244,7 +244,7 @@ export function HouseExperience({
         // the mat round the picture when it is letterboxed: a dark frame of old wood
         style={{ background: cssOf("bark1", phase) }}
       >
-        <div ref={scroller} data-scroller className={worldStyles.scroller}>
+        <div ref={scroller} data-scroller className={cn(worldStyles.scroller, worldStyles.footed)}>
           <div ref={stageRef} className={cn(worldStyles.stage, worldStyles.pixelStage)} style={stageStyle}>
             {px ? (
               <RoomPicture
@@ -294,7 +294,7 @@ export function HouseExperience({
         {!open ? <ClosedRoom room={room} /> : null}
         <HouseHud editing={editing} onDecorate={(el) => (editing ? editor.cancel() : editor.canArrange ? arrange() : select(selection?.kind === "decorate" ? null : { kind: "decorate" }, el))} />
         {!editing ? (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2400] flex justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:justify-start sm:p-4">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2400] flex justify-center p-2 sm:justify-start sm:p-4">
             <RoomNav />
           </div>
         ) : null}

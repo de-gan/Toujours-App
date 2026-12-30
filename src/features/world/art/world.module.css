@@ -110,6 +110,12 @@
 .scroller::-webkit-scrollbar {
   display: none;
 }
+/* Phones: the scene ends above the menu at the bottom, so all of it can be tapped. */
+@media (width < 40rem) {
+  .footed {
+    bottom: 4rem;
+  }
+}
 
 .stage {
   position: relative;

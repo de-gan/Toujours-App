@@ -897,13 +897,6 @@ const en = {
   together: {
     someone: "your partner",
     you: "You",
-    nav: {
-      label: "On this page",
-      connection: "Today",
-      checkIn: "Check in",
-      cards: "Cards",
-      bucket: "Bucket list",
-    },
     sections: {
       connection: "Daily connection",
       checkIn: "Check in",
