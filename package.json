@@ -22,6 +22,7 @@
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/ios": "^9.2.1",
     "@capacitor/keyboard": "^9.0.0",
+    "@capacitor/push-notifications": "^9.0.3",
     "@capacitor/splash-screen": "^9.0.3",
     "@dnd-kit/dom": "^0.5.4",
     "@dnd-kit/react": "^0.5.4",

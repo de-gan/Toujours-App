@@ -26,6 +26,8 @@ export type SettingsView = {
   account: { name: string; email: string | null; role: "owner" | "partner"; language: Locale | null };
   theme: Theme;
   notifications: Record<NotificationKey, boolean>;
+  /** HH:MM */
+  reminderTime: string;
   space: {
     name: string;
     togetherSince: string | null;

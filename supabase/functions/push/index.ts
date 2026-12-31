@@ -8,39 +8,48 @@
  *
  * Secrets: PUSH_SECRET, APNS_KEY (the .p8 file's text), APNS_KEY_ID, APNS_TEAM_ID.
  */
+import { EVENTS, messagePath, messageText, type Locale, type Part, type PushEvent } from "./messages.ts";
+
 const TOPIC = "toujours.app";
 const HOSTS = { sandbox: "https://api.sandbox.push.apple.com", production: "https://api.push.apple.com" } as const;
 const BATCH_MAX = 100;
 
-type Locale = "en" | "fr";
+/** What push_tick() sends for each iPhone. */
 type Message = {
   /** The same id sent twice shows once on the phone. */
   id: string;
+  device: string;
   token: string;
   environment: keyof typeof HOSTS;
   locale: Locale;
-  event: keyof typeof TEXT;
+  event: PushEvent;
+  parts: Part[];
+  /** The partner's name, if they gave one. */
+  name: string | null;
+  /** The page a tap opens, without its language: "/letters/notes", or "" for Home. */
+  path: string;
+  /** At night: no sound, and the screen stays dark. */
+  quiet: boolean;
 };
-type Outcome = { id: string; ok: boolean; status: number; reason: string | null };
-
-const TEXT = {
-  test: {
-    en: { title: "Toujours", body: "Notifications reach this iPhone." },
-    fr: { title: "Toujours", body: "Les notifications arrivent sur cet iPhone." },
-  },
-} satisfies Record<string, Record<Locale, { title: string; body: string }>>;
+type Outcome = { id: string; device: string; ok: boolean; status: number; reason: string | null };
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const PARTS: readonly unknown[] = ["mood", "connection", "tree"] satisfies Part[];
 
 function isMessage(value: unknown): value is Message {
   if (typeof value !== "object" || value === null) return false;
   const m = value as Record<string, unknown>;
   return (
     typeof m.id === "string" && UUID.test(m.id) &&
+    typeof m.device === "string" && UUID.test(m.device) &&
     typeof m.token === "string" && /^[0-9a-f]{64,200}$/.test(m.token) &&
     typeof m.environment === "string" && Object.hasOwn(HOSTS, m.environment) &&
     (m.locale === "en" || m.locale === "fr") &&
-    typeof m.event === "string" && Object.hasOwn(TEXT, m.event)
+    (EVENTS as readonly unknown[]).includes(m.event) &&
+    Array.isArray(m.parts) && m.parts.every((part) => PARTS.includes(part)) && (m.event !== "reminder" || m.parts.length > 0) &&
+    (m.name === null || (typeof m.name === "string" && m.name.length <= 200)) &&
+    typeof m.path === "string" && /^(\/[a-z0-9-]+)*$/.test(m.path) &&
+    typeof m.quiet === "boolean"
   );
 }
 
@@ -79,17 +88,23 @@ async function send(message: Message, jwt: string): Promise<Outcome> {
         authorization: `bearer ${jwt}`,
         "apns-topic": TOPIC,
         "apns-push-type": "alert",
-        "apns-priority": "10",
+        "apns-priority": message.quiet ? "5" : "10",
         "apns-collapse-id": message.id,
         "apns-expiration": String(Math.floor(Date.now() / 1000) + 24 * 3600),
       },
-      body: JSON.stringify({ aps: { alert: TEXT[message.event][message.locale], sound: "default" } }),
+      body: JSON.stringify({
+        aps: {
+          alert: { title: "Toujours", body: messageText(message.event, message.locale, message.name, message.parts) },
+          ...(message.quiet ? { "interruption-level": "passive" } : { sound: "default" }),
+        },
+        path: messagePath(message.event, message.locale, message.path),
+      }),
       signal: AbortSignal.timeout(10_000),
     });
     const answer = response.ok ? (await response.body?.cancel(), null) : await response.json().catch(() => null);
-    return { id: message.id, ok: response.ok, status: response.status, reason: answer?.reason ?? null };
+    return { id: message.id, device: message.device, ok: response.ok, status: response.status, reason: answer?.reason ?? null };
   } catch {
-    return { id: message.id, ok: false, status: 0, reason: "unreachable" };
+    return { id: message.id, device: message.device, ok: false, status: 0, reason: "unreachable" };
   }
 }
 

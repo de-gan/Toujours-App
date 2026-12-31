@@ -1,32 +1,21 @@
 import UIKit
 import Capacitor
-import UserNotifications
 
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         AppLock.shared.start()
-        #if DEBUG
-        // TEMPORARY, until the site registers phones itself (native-plan.md §13.0 step 3):
-        // `-pushProbe YES` asks for permission and prints this iPhone's address.
-        if UserDefaults.standard.bool(forKey: "pushProbe") {
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                print("push-probe granted \(granted)")
-                DispatchQueue.main.async { application.registerForRemoteNotifications() }
-            }
-        }
-        #endif
+        LaunchTap.shared.start()
         return true
     }
 
-    #if DEBUG
+    // Where Apple reaches this iPhone, passed on to the notification plugin.
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        print("push-probe token \(deviceToken.map { String(format: "%02x", $0) }.joined())")
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        print("push-probe failed \(error.localizedDescription)")
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
     }
-    #endif
 
     func application(
         _ application: UIApplication,

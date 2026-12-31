@@ -103,7 +103,7 @@ ios/                       its Xcode project; mobile/www/ is its offline page
 docs/                      architecture, database, design, feature docs (git-ignored!)
 ```
 
-Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media, settings, surprises, together, tree, welcome`. Each keeps UI, data access, validation and business logic apart. New work follows the same shape.
+Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media, push, settings, surprises, together, tree, welcome`. Each keeps UI, data access, validation and business logic apart. New work follows the same shape.
 
 ### 3.3 Data access and state
 
@@ -150,10 +150,10 @@ Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Lette
 | **Affirmation** | One shared daily affirmation per space ("reveal another" is personal and not recorded). | `affirmations`, `affirmation_days`, `daily_affirmation()` |
 | **Surprises** | The owner's workshop (`/surprises/manage`) and the stage where presents appear, unlock and are opened. Each present is **one** experience of nine types (letter, photo, media, quiz, puzzle, scratch, wheel, mystery, lesson). A lesson is a long message, then quiz questions (answers checked like a quiz's), then a closing message; it replaced the fortune cookie (migration `20270101120000_present_lesson`). The Christmas theme is the current one. | `surprises` (`present_type`), `surprise_items.config` (validated by `experiences/schemas.ts`), `surprise_item_secrets` (owner-only), `check_present_answer()` |
 | **Our Tree** | One shared tree, watered once a day by either partner (§5). | `trees`, `tree_waterings`, `tree_ledger`, `tree_*()`; 45 `world*` tables (retired, never drop) |
-| **Settings** | Name, language, theme, distance unit, city, notification choices (stored only), password, the Face ID lock (iOS app only, kept on that iPhone), owner-only space settings (read-only for the partner, D-1), leaving Toujours (`delete_my_account()`). | `profiles`, `user_preferences`, `couple_spaces` |
+| **Settings** | Name, language, theme, distance unit, city, notification choices and reminder time (allowing them: iOS app only), password, the Face ID lock (iOS app only, kept on that iPhone), owner-only space settings (read-only for the partner, D-1), leaving Toujours (`delete_my_account()`). | `profiles`, `user_preferences`, `couple_spaces` |
 
 - **Not surfaced:** the `games`, `game_*` and `home_updates` tables exist without a UI. Don't build on them without asking.
-- **Notifications:** the database side is live but **switched off** (migration `20270108120000`: `push_devices`, `notification_outbox`, `push_settings.on_since`, and `push_tick()`, run by `pg_cron` once a minute: the one approved job). The app side isn't built. Settings stores choices in `user_preferences.notification_preferences` (`letters`, `surprises`, `reunion`, `moods`, `memories`; a missing key means yes). There is no service worker, no Web Push and no email notification. See `docs/mobile/native-plan.md` §13.0.
+- **Notifications:** the database side is live but **switched off** (migration `20270108120000`: `push_devices`, `notification_outbox`, `push_settings.on_since`, and `push_tick()`, run by `pg_cron` once a minute: the one approved job). The app side is built (`features/push/`, `lib/native/push.ts`, `ios/App/App/PushInfo.swift`; texts in `supabase/functions/push/messages.ts`): the iPhone registers at each launch once iOS allows it, and signing out removes it. Settings stores choices in `user_preferences.notification_preferences` (news: `letters`, `notes`, `moods`, `connection`, `countdowns`, `memories`, a missing key means yes; `reminder_mood`, `reminder_connection`, `reminder_tree`, a missing key means no) and `reminder_time`. There is no service worker, no Web Push and no email notification. See `docs/mobile/native-plan.md` §13.0.
 - **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/tree`) are the living style guide and review pages. They call `notFound()` in production. `/design/tree` is the real tree page in memory, at any age, light and seed; `/design/tree/demo` slides through the days to come, and tries a proposed shop and visiting animals (phases 2 and 3).
 - Open Phase 2 decisions are in `docs/phase-2/architecture.md` §9.
 

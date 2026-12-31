@@ -8,19 +8,19 @@ import "server-only";
 import type { SpacePerson } from "@/features/auth/people";
 import type { Member } from "@/features/auth/session";
 import type { Supabase } from "@/features/media/server/media";
-import { NOTIFICATION_KEYS, isDistanceUnit, isTheme, type NotificationKey } from "../constants";
+import { NEWS_KEYS, REMINDER_KEYS, isDistanceUnit, isTheme, type NotificationKey } from "../constants";
 import type { SettingsView } from "../types";
 
 const asObject = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
-/** A missing or non-boolean key means "yes". */
+/** A missing or non-boolean key means yes for news, no for a reminder. */
 export function readNotifications(value: unknown): Record<NotificationKey, boolean> {
   const stored = asObject(value);
-  return Object.fromEntries(NOTIFICATION_KEYS.map((key) => [key, stored[key] !== false])) as Record<
-    NotificationKey,
-    boolean
-  >;
+  return Object.fromEntries([
+    ...NEWS_KEYS.map((key) => [key, stored[key] !== false]),
+    ...REMINDER_KEYS.map((key) => [key, stored[key] === true]),
+  ]) as Record<NotificationKey, boolean>;
 }
 
 export async function loadSettings(
@@ -38,7 +38,7 @@ export async function loadSettings(
   const [prefs, space, memories, letters, albums, dates, wishes, presents] = await Promise.all([
     supabase
       .from("user_preferences")
-      .select("display_preferences, notification_preferences")
+      .select("display_preferences, notification_preferences, reminder_time")
       .eq("user_id", member.id)
       .maybeSingle(),
     supabase
@@ -70,6 +70,7 @@ export async function loadSettings(
     },
     theme: isTheme(theme) ? theme : "system",
     notifications: readNotifications(prefs.data?.notification_preferences),
+    reminderTime: prefs.data?.reminder_time.slice(0, 5) ?? "12:00",
     space: {
       name: space.data.name,
       togetherSince: space.data.together_since,

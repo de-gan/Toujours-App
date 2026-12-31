@@ -10,12 +10,15 @@ export const DISTANCE_UNITS = ["km", "mi"] as const;
 export type DistanceUnit = (typeof DISTANCE_UNITS)[number];
 
 /**
- * What each person may be told about. Stored in
- * user_preferences.notification_preferences ({ key: boolean }); a missing key
- * means "yes". Toujours doesn't send notifications yet: these are kept for
- * when it does.
+ * What each person may be told about (docs/mobile/native-plan.md §13). Stored
+ * in user_preferences.notification_preferences ({ key: boolean }) and read by
+ * push_wants() in the database. A missing key means yes for news of the
+ * partner, and no for a reminder. Older keys ("surprises", "reunion") may still
+ * be stored; nothing sends them.
  */
-export const NOTIFICATION_KEYS = ["letters", "surprises", "reunion", "moods", "memories"] as const;
+export const NEWS_KEYS = ["letters", "notes", "moods", "connection", "countdowns", "memories"] as const;
+export const REMINDER_KEYS = ["reminder_mood", "reminder_connection", "reminder_tree"] as const;
+export const NOTIFICATION_KEYS = [...NEWS_KEYS, ...REMINDER_KEYS] as const;
 export type NotificationKey = (typeof NOTIFICATION_KEYS)[number];
 
 export const DISPLAY_NAME_MAX = 60;
