@@ -1560,6 +1560,14 @@ const en = {
       password: "Password",
       leave: "Leave Toujours",
     },
+    /** Only in the iOS app. */
+    lock: {
+      title: "App lock",
+      labels: { face: "Lock with Face ID", touch: "Lock with Touch ID", passcode: "Lock with your passcode", none: "Lock the app" },
+      hint: "Toujours asks when it opens, and after a minute away. On this iPhone only.",
+      noPasscode: "Set a passcode in your iPhone’s Settings first.",
+      unchanged: "The lock wasn’t changed.",
+    },
     account: {
       name: "Your name",
       nameHint: "How Toujours names you to your partner.",

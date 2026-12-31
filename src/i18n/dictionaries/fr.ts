@@ -1567,6 +1567,13 @@ const fr: Dictionary = {
       password: "Mot de passe",
       leave: "Quitter Toujours",
     },
+    lock: {
+      title: "Verrouillage",
+      labels: { face: "Verrouiller avec Face ID", touch: "Verrouiller avec Touch ID", passcode: "Verrouiller avec votre code", none: "Verrouiller l’app" },
+      hint: "Toujours le demande à l’ouverture, et après une minute d’absence. Sur cet iPhone seulement.",
+      noPasscode: "Définissez d’abord un code dans les Réglages de votre iPhone.",
+      unchanged: "Le verrouillage n’a pas changé.",
+    },
     account: {
       name: "Votre prénom",
       nameHint: "Le nom sous lequel Toujours vous présente à votre partenaire.",

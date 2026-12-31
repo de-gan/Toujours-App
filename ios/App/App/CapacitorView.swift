@@ -3,8 +3,15 @@ import Capacitor
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
-        CAPBridgeViewController()
+        BridgeViewController()
     }
 
     public func updateUIViewController(_ vc: CAPBridgeViewController, context: Context) {}
+}
+
+/// Adds the app's own plugins, before the page loads.
+final class BridgeViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(AppLockPlugin())
+    }
 }

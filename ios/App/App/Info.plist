@@ -28,6 +28,8 @@
 	<string>To turn your photos into coloring pages, or add them to your wishes.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>To save your finished colorings to your photos.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>To unlock Toujours, if you turn on the lock.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

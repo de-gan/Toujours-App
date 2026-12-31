@@ -29,6 +29,8 @@ export async function uploadObject(
   const token = data.session?.access_token;
   if (!token) throw new UploadError(401);
 
+  if (signal?.aborted) throw new UploadError(-1);
+
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -77,18 +79,19 @@ export async function uploadPhoto(
   userId: string,
   file: PreparedFile,
   onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
 ): Promise<{ ok: true; photo: UploadedPhoto } | { ok: false; error: "fileTooLarge" | "network" }> {
   const path = `${spaceId}/${userId}/${crypto.randomUUID()}.${extensionFor(file.mime)}`;
   const uploaded: string[] = [];
   const derivatives: UploadedPhoto["derivatives"] = {};
   try {
-    await uploadObject(path, file.file, file.mime, (f) => onProgress?.(f * 0.8));
+    await uploadObject(path, file.file, file.mime, (f) => onProgress?.(f * 0.8), signal);
     uploaded.push(path);
     for (const variant of ["thumb", "display"] as const) {
       const copy = file.derivatives[variant];
       if (!copy) continue;
       const copyPath = derivativePath(path, variant, copy.ext);
-      await uploadObject(copyPath, copy.blob, copy.blob.type || `image/${copy.ext === "jpg" ? "jpeg" : "webp"}`);
+      await uploadObject(copyPath, copy.blob, copy.blob.type || `image/${copy.ext === "jpg" ? "jpeg" : "webp"}`, undefined, signal);
       uploaded.push(copyPath);
       derivatives[variant] = copy.ext;
     }

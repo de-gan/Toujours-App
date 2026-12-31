@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import type { SpacePerson } from "@/features/auth/people";
 import { useI18n } from "@/i18n/client";
 import { interpolate, plural } from "@/i18n/format";
+import { haptic } from "@/lib/native/haptics";
 import { useTimeZone } from "@/lib/use-time-zone";
 import { drawNote, jarSnapshot } from "../actions";
 import { useJarLive } from "../client/use-jar-live";
@@ -119,6 +120,7 @@ export function NoteJars({
       return;
     }
     const note = result.data;
+    haptic("soft");
     setRisingPaper(note.paper);
     await wait(reduce ? 150 : 650);
     setReading(note);

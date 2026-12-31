@@ -131,6 +131,32 @@ test.describe("on the design page", () => {
   });
 });
 
+test.describe("cancelling a photo, on the design page", () => {
+  test.use({ storageState: signedOut });
+
+  test("cancel forgets the photo and its settings, at either step", async ({ page }) => {
+    const response = await page.goto("/en/design/coloring");
+    test.skip(response?.status() === 404, "the design page only exists in development");
+    const choose = page.getByRole("button", { name: /^Choose a photo/ });
+    const cancel = page.getByRole("button", { name: "Cancel", exact: true });
+
+    await choosePhoto(page);
+    await cancel.click();
+    await expect(choose).toBeVisible();
+
+    await choosePhoto(page);
+    await page.getByRole("button", { name: "Turn it into a page" }).click();
+    await page.getByLabel("Title").fill("Not this one");
+    await cancel.click();
+    await expect(choose).toBeVisible();
+
+    await choosePhoto(page);
+    await page.getByRole("button", { name: "Turn it into a page" }).click();
+    await expect(page.getByLabel("Title")).toHaveValue("");
+    await expect(page.getByText(/\d+ areas · \d+ colors/)).toBeVisible({ timeout: 30_000 });
+  });
+});
+
 test.describe.serial("in the test couple's book", () => {
   test.skip(!worldCredentials, "needs the world test couple");
   // One run writes: both projects share the couple.
@@ -262,6 +288,55 @@ test.describe.serial("in the test couple's book", () => {
     } finally {
       if (path) await remove(a, path);
       await Promise.all([a.context().close(), b.context().close()]);
+    }
+  });
+
+  test("cancelling a save that already went through removes the page and its photo", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const page = await signIn(browser, "a");
+    const title = `Cancelled ${Date.now()}`;
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    let saved = () => {};
+    const stored = new Promise<void>((resolve) => (saved = resolve));
+    try {
+      await page.goto("/en/coloring/create");
+      await choosePhoto(page);
+      await page.getByRole("button", { name: "Turn it into a page" }).click();
+      await expect(page.getByText(/\d+ areas · \d+ colors/)).toBeVisible({ timeout: 30_000 });
+      await page.getByLabel("Title").fill(title);
+      await page.getByRole("checkbox", { name: /^Share it with/ }).uncheck();
+
+      // The server stores the page; its answer waits until Cancel is pressed.
+      let first = true;
+      await page.route("**/coloring/create", async (route) => {
+        if (route.request().method() !== "POST" || !first) return route.fallback();
+        first = false;
+        const response = await route.fetch();
+        saved();
+        await held;
+        await route.fulfill({ response });
+      });
+      await page.getByRole("button", { name: "Save and start coloring" }).click();
+      await stored;
+      const other = await page.context().newPage();
+      await other.goto("/en/coloring/creations");
+      await expect(other.getByText(title)).toBeVisible();
+
+      await page.getByRole("button", { name: "Cancel", exact: true }).click();
+      answer();
+      await expect(page.getByRole("button", { name: /^Choose a photo/ })).toBeVisible({ timeout: 20_000 });
+      await other.reload();
+      await expect(other.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(other.getByText(title)).toHaveCount(0);
+    } finally {
+      answer();
+      // Whatever failed above, leave nothing behind.
+      await page.goto("/en/coloring/creations");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const left = page.getByRole("link", { name: title });
+      if (await left.count()) await remove(page, (await left.first().getAttribute("href"))!);
+      await page.context().close();
     }
   });
 

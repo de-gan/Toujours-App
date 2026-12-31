@@ -14,6 +14,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternal
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 import { formatDate, formatNumber, interpolate, plural } from "@/i18n/format";
+import { haptic } from "@/lib/native/haptics";
 import { cn } from "@/lib/utils";
 import { useTree } from "../client/use-tree";
 import { LOOKS_OF, type Look, type TreeError } from "../constants";
@@ -104,8 +105,10 @@ export function TreeExperience({ initial, io, me, partner, spaceId, className }:
     if (busy) return;
     setPouring(true);
     void send(io.water, (result) => {
-      if (result.granted) setNotice({ text: plural(w.earned, 1, locale), tone: "good" });
-      else setPouring(false); // your partner was a moment quicker: the words below say so
+      if (result.granted) {
+        haptic("success");
+        setNotice({ text: plural(w.earned, 1, locale), tone: "good" });
+      } else setPouring(false); // your partner was a moment quicker: the words below say so
     });
   };
 
@@ -186,7 +189,10 @@ export function TreeExperience({ initial, io, me, partner, spaceId, className }:
               <h2 className="font-serif text-[1.375rem] leading-tight text-balance text-ink">{w.plantTitle}</h2>
               <p className="text-small text-ink-soft text-pretty">{w.plantBody}</p>
             </div>
-            <Button size="lg" disabled={busy} onClick={() => void send(io.plant, () => setNotice({ text: w.planted, tone: "good" }))}>
+            <Button size="lg" disabled={busy} onClick={() => void send(io.plant, () => {
+              haptic("success");
+              setNotice({ text: w.planted, tone: "good" });
+            })}>
               <Sprout aria-hidden strokeWidth={1.6} />
               {w.plant}
             </Button>

@@ -2,3 +2,4 @@
 "NSCameraUsageDescription" = "Pour prendre une photo à colorier, ou pour vos envies.";
 "NSPhotoLibraryUsageDescription" = "Pour faire de vos photos des coloriages, ou les ajouter à vos envies.";
 "NSPhotoLibraryAddUsageDescription" = "Pour enregistrer vos coloriages terminés dans vos photos.";
+"NSFaceIDUsageDescription" = "Pour déverrouiller Toujours, si vous activez le verrouillage.";

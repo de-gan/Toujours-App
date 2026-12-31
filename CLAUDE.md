@@ -83,7 +83,7 @@ src/
   i18n/                    config, server/client helpers, format, dictionaries/{en,fr}.ts
   lib/supabase/            server, browser and proxy clients; env; generated database.types.ts
   lib/realtime/            join-channel.ts, use-live-refresh.ts
-  lib/native/              telling the iOS app from a browser (user agent) and what it leaves out; presentation only
+  lib/native/              telling the iOS app from a browser (user agent) and what it leaves out; presentation only. Vibrations (`haptics.ts`) and the Face ID lock (`app-lock.ts`, native in `ios/App/App/AppLock.swift`)
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
 supabase/
@@ -148,7 +148,7 @@ Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Lette
 | **Affirmation** | One shared daily affirmation per space ("reveal another" is personal and not recorded). | `affirmations`, `affirmation_days`, `daily_affirmation()` |
 | **Surprises** | The owner's workshop (`/surprises/manage`) and the stage where presents appear, unlock and are opened. Each present is **one** experience of nine types (letter, photo, media, quiz, puzzle, scratch, wheel, mystery, lesson). A lesson is a long message, then quiz questions (answers checked like a quiz's), then a closing message; it replaced the fortune cookie (migration `20270101120000_present_lesson`). The Christmas theme is the current one. | `surprises` (`present_type`), `surprise_items.config` (validated by `experiences/schemas.ts`), `surprise_item_secrets` (owner-only), `check_present_answer()` |
 | **Our Tree** | One shared tree, watered once a day by either partner (§5). | `trees`, `tree_waterings`, `tree_ledger`, `tree_*()`; 45 `world*` tables (retired, never drop) |
-| **Settings** | Name, language, theme, distance unit, city, notification choices (stored only), password, owner-only space settings (read-only for the partner, D-1), leaving Toujours (`delete_my_account()`). | `profiles`, `user_preferences`, `couple_spaces` |
+| **Settings** | Name, language, theme, distance unit, city, notification choices (stored only), password, the Face ID lock (iOS app only, kept on that iPhone), owner-only space settings (read-only for the partner, D-1), leaving Toujours (`delete_my_account()`). | `profiles`, `user_preferences`, `couple_spaces` |
 
 - **Not surfaced:** the `games`, `game_*` and `home_updates` tables exist without a UI. Don't build on them without asking.
 - **Notifications:** not built. Settings stores choices in `user_preferences.notification_preferences` (`letters`, `surprises`, `reunion`, `moods`, `memories`; a missing key means yes). There is no service worker, no Web Push and no email notification. **[PLANNED]** in `docs/mobile/native-plan.md` §13.

@@ -4,7 +4,8 @@
  * A photo becomes a colouring page in three steps: choose it, crop it, and
  * settle how simple it should be. Conversion happens on this device. Nothing
  * is uploaded until Save, and then the photo itself only if the person keeps
- * it with the page.
+ * it with the page. Cancel forgets the photo at any step; pressed while a
+ * save is under way, it also takes back whatever that save had stored.
  */
 import { ImagePlus, Minus, Plus, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -18,7 +19,7 @@ import { removeObjects, uploadPhoto } from "@/features/media/client/upload";
 import { useI18n } from "@/i18n/client";
 import { interpolate, plural } from "@/i18n/format";
 import { cn } from "@/lib/utils";
-import { savePhotoPage } from "../actions";
+import { removeWork, savePhotoPage } from "../actions";
 import { Converter, drawPage, readCrop, type Crop, type Pixels } from "../client/converter";
 import { THUMB_MAX, TITLE_MAX } from "../constants";
 import { PRESETS, PRESET_IDS, type PresetId } from "../convert/convert";
@@ -31,6 +32,8 @@ import { CropFrame } from "./crop-frame";
 const SHAPES = { portrait: 3 / 4, square: 1, landscape: 4 / 3 } as const;
 type Shape = keyof typeof SHAPES;
 type Settings = { preset: PresetId; colors: number; variation: number };
+
+const START: Settings = { preset: "standard", colors: PRESETS.standard.colors, variation: 0 };
 
 /** Small enough to live in the page's row. */
 function thumbnail(page: Page): string | null {
@@ -68,7 +71,7 @@ export function CreateFromPhoto({
   const [photo, setPhoto] = useState<ImageBitmap | null>(null);
   const [shape, setShape] = useState<Shape>("portrait");
   const [pixels, setPixels] = useState<Pixels | null>(null);
-  const [settings, setSettings] = useState<Settings>({ preset: "standard", colors: PRESETS.standard.colors, variation: 0 });
+  const [settings, setSettings] = useState<Settings>(START);
   const [result, setResult] = useState<{ page: Page; for: Settings } | null>(null);
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<"finished" | "outline">("finished");
@@ -77,6 +80,9 @@ export function CreateFromPhoto({
   const [share, setShare] = useState(true);
   const [keepPhoto, setKeepPhoto] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  /** The save under way, while there is one. */
+  const attempt = useRef<AbortController | null>(null);
 
   const choose = async (chosen: File | undefined) => {
     if (!chosen) return;
@@ -118,27 +124,62 @@ export function CreateFromPhoto({
   const sharing = share && partner !== null;
   const working = Boolean(pixels) && !failed && result?.for !== settings;
 
+  /** Back to choosing, as if no photo had been chosen. */
+  const reset = () => {
+    converter.dispose();
+    setPhoto((old) => {
+      old?.close();
+      return null;
+    });
+    setFile(null);
+    setPixels(null);
+    setResult(null);
+    setSettings(START);
+    setFailed(false);
+    setView("finished");
+    setTitle("");
+    setUntitled(false);
+    setShare(true);
+    setKeepPhoto(true);
+  };
+  const cancel = () => {
+    if (!attempt.current) return reset();
+    // The save takes back what it stored, then resets.
+    setCancelling(true);
+    attempt.current.abort();
+  };
+
   const submit = async () => {
     if (!result || !file || working) return;
     if (!title.trim()) return setUntitled(true);
     const thumb = thumbnail(result.page);
     if (!thumb) return void toast.error(tc.errors.failed);
+    const { signal } = (attempt.current = new AbortController());
     setSaving(true);
     let uploaded: string[] = [];
     try {
       let kept: SavePageInput["photo"] = null;
       if (keepPhoto && !onSaved) {
         const prepared = await prepareFile(file);
+        if (prepared.ok) URL.revokeObjectURL(prepared.value.previewUrl);
+        if (signal.aborted) return;
         if (!prepared.ok) return void toast.error(t.media.uploadErrors[prepared.error]);
-        URL.revokeObjectURL(prepared.value.previewUrl);
-        const upload = await uploadPhoto(spaceId, userId, prepared.value);
+        const upload = await uploadPhoto(spaceId, userId, prepared.value, undefined, signal);
+        if (!upload.ok && signal.aborted) return;
         if (!upload.ok) return void toast.error(t.media.uploadErrors[upload.error]);
         kept = upload.photo;
         uploaded = [kept.path, ...Object.entries(kept.derivatives).map(([variant, extension]) => `${upload.photo.path}.${variant}.${extension}`)];
       }
+      if (signal.aborted) return;
       const saved = await save({ title, preset: result.for.preset, page: result.page, thumb, share: sharing, photo: kept });
       if (!saved.ok) return void toast.error(tc.errors[saved.error]);
       uploaded = [];
+      if (signal.aborted) {
+        const removed = onSaved ? null : await removeWork(saved.data.id).catch(() => null);
+        if (onSaved || removed?.ok) return;
+        // Still there: open it, where it can be removed again.
+        toast.error(tc.errors.failed);
+      }
       if (sharing && !saved.data.shared) toast.error(tc.create.shareFailed);
       if (onSaved) onSaved(saved.data.id, result.page, keepPhoto ? file : null, saved.data.shared);
       else router.push(workPath(locale, saved.data.id));
@@ -146,7 +187,10 @@ export function CreateFromPhoto({
       toast.error(t.media.uploadErrors.network);
     } finally {
       void removeObjects(uploaded);
+      attempt.current = null;
       setSaving(false);
+      setCancelling(false);
+      if (signal.aborted) reset();
     }
   };
 
@@ -215,6 +259,7 @@ export function CreateFromPhoto({
             {tc.create.convert}
           </Button>
           <Button variant="quiet" onClick={() => picker.current?.click()}>{tc.create.another}</Button>
+          <Button variant="quiet" onClick={cancel}>{tc.cancel}</Button>
         </div>
       </div>
     );
@@ -268,7 +313,10 @@ export function CreateFromPhoto({
         </Field>
         {partner !== null ? <Check label={interpolate(tc.create.share, { name: partner })} hint={tc.create.shareHint} checked={share} onChange={setShare} /> : null}
         <Check label={tc.create.keep} hint={sharing ? tc.create.keepSharedHint : tc.create.keepHint} checked={keepPhoto} onChange={setKeepPhoto} />
-        <Button size="lg" onClick={submit} disabled={!result || working || saving}>{saving ? tc.create.saving : tc.create.save}</Button>
+        <div className="flex flex-col gap-2">
+          <Button size="lg" onClick={submit} disabled={!result || working || saving}>{saving ? tc.create.saving : tc.create.save}</Button>
+          <Button variant="quiet" onClick={cancel} disabled={cancelling}>{tc.cancel}</Button>
+        </div>
       </div>
     </div>
   );
