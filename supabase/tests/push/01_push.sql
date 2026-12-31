@@ -120,6 +120,21 @@ begin
   perform public.push_settle((select request_id from public.notification_outbox where event = 'mood'), null);
   k := k + 1; if (select status || attempts from public.notification_outbox where event = 'mood') <> 'failed3' then f := f || text 'retry.stops'; end if;
 
+  ------------------------------------------------------------------ within ten minutes: each coloring, but no more notes
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true); set local role authenticated;
+  x := public.coloring_start('owl', null, 5); perform public.coloring_share(x, true);
+  reset role;
+  insert into public.jar_notes (space_id, author_id, recipient_id, title, body, paper, source_locale) values (s, a, b, 'T', 'B', 'cream', 'en');
+  c := public.push_tick();
+  k := k + 1; if c <> 1 or (select status from public.notification_outbox where subject_id = x) <> 'sending' then f := f || text 'coloring.each'; end if;
+  k := k + 1; if (select count(*) from public.notification_outbox where event = 'note' and status = 'dropped') <> 3 then f := f || text 'notes.still.merge'; end if;
+  -- Two shared before the same turn are one.
+  set local role authenticated;
+  perform public.coloring_share(public.coloring_start('test-1', null, 5), true); perform public.coloring_share(public.coloring_start('test-2', null, 5), true);
+  reset role;
+  c := public.push_tick();
+  k := k + 1; if c <> 1 or (select count(*) from public.notification_outbox where event = 'coloring' and status = 'dropped') <> 1 then f := f || text 'coloring.together'; end if;
+
   ------------------------------------------------------------------ what no longer applies
   delete from public.notification_outbox;
   update public.push_settings set on_since = t;  -- the earlier news is the same moment, so clear it

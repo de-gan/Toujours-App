@@ -88,7 +88,7 @@ src/
   styles/globals.css       every design token
 supabase/
   functions/push/          sends notifications to Apple; no database access (Deno, outside tsconfig)
-  migrations/              51 forward-only migrations, all applied to production
+  migrations/              52 forward-only migrations, all applied to production
   tests/tree/              2 SQL suites: the shared tree, and the characters
   tests/world/             10 SQL suites for the retired world, whose database objects remain
   tests/coloring/          1 SQL suite, run the same way
@@ -153,7 +153,7 @@ Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Lette
 | **Settings** | Name, language, theme, distance unit, city, notification choices and reminder time (allowing them: iOS app only), password, the Face ID lock (iOS app only, kept on that iPhone), owner-only space settings (read-only for the partner, D-1), leaving Toujours (`delete_my_account()`). | `profiles`, `user_preferences`, `couple_spaces` |
 
 - **Not surfaced:** the `games`, `game_*` and `home_updates` tables exist without a UI. Don't build on them without asking.
-- **Notifications:** the database side is live but **switched off** (migration `20270108120000`: `push_devices`, `notification_outbox`, `push_settings.on_since`, and `push_tick()`, run by `pg_cron` once a minute: the one approved job). The app side is built (`features/push/`, `lib/native/push.ts`, `ios/App/App/PushInfo.swift`; texts in `supabase/functions/push/messages.ts`): the iPhone registers at each launch once iOS allows it, and signing out removes it. Settings stores choices in `user_preferences.notification_preferences` (news: `letters`, `notes`, `moods`, `connection`, `countdowns`, `memories`, a missing key means yes; `reminder_mood`, `reminder_connection`, `reminder_tree`, a missing key means no) and `reminder_time`. There is no service worker, no Web Push and no email notification. See `docs/mobile/native-plan.md` §13.0.
+- **Notifications:** sending is **on** since 2026-12-31 (off: set `push_settings.on_since` to null; migration `20270108120000`: `push_devices`, `notification_outbox`, `push_settings.on_since`, and `push_tick()`, run by `pg_cron` once a minute: the one approved job). The app side is built (`features/push/`, `lib/native/push.ts`, `ios/App/App/PushInfo.swift`; texts in `supabase/functions/push/messages.ts`): the iPhone registers at each launch once iOS allows it, and signing out removes it. Settings stores choices in `user_preferences.notification_preferences` (news: `letters`, `notes`, `moods`, `connection`, `countdowns`, `memories`, a missing key means yes; `reminder_mood`, `reminder_connection`, `reminder_tree`, a missing key means no) and `reminder_time`. There is no service worker, no Web Push and no email notification. See `docs/mobile/native-plan.md` §13.0.
 - **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/tree`) are the living style guide and review pages. They call `notFound()` in production. `/design/tree` is the real tree page in memory, at any age, light and seed; `/design/tree/demo` slides through the days to come, and tries a proposed shop and visiting animals (phases 2 and 3).
 - Open Phase 2 decisions are in `docs/phase-2/architecture.md` §9.
 
