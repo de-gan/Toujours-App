@@ -1,0 +1,66 @@
+/* The tree's page. Lengths inside the picture are art pixels times --px (pixel.module.css). */
+.frame {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  background: var(--ground);
+}
+.stage {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* The watering: the can comes in upright, tips, and is gone. */
+.can {
+  position: absolute;
+  left: calc(var(--x) * var(--px) * 1px);
+  top: calc(var(--y) * var(--px) * 1px);
+  animation: lift 2.6s steps(12) both;
+}
+@keyframes lift {
+  0% { opacity: 0; transform: translateY(calc(var(--px) * 6px)); }
+  12%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(calc(var(--px) * -4px)); }
+}
+.upright { animation: upright 2.6s steps(1, end) both; }
+.pouring { animation: pouring 2.6s steps(1, end) both; }
+@keyframes upright { 0% { opacity: 1; } 20% { opacity: 0; } 82%, 100% { opacity: 1; } }
+@keyframes pouring { 0% { opacity: 0; } 20% { opacity: 1; } 82%, 100% { opacity: 0; } }
+
+.drop {
+  position: absolute;
+  left: calc(var(--x) * var(--px) * 1px);
+  top: calc(var(--y) * var(--px) * 1px);
+  width: calc(var(--px) * 1px);
+  height: calc(var(--px) * 2px);
+  background: var(--c);
+  opacity: 0;
+  animation: drip 0.55s steps(9) var(--at) 3 both;
+}
+@keyframes drip {
+  0% { opacity: 1; transform: none; }
+  92% { opacity: 1; transform: translateY(calc(var(--fall) * var(--px) * 1px)); }
+  100% { opacity: 0; transform: translateY(calc(var(--fall) * var(--px) * 1px)); }
+}
+.spark {
+  position: absolute;
+  left: calc(var(--x) * var(--px) * 1px);
+  top: calc(var(--y) * var(--px) * 1px);
+  width: calc(var(--px) * 1px);
+  height: calc(var(--px) * 1px);
+  background: var(--c);
+  opacity: 0;
+  animation: rise 1.5s steps(11) var(--at) both;
+}
+@keyframes rise {
+  0% { opacity: 0; transform: none; }
+  25%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(var(--px) * -11px)); }
+}
+.frame[data-paused] * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  .can, .drop, .spark { display: none; }
+}

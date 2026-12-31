@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Primary navigation. Six sections (the sixth, Our world: decision W-1); Settings deliberately sits outside the
+ * Primary navigation. Six sections; Settings deliberately sits outside the
  * primary set (CLAUDE.md §3).
  *
  * Desktop (lg+) — a publication masthead: wordmark left, the five sections
@@ -18,7 +18,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleUserRound, Gift, House, Infinity as InfinityIcon, Mail, Palette, Sprout } from "lucide-react";
+import { CircleUserRound, Gift, House, Infinity as InfinityIcon, Mail, Palette, TreeDeciduous } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -30,7 +30,7 @@ import { formatDate } from "@/i18n/format";
 import { springSoft } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-type SectionKey = "home" | "coloring" | "letters" | "together" | "surprises" | "world";
+type SectionKey = "home" | "coloring" | "letters" | "together" | "surprises" | "tree";
 
 /** `nativeHidden`: left out of the iOS app (lib/native/platform.ts, `surprises`). */
 const sections: ReadonlyArray<{ key: SectionKey; path: string; icon: LucideIcon; nativeHidden?: true }> = [
@@ -38,7 +38,7 @@ const sections: ReadonlyArray<{ key: SectionKey; path: string; icon: LucideIcon;
   { key: "together", path: "/together", icon: InfinityIcon },
   { key: "letters", path: "/letters", icon: Mail },
   { key: "coloring", path: "/coloring", icon: Palette },
-  { key: "world", path: "/world", icon: Sprout },
+  { key: "tree", path: "/tree", icon: TreeDeciduous },
   { key: "surprises", path: "/surprises", icon: Gift, nativeHidden: true },
 ];
 

@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:unit": "node --test \"tests/unit/**/*.test.mjs\"",
-    "art:palette": "node --experimental-strip-types scripts/world-art/export-palette.mts docs/pixel-art",
-    "art:import": "node --experimental-strip-types scripts/world-art/import-sprites.mts",
-    "art:check": "node --experimental-strip-types scripts/world-art/import-sprites.mts --check",
+    "art:palette": "node --experimental-strip-types scripts/tree-art/export-palette.mts docs/pixel-art",
+    "art:import": "node --experimental-strip-types scripts/tree-art/import-sprites.mts",
+    "art:check": "node --experimental-strip-types scripts/tree-art/import-sprites.mts --check",
     "coloring:build": "node --experimental-strip-types scripts/coloring/build.mts",
     "db:types": "supabase gen types typescript --remote --schema public > src/lib/supabase/database.types.ts"
   },

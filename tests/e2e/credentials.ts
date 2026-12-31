@@ -20,7 +20,7 @@ export const partnerCredentials =
 
 /**
  * The world test couple (E2E_WORLD_EMAIL_A/B, E2E_WORLD_PASSWORD_A/B): a space
- * of its own, so Our Little World tests never touch a real couple's garden.
+ * of its own, so checks that need two people never touch a real couple's tree.
  */
 export const worldCredentials =
   process.env.E2E_WORLD_EMAIL_A && process.env.E2E_WORLD_PASSWORD_A && process.env.E2E_WORLD_EMAIL_B && process.env.E2E_WORLD_PASSWORD_B
