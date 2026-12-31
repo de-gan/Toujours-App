@@ -23,10 +23,8 @@ import { WidgetBoundary } from "@/features/home/widgets/widget-boundary";
 import { viewerTimeZone } from "@/features/letters/server/queries";
 import type { People } from "@/features/together/components/people";
 import { getDistance, latestCheckIns, loadConnection } from "@/features/together/server/queries";
-import { HeartwoodWidget } from "@/features/world/components/home/heartwood-widget";
-import { WorldWidget } from "@/features/world/components/home/world-widget";
-import { getWorldDictionary } from "@/features/world/i18n/server";
-import { loadWorldSummary } from "@/features/world/server/summary";
+import { TreeWidget } from "@/features/tree/components/tree-widget";
+import { loadTreeSummary } from "@/features/tree/server/state";
 import { getI18n } from "@/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -186,19 +184,10 @@ async function UpcomingPart() {
   return <UpcomingWidget data={data} timeZone={timeZone} spaceId={member.spaceId} people={names} />;
 }
 
-/** Our world: a summary only (world_summary), never the whole world. */
-async function WorldPart() {
-  const { locale, supabase } = await session();
-  const [summary, w] = await Promise.all([loadWorldSummary(supabase), getWorldDictionary(locale)]);
-  return <WorldWidget summary={summary} w={w} locale={locale} />;
-}
-
-/** The Heartwood: the same summary (read once a request), with who brought its latest change. */
-async function HeartwoodPart() {
+async function TreePart() {
   const { locale, supabase, t } = await session();
-  const [summary, w, { me, partner }, timeZone] = await Promise.all([loadWorldSummary(supabase), getWorldDictionary(locale), people(), zone()]);
-  const nameOf = (id: string | null) => (id === me.id ? t.together.you : id && id === partner?.id ? partner.name : t.together.someone);
-  return <HeartwoodWidget summary={summary} w={w} locale={locale} timeZone={timeZone} nameOf={nameOf} />;
+  const [state, { me, partner }] = await Promise.all([loadTreeSummary(supabase), people()]);
+  return <TreeWidget state={state} me={me} partner={partner} t={t} locale={locale} />;
 }
 
 /** What each widget shows. */
@@ -212,8 +201,7 @@ const WIDGET_PARTS: Record<WidgetId, () => ReactNode> = {
   wishes: () => <WishesPart />,
   calendar: () => <CalendarPart />,
   upcoming: () => <UpcomingPart />,
-  world: () => <WorldPart />,
-  heartwood: () => <HeartwoodPart />,
+  world: () => <TreePart />,
 };
 
 function WidgetSkeleton() {

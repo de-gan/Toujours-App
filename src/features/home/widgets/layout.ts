@@ -57,7 +57,7 @@ const place = (widget: WidgetId, size: WidgetSize): WidgetInstance => ({
  * The Home everyone starts from: on a wide screen (four columns), the main
  * countdown beside today's affirmation and your moods; the calendar beside
  * what's coming up and today's connection; then the other countdowns, what
- * would help and the distance, and your little world. Two columns on tablets and phones, in the
+ * would help and the distance, and your tree. Two columns on tablets and phones, in the
  * same order.
  */
 export const DEFAULT_LAYOUT: HomeLayout = [

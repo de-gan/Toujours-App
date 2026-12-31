@@ -1,0 +1,84 @@
+{
+  "$comment": "Every hand-finished sprite, filed by category (src/features/tree/pixel/core.ts CATEGORIES) as art/tree/<category>/<id>.openpixel + .png. Read by scripts/tree-art/import-sprites.mts; see docs/PIXEL_ART_STYLE_GUIDE.md §10. Frames and their durations come from the .openpixel source; the PNG is the checked export. `scenery`: ids for pieces no catalog has.",
+  "scenery": [],
+  "assets": [
+    {
+      "id": "lantern-brass",
+      "category": "decorations",
+      "catalog": "DECORATION_IDS",
+      "scale": "exterior",
+      "kind": "loop",
+      "phases": [
+        "evening",
+        "night"
+      ]
+    },
+    {
+      "id": "songbird",
+      "category": "creatures",
+      "catalog": "CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "states",
+      "states": [
+        "idle",
+        "peck"
+      ]
+    },
+    {
+      "id": "rabbit",
+      "category": "creatures",
+      "catalog": "CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "squirrel",
+      "category": "creatures",
+      "catalog": "CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "stag",
+      "category": "creatures",
+      "catalog": "CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "wren",
+      "category": "creatures",
+      "catalog": "CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "frog",
+      "category": "creatures",
+      "catalog": "CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "owl",
+      "category": "creatures",
+      "catalog": "CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "moth",
+      "category": "creatures",
+      "catalog": "CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    },
+    {
+      "id": "butterfly",
+      "category": "creatures",
+      "catalog": "CREATURE_IDS",
+      "scale": "exterior",
+      "kind": "loop"
+    }
+  ]
+}

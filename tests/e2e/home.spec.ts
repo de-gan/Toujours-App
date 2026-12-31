@@ -443,7 +443,16 @@ test.describe("signed in", () => {
     const prompt = (await page.locator("#home-connection-prompt").textContent())?.trim();
     await connection.click();
     await expect(page).toHaveURL(/\/en\/together#connection$/);
-    if (prompt) await expect(page.locator("#connection h3:visible").first()).toHaveText(prompt);
+    if (!prompt) return;
+    const heading = page.locator("#connection h3:visible").first();
+    await expect(heading).toBeVisible();
+    if ((await heading.textContent()) !== en.together.connection.wouldYouRather) return void (await expect(heading).toHaveText(prompt));
+    // "Would you rather": Together splits the question into its two choices.
+    const choices = page.locator("#connection").getByRole("group", { name: en.together.connection.wouldYouRather }).first().getByRole("button");
+    await expect(choices).toHaveCount(2);
+    for (const choice of await choices.locator("span.font-serif").allTextContents()) {
+      expect(prompt.toLowerCase()).toContain(choice.trim().toLowerCase());
+    }
   });
 
   test("in French", async ({ page }) => {
