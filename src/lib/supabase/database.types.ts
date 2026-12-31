@@ -2320,6 +2320,39 @@ export type Database = {
         }
         Relationships: []
       }
+      widget_keys: {
+        Row: {
+          created_at: string
+          id: string
+          key_hash: string
+          last_used_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          key_hash: string
+          last_used_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key_hash?: string
+          last_used_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "widget_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       world_achievement_unlocks: {
         Row: {
           achievement_id: string
@@ -4378,6 +4411,7 @@ export type Database = {
         Returns: undefined
       }
       can_view_media: { Args: { p_media_id: string }; Returns: boolean }
+      cancel_widget_key: { Args: { p_id: string }; Returns: undefined }
       check_present_answer: {
         Args: { p_answer: string; p_item: string; p_step: number }
         Returns: Json
@@ -4450,6 +4484,7 @@ export type Database = {
       conversation_card_json: { Args: { p_id: string }; Returns: Json }
       conversation_space_state: { Args: { p_space: string }; Returns: Json }
       conversation_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      create_widget_key: { Args: Record<PropertyKey, never>; Returns: Json }
       daily_affirmation: { Args: Record<PropertyKey, never>; Returns: Json }
       daily_connection: { Args: Record<PropertyKey, never>; Returns: Json }
       delete_my_account: {
@@ -4647,6 +4682,8 @@ export type Database = {
       tree_today: { Args: { p_space: string }; Returns: string }
       tree_water: { Args: Record<PropertyKey, never>; Returns: Json }
       unregister_push_device: { Args: { p_token: string }; Returns: undefined }
+      widget_countdown: { Args: { p_space: string }; Returns: Json }
+      widget_state: { Args: { p_key: string }; Returns: Json }
       world_announce: {
         Args: { p_kind: string; p_space: string }
         Returns: number

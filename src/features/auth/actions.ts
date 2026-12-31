@@ -13,6 +13,7 @@ import { readTheme, rememberTheme } from "@/features/settings/server/theme";
 import { defaultLocale, isLocale, switchLocalePath, type Locale } from "@/i18n/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { forgetPhone } from "@/features/push/server/phone";
+import { cancelWidgetKey } from "@/features/widgets/server/key";
 import { safeNextPath, signInPath } from "./paths";
 import { signInSchema, type SignInFailure, type SignInState } from "./schemas";
 
@@ -104,6 +105,7 @@ export async function signOut(formData: FormData): Promise<void> {
   try {
     const supabase = await createSupabaseServerClient();
     await forgetPhone(supabase);
+    await cancelWidgetKey(supabase);
     await supabase.auth.signOut({ scope: "local" });
   } catch {
     // Not configured or offline: the session cookie is cleared either way below.

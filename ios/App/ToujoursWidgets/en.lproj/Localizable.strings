@@ -1,0 +1,9 @@
+/* The widget gallery. */
+"mood.name" = "Mood";
+"mood.description" = "How your partner is feeling.";
+"countdown.name" = "Countdown";
+"countdown.description" = "The day you’re looking forward to most.";
+"distance.name" = "Between you";
+"distance.description" = "How far apart you are.";
+"affirmation.name" = "Today’s words";
+"affirmation.description" = "The day’s affirmation, the same for both of you.";

@@ -5,6 +5,7 @@ import { Seal } from "@/components/brand/seal";
 import { LocaleSwitch } from "@/components/layout/navigation";
 import { SkeletonText } from "@/components/ui/skeleton";
 import { SignInForm } from "@/features/auth/components/sign-in-form";
+import { WidgetsSignedOut } from "@/features/widgets/components/widget-keeper";
 import { getI18n } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,6 +28,7 @@ export default async function SignInPage() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-wide flex-col px-gutter pt-[env(safe-area-inset-top)]">
+      <WidgetsSignedOut />
       <header className="flex h-nav items-center justify-between lg:h-masthead">
         <Wordmark />
         <LocaleSwitch />

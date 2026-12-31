@@ -15,6 +15,7 @@ final class BridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppLockPlugin())
         bridge?.registerPluginInstance(PushInfoPlugin())
         bridge?.registerPluginInstance(CityFinderPlugin())
+        bridge?.registerPluginInstance(WidgetBridgePlugin())
         if let bridge { LaunchTap.shared.pass(to: bridge.notificationRouter) }
     }
 }
