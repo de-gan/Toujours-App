@@ -19,11 +19,16 @@ export function ScenePanel({
   title,
   eyebrow,
   onClose,
+  action,
+  className,
   children,
 }: {
   title: ReactNode;
   eyebrow?: ReactNode;
   onClose: () => void;
+  /** Beside the close button, always in reach. */
+  action?: ReactNode;
+  className?: string;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -57,6 +62,7 @@ export function ScenePanel({
         "inset-x-0 bottom-0 rounded-t-sheet",
         "max-h-[62%]",
         "sm:inset-x-auto sm:top-20 sm:right-4 sm:bottom-auto sm:max-h-[calc(100%-6rem)] sm:w-[22.5rem] sm:rounded-media",
+        className,
       )}
     >
       <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-stone sm:hidden" />
@@ -67,6 +73,7 @@ export function ScenePanel({
             {title}
           </h2>
         </div>
+        {action}
         <button
           type="button"
           onClick={onClose}
@@ -76,7 +83,7 @@ export function ScenePanel({
           <X aria-hidden strokeWidth={1.5} className="size-5" />
         </button>
       </div>
-      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
         {children}
       </div>
     </motion.div>

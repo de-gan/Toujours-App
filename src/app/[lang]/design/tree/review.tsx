@@ -18,6 +18,7 @@ function sample({ cycles, phase, seed, planted, watered }: Options): TreeState {
   return {
     clock: { now: "2027-01-05T12:00:00Z", today: "2027-01-05", next_day_at: "2027-01-06T05:00:00Z", phase, next_phase_at: "2027-01-05T22:00:00Z" },
     growth: GROWTH,
+    characters: [],
     tree: planted
       ? {
           seed, cycles, planted_by: ME.id, planted_at: "2027-01-05T12:00:00Z", planted_day: "2027-01-05", version: 1,
@@ -37,7 +38,7 @@ function memory(start: TreeState): TreeIO {
   return {
     read: () => later({ ok: true, data: state }),
     plant: () => {
-      state = sample({ cycles: 0, phase: state.clock.phase, seed: 7, planted: true, watered: "no" });
+      state = { ...sample({ cycles: 0, phase: state.clock.phase, seed: 7, planted: true, watered: "no" }), characters: state.characters };
       return later({ ok: true, data: state });
     },
     water: () => {
@@ -46,6 +47,10 @@ function memory(start: TreeState): TreeIO {
       const granted = tree.watered_today === null;
       if (granted) state = { ...state, tree: { ...tree, version: tree.version + 1, dewdrops: tree.dewdrops + 1, days_watered: tree.days_watered + 1, watered_today: { by: ME.id, at: state.clock.now } } };
       return later({ ok: true, data: state, granted });
+    },
+    save: (look) => {
+      state = { ...state, tree: state.tree && { ...state.tree, version: state.tree.version + 1 }, characters: [...state.characters.filter((c) => c.user_id !== ME.id), { user_id: ME.id, look }] };
+      return later({ ok: true, data: state });
     },
   };
 }

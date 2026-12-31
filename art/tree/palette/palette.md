@@ -146,3 +146,4 @@
 | 142 | `mist2` | `#dee9d3` | `#fde4b6` | `#3f7283` | hand-set |
 | 143 | `skin0` | `#98593f` | `#8c462b` | `#3c384d` | derived |
 | 144 | `skin1` | `#c98d66` | `#b97045` | `#504f6a` | derived |
+| 145 | `skin2` | `#e3b48e` | `#d18e61` | `#5c6183` | derived |

@@ -1,6 +1,6 @@
 /** Small figures that stand in the picture: sketched as rows, ringed once in ink (guide §8), then laid in. */
-import { GRASS_SHADE, outline, shadow } from "@/features/tree/pixel/kit";
-import { Pix, spriteSize, type Sprite } from "@/features/tree/pixel/pix";
+import { GRASS_SHADE, outline, shadow } from "../pixel/kit";
+import { Pix, spriteSize, type Sprite } from "../pixel/pix";
 
 export const SHADE = { ...GRASS_SHADE, leaf1: "grass0" };
 

@@ -87,8 +87,8 @@ src/
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
 supabase/
-  migrations/              48 forward-only migrations, all applied to production
-  tests/tree/              1 SQL suite: the shared tree
+  migrations/              49 forward-only migrations, all applied to production
+  tests/tree/              2 SQL suites: the shared tree, and the characters
   tests/world/             10 SQL suites for the retired world, whose database objects remain
   tests/coloring/          1 SQL suite, run the same way
   baseline/                schema snapshot from 2026-12-11 (stale: predates 17 migrations)
@@ -152,7 +152,7 @@ Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Lette
 
 - **Not surfaced:** the `games`, `game_*` and `home_updates` tables exist without a UI. Don't build on them without asking.
 - **Notifications:** not built. Settings stores choices in `user_preferences.notification_preferences` (`letters`, `surprises`, `reunion`, `moods`, `memories`; a missing key means yes). There is no service worker, no Web Push and no email notification. **[PLANNED]** in `docs/mobile/native-plan.md` §13.
-- **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/tree`) are the living style guide and review pages. They call `notFound()` in production. `/design/tree` is the real tree page in memory, at any age, light and seed; `/design/tree/demo` slides through the days to come, and tries a proposed shop, visiting animals and the two people (phases 2 and 3).
+- **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/tree`) are the living style guide and review pages. They call `notFound()` in production. `/design/tree` is the real tree page in memory, at any age, light and seed; `/design/tree/demo` slides through the days to come, and tries a proposed shop and visiting animals (phases 2 and 3).
 - Open Phase 2 decisions are in `docs/phase-2/architecture.md` §9.
 
 ---
@@ -167,8 +167,9 @@ One shared, ever-growing pixel-art tree. It replaced Our Little World (garden, h
 | 2. The surroundings come alive · 3. Shop and placement · 4. History, milestones, then and now | **[PLANNED]**, each gated by the user |
 
 - Either partner waters, once per shared day (`couple_spaces.day_timezone`), for exactly 1 Dewdrop. **Nothing is ever punished**: a missed day only waits. No streaks.
-- The database decides the day, the reward and the growth. The client sends no arguments. Growth is derived from the count of watered days, so there are no jobs.
+- The database decides the day, the reward and the growth. The client sends no arguments (only a character's look). Growth is derived from the count of watered days, so there are no jobs.
 - The picture is a pure function of the seed, the watered days and `tree_settings.growth`. Changing those numbers, or the order of random draws in `skeletonOf`, changes trees that already exist.
+- **Characters:** each partner chooses how their own looks (`tree_characters`, `tree_save_character()`; migration `20270106120000`, applied 2026-12-31). They are by the tree about one time in four, the same for both.
 - **Pixel art** follows `docs/PIXEL_ART_STYLE_GUIDE.md`. Claude draws every sprite in OpenPixel; the user reviews. Art is in `art/tree/`; tools are `npm run art:import`, `art:check`, `art:palette` (`scripts/tree-art/`).
 - **The old world's 45 tables, its rows and its functions stay in the database.** The couple used them. Never drop, rename or empty them. The old code is at commit `4ebd1cb`.
 

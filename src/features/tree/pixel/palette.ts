@@ -127,7 +127,7 @@ const RAMPS: Record<string, (string | Entry)[]> = {
     { hex: "#dee9d3", phases: { evening: "#fde4b6", night: "#3f7283" } },
   ],
   // Caramel skin: warmer and rosier than any wood or gold.
-  skin: ["#98593f", "#c98d66"],
+  skin: ["#98593f", "#c98d66", "#e3b48e"],
 };
 
 export type ColorName = string;

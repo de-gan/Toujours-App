@@ -355,6 +355,19 @@
     }
   }
 
+  /* The tree's page on a phone: nothing to scroll, and no rubber band (features/tree/client/use-still-page.ts). */
+  @media (width < 64rem) {
+    html[data-still],
+    html[data-still] body {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    html[data-still] [data-scene] {
+      touch-action: pinch-zoom;
+    }
+  }
+
   body {
     background-color: var(--color-paper);
     color: var(--color-ink);

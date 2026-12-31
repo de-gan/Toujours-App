@@ -25,7 +25,7 @@ const { heightAt, girthAt, ripeness } = await import("../../src/features/tree/sc
 const { treePicture, fitTree, rustle, SAFE } = await import("../../src/features/tree/scene/scene.ts");
 const { drawTree, skeletonOf } = await import("../../src/features/tree/scene/tree.ts");
 const { Pix } = await import("../../src/features/tree/pixel/pix.ts");
-const { STAGE_IDS, TREE_REFUSALS } = await import("../../src/features/tree/constants.ts");
+const { LOOKS_OF, STAGE_IDS, TREE_REFUSALS } = await import("../../src/features/tree/constants.ts");
 const { default: en } = await import("../../src/i18n/dictionaries/en.ts");
 const { default: fr } = await import("../../src/i18n/dictionaries/fr.ts");
 
@@ -141,7 +141,8 @@ test("the leaves stir and settle back; the ground beneath them doesn't move", ()
 test("stages, refusals and the review page's growth match the migration", () => {
   const stages = [...sql.matchAll(/\((\d+), '([a-z-]+)', (\d+)\)/g)].map((m) => [Number(m[1]), m[2], Number(m[3])]);
   assert.deepEqual(stages.map((s) => s[1]), [...STAGE_IDS]);
-  const raised = new Set([...sql.matchAll(/raise exception 'tree:([a-z_]+)'/g)].map((m) => m[1]));
+  const characters = readFileSync("supabase/migrations/20270106120000_tree_characters.sql", "utf8");
+  const raised = new Set([...(sql + characters).matchAll(/raise exception 'tree:([a-z_]+)'/g)].map((m) => m[1]));
   assert.deepEqual([...raised].sort(), [...TREE_REFUSALS].sort());
   const review = readFileSync("src/app/[lang]/design/tree/sample.ts", "utf8");
   assert.deepEqual(new Function(`return ${/const GROWTH = (\{.*\});/.exec(review)[1]}`)(), growth);
@@ -168,7 +169,8 @@ const DEMO = "../../src/app/[lang]/design/tree/demo/";
 const { balanceAt, canBuy, dayOf, wateredBy, PACES } = await import(`${DEMO}ledger.ts`);
 const { fromStream } = await import("../../src/features/tree/scene/stream.ts");
 const { arrange } = await import(`${DEMO}visit.ts`);
-const { POSES, LOOKS } = await import(`${DEMO}people.ts`);
+const { POSES } = await import(`../../src/features/tree/scene/people.ts`);
+const { LOOKS } = await import(`../../src/features/tree/scene/characters.ts`);
 const { KINDS } = await import(`${DEMO}visitors.ts`);
 const { ITEMS, SPOTS, extraOf, nextSpot, portraitOf, priceOf } = await import(`${DEMO}items.ts`);
 
@@ -255,5 +257,56 @@ test("the demo's people and animals are drawn, and what moves stays inside its b
         for (const f of o.frames) for (let y = 0; y < f.h; y += 1) for (const x of [0, f.w - 1]) assert.equal(f.c[y * f.w + x], still.c[y * f.w + x], `${pose.id}: ${o.id} is cut off at the side`);
       }
     }
+  }
+});
+
+test("characters: every choice can be seen, whole, on anybody", async () => {
+  const C = await import("../../src/features/tree/scene/characters.ts");
+  const choices = LOOKS_OF;
+  const base = { ...LOOKS[0], hair: "short", outfit: "skirt" };
+  for (const [part, options] of Object.entries(choices)) {
+    const drawn = new Set(options.map((o) => C.portrait({ ...base, [part]: o }).c.join()));
+    assert.equal(drawn.size, options.length, `two of the ${part} choices look the same`);
+  }
+  for (const gender of LOOKS_OF.gender) for (const hair of LOOKS_OF.hair) for (const outfit of LOOKS_OF.outfit) {
+    const p = C.portrait({ ...base, gender, hair, outfit });
+    // room all round: nothing is cut off by the edge of its picture
+    for (let x = 0; x < p.w; x += 1) assert.equal(p.get(x, 0) + p.get(x, p.h - 1), 0, `${hair}, ${outfit}`);
+    for (let y = 0; y < p.h; y += 1) assert.equal(p.get(0, y) + p.get(p.w - 1, y), 0, `${hair}, ${outfit}`);
+  }
+  assert.equal(LOOKS[1].hair, "bald");
+  assert.equal(LOOKS[0].hair, "braids");
+});
+
+test("the characters' choices are the ones the database accepts, each with a name in both languages", () => {
+  const migration = readFileSync("supabase/migrations/20270106120000_tree_characters.sql", "utf8");
+  const accepted = (column) => [...migration.match(new RegExp(`check \\(${column} in \\(([^)]*)\\)`))[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  for (const [part, options] of Object.entries(LOOKS_OF)) {
+    assert.deepEqual(accepted(part === "hairColour" ? "hair_colour" : part), [...options], part);
+    for (const t of [en.tree, fr.tree]) assert.deepEqual(Object.keys(t.looks[part]), [...options], part);
+  }
+});
+
+test("the two of you on the live page: the same for both, now and then, and alone until your partner has chosen", async () => {
+  const { companyAt } = await import("../../src/features/tree/scene/people.ts");
+  const at = (more) => companyAt({ seed: 42, cycles: 400, growth, today: "2027-01-05", phase: "day", looks: LOOKS, always: false, ...more });
+  assert.equal(at({ looks: [], always: true }), null);
+  let there = 0;
+  const met = new Set();
+  for (let d = 0; d < 400; d += 1) {
+    const today = new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
+    for (const phase of ["day", "evening", "night"]) {
+      const who = at({ today, phase });
+      assert.equal(who?.pose.id, at({ today, phase })?.pose.id, "looking again changes nothing");
+      if (who) { there += 1; met.add(who.pose.id); }
+    }
+  }
+  assert.ok(there > 220 && there < 430, String(there));
+  assert.deepEqual([...met].sort(), ["lying", "sitting", "stream", "watering"]);
+  for (const id of met) for (const t of [en.tree, fr.tree]) assert.ok(t.people[id]);
+  for (const cycles of [0, 40, 100, 900]) for (const looks of [LOOKS, [LOOKS[1]]]) {
+    const who = at({ cycles, looks, always: true });
+    assert.ok(who, "someone who has just chosen is always there");
+    assert.ok(treePicture({ w: 240, h: 320, growth, tree: { seed: 42, cycles, damp: false }, extras: who.extras }).overlays.length);
   }
 });

@@ -1,6 +1,6 @@
 /** What tree_state(), tree_summary() and the tree actions return, checked before anything is drawn. */
 import { z } from "zod";
-import { STAGE_IDS } from "./constants";
+import { LOOKS_OF, STAGE_IDS } from "./constants";
 
 const count = z.number().int().nonnegative();
 const moment = z.string().min(1);
@@ -29,10 +29,27 @@ const treeSchema = z.object({
   watered_today: z.object({ by: z.uuid().nullable(), at: moment }).nullable(),
 });
 
+const choices = {
+  gender: z.enum(LOOKS_OF.gender),
+  hair: z.enum(LOOKS_OF.hair),
+  skin: z.enum(LOOKS_OF.skin),
+  outfit: z.enum(LOOKS_OF.outfit),
+  sleeves: z.enum(LOOKS_OF.sleeves),
+  top: z.enum(LOOKS_OF.top),
+  bottom: z.enum(LOOKS_OF.bottom),
+};
+/** A character as the editor sends it. */
+export const lookSchema = z.strictObject({ ...choices, hairColour: z.enum(LOOKS_OF.hairColour) });
+const characterSchema = z
+  .object({ user_id: z.uuid(), ...choices, hair_colour: z.enum(LOOKS_OF.hairColour) })
+  .transform(({ user_id, hair_colour, ...look }) => ({ user_id, look: { ...look, hairColour: hair_colour } }));
+
 const stateSchema = z.object({
   clock: z.object({ now: moment, today: z.iso.date(), next_day_at: moment, phase: z.enum(["day", "evening", "night"]), next_phase_at: moment }),
   growth: growthSchema,
   tree: treeSchema.nullable(),
+  // One with a choice this version doesn't know yet is left out, and the tree still shows.
+  characters: z.array(z.unknown()).transform((list) => list.flatMap((c) => characterSchema.safeParse(c).data ?? [])),
 });
 
 export type TreeState = z.output<typeof stateSchema>;
@@ -45,8 +62,8 @@ export function parseTreeState(data: unknown): TreeState | null {
 
 /** Whether `next` is at least as recent as `current` (a slow re-read never undoes a newer answer). */
 export function isNewer(current: TreeState, next: TreeState): boolean {
-  if (!next.tree) return !current.tree;
-  if (!current.tree) return true;
-  if (next.tree.version !== current.tree.version) return next.tree.version > current.tree.version;
+  if (!next.tree && current.tree) return false;
+  if (next.tree && !current.tree) return true;
+  if (next.tree && current.tree && next.tree.version !== current.tree.version) return next.tree.version > current.tree.version;
   return Date.parse(next.clock.now) >= Date.parse(current.clock.now);
 }

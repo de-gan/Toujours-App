@@ -10,9 +10,9 @@ import { SPRITES } from "@/features/tree/pixel/sprites/creatures.gen";
 import { clamp } from "@/features/tree/scene/growth";
 import type { Extra } from "@/features/tree/scene/scene";
 import { fromStream, streamAt } from "@/features/tree/scene/stream";
-import { standsOn } from "./figure";
+import { standsOn } from "@/features/tree/scene/figure";
+import type { Zone } from "@/features/tree/scene/people";
 
-export type Zone = { x: number; y: number; rx: number; ry: number };
 type Step = readonly [frame: number, dx?: number, dy?: number];
 type Body = { w: number; h: number; anchor: { x: number; y: number }; frames: readonly Sprite[] };
 

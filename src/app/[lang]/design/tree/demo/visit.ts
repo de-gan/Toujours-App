@@ -4,8 +4,9 @@ import { girthAt, type GrowthConfig } from "@/features/tree/scene/growth";
 import type { Extra } from "@/features/tree/scene/scene";
 import { LOW_BOUGH, skeletonOf } from "@/features/tree/scene/tree";
 import { extraOf, ITEMS, nextSpot, spotsOf, type Item } from "./items";
-import { peopleOn, POSES, type Pair, type Setting } from "./people";
-import { visitorsOn, type Wish, type Zone } from "./visitors";
+import type { Pair } from "@/features/tree/scene/characters";
+import { peopleOn, POSES, type Setting, type Zone } from "@/features/tree/scene/people";
+import { visitorsOn, type Wish } from "./visitors";
 
 export type Placed = { item: Item; spot: number; age: number };
 export type Visit = {

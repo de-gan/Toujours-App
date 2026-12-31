@@ -1984,6 +1984,57 @@ export type Database = {
           },
         ]
       }
+      tree_characters: {
+        Row: {
+          bottom: string
+          gender: string
+          hair: string
+          hair_colour: string
+          outfit: string
+          skin: string
+          sleeves: string
+          space_id: string
+          top: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bottom: string
+          gender: string
+          hair: string
+          hair_colour: string
+          outfit: string
+          skin: string
+          sleeves: string
+          space_id: string
+          top: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bottom?: string
+          gender?: string
+          hair?: string
+          hair_colour?: string
+          outfit?: string
+          skin?: string
+          sleeves?: string
+          space_id?: string
+          top?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tree_characters_member"
+            columns: ["space_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "space_memberships"
+            referencedColumns: ["space_id", "user_id"]
+          },
+        ]
+      }
       tree_ledger: {
         Row: {
           actor_id: string | null
@@ -4444,6 +4495,19 @@ export type Database = {
       tree_clock: { Args: { p_space: string }; Returns: Json }
       tree_cycles: { Args: { p_space: string }; Returns: number }
       tree_plant: { Args: Record<PropertyKey, never>; Returns: Json }
+      tree_save_character: {
+        Args: {
+          p_bottom: string
+          p_gender: string
+          p_hair: string
+          p_hair_colour: string
+          p_outfit: string
+          p_skin: string
+          p_sleeves: string
+          p_top: string
+        }
+        Returns: Json
+      }
       tree_snapshot: { Args: { p_space: string }; Returns: Json }
       tree_space: { Args: Record<PropertyKey, never>; Returns: string }
       tree_state: { Args: Record<PropertyKey, never>; Returns: Json }

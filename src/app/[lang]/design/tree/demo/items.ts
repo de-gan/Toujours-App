@@ -10,8 +10,9 @@ import type { Light } from "@/features/tree/pixel/scene";
 import { heightAt, ripeness, type GrowthConfig } from "@/features/tree/scene/growth";
 import type { Extra } from "@/features/tree/scene/scene";
 import { streamAt } from "@/features/tree/scene/stream";
-import { figure, leafy, SHADE } from "./figure";
-import { parkBench, rider, SWING_AT, type Look } from "./people";
+import { figure, leafy, SHADE } from "@/features/tree/scene/figure";
+import { rider, type Look } from "@/features/tree/scene/characters";
+import { parkBench, SWING_AT } from "@/features/tree/scene/people";
 
 export type Size = "small" | "large" | "water" | "seat" | "shade" | "tree";
 export type Item = {

@@ -1,19 +1,22 @@
 "use client";
 
 /** Slide through the days to come, and spend what they would bring. Labels are for development and stay in English. */
-import { Droplet, Footprints, Pause, Play } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { CalendarDays, Droplet, Footprints, Pause, PawPrint, Play, Store, UserRound } from "lucide-react";
+import { Fragment, useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { STAGE_IDS } from "@/features/tree/constants";
 import { TreeCanvas } from "@/features/tree/components/tree-canvas";
 import type { Phase } from "@/features/tree/pixel/palette";
 import { PixPortrait } from "@/features/tree/pixel/stage";
+import { useStillPage } from "@/features/tree/client/use-still-page";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { FROM, GROWTH } from "../sample";
 import { ITEMS, nextSpot, portraitOf, priceOf, SPOTS, spotsOf, type Item, type Size } from "./items";
 import { balanceAt, canBuy, dayOf, PACES, wateredBy, type Bought } from "./ledger";
-import { HAIR, LOOKS, POSES, SKIN, TOP, WORN, type Look, type Pair } from "./people";
+import { LOOKS, type Pair } from "@/features/tree/scene/characters";
+import { CharacterEditor } from "./editor";
+import { POSES } from "@/features/tree/scene/people";
 import { arrange, type Placed } from "./visit";
 import type { Wish } from "./visitors";
 
@@ -25,6 +28,13 @@ const PACE_NAMES: Record<(typeof PACES)[number], string> = { 7: "every day", 5: 
 const toDay = (v: number) => Math.round(LAST * (v / 1000) ** 2.4);
 const toSlider = (day: number) => Math.round(1000 * (day / LAST) ** (1 / 2.4));
 
+const TABS = [["days", "Days", CalendarDays], ["visits", "Visits", PawPrint], ["characters", "You two", UserRound], ["shop", "Shop", Store]] as const;
+type Tab = (typeof TABS)[number][0];
+const watchWide = (onChange: () => void) => {
+  const wide = window.matchMedia("(min-width: 64rem)");
+  wide.addEventListener("change", onChange);
+  return () => wide.removeEventListener("change", onChange);
+};
 const never = () => () => {};
 const midnight = () => new Date().setHours(12, 0, 0, 0);
 
@@ -43,6 +53,10 @@ export function TreeDemo() {
   const [animals, setAnimals] = useState<Wish>("chance");
   const [people, setPeople] = useState("chance");
   const [pair, setPair] = useState<Pair>(LOOKS);
+  // on a phone the page holds still: one part of the controls at a time, and the picture shrinks to make room
+  useStillPage();
+  const wide = useSyncExternalStore(watchWide, () => window.matchMedia("(min-width: 64rem)").matches, () => false);
+  const [tab, setTab] = useState<Tab | null>(null);
 
   // Ten years in about a minute, quicker as the days begin to look alike.
   useEffect(() => {
@@ -85,45 +99,8 @@ export function TreeDemo() {
   const tree = useMemo(() => ({ seed, cycles: shown, damp: false }), [seed, shown]);
 
   const field = "h-11 rounded-control bg-ivory px-3 text-small text-ink";
-  return (
-    <div className="flex flex-col gap-4 p-4 lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-6 lg:overflow-hidden lg:p-6">
-      <div className="z-10 -mx-4 -mt-4 flex flex-col gap-3 bg-paper pb-3 max-lg:sticky max-lg:top-0 lg:m-0 lg:min-h-0 lg:p-0">
-        <section aria-label="The tree" className="relative h-[58svh] overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1 lg:rounded-sheet">
-          <div role="img" aria-label={`The tree after ${watered} watered days`} className="absolute inset-0">
-            <TreeCanvas className="size-full" growth={GROWTH} tree={tree} phase={phase} extras={extras} />
-          </div>
-          <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4">
-            <p className="rounded-control bg-paper/92 px-3.5 py-2 shadow-float">
-              <span className="block font-serif text-body leading-tight text-ink">{t.tree.stages[stage]}</span>
-              <span className="text-caption text-ink-soft">{date}</span>
-            </p>
-            <p className="flex min-h-11 items-center gap-2 rounded-control bg-paper/92 px-3.5 text-small text-ink shadow-float numerals-tabular">
-              <Droplet aria-hidden strokeWidth={1.5} className="size-[1.125rem] text-ink-soft" />
-              <span className="sr-only">Dewdrops left:</span> <span data-dew>{dew}</span>
-            </p>
-          </div>
-        </section>
-        <div className="flex items-center justify-between gap-3 px-4 lg:px-0">
-          <p aria-live="polite" data-who className="min-w-0 text-small text-ink-soft text-pretty">{sentence(who)}</p>
-          <Button size="sm" variant="secondary" className="min-h-11 shrink-0" onClick={() => setVisit((v) => v + 1)}><Footprints aria-hidden />Visit again</Button>
-        </div>
-        <div className="flex items-center gap-3 px-4 lg:px-0">
-          <Button size="icon" aria-label={running ? "Pause" : "Play the years"} onClick={() => { if (day >= LAST) setDay(0); setPlaying(!running); }}>
-            {running ? <Pause aria-hidden /> : <Play aria-hidden />}
-          </Button>
-          <label className="flex min-w-0 flex-1 flex-col text-small text-ink">
-            <span className="flex justify-between gap-3 numerals-tabular"><span>Day {day}</span><span className="text-ink-soft">{watered} watered</span></span>
-            <input type="range" min={0} max={1000} value={toSlider(day)} aria-label="Day" aria-valuetext={`Day ${day}, ${date}`} onChange={(e) => { setPlaying(false); setDay(toDay(Number(e.target.value))); }} className="h-11 w-full accent-(--color-primary)" />
-          </label>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-2">
-        <header className="flex flex-col gap-1.5">
-          <h1 className="font-serif text-subheading text-ink">Our tree, in the days to come</h1>
-          <p className="text-small text-ink-soft text-pretty">A preview only: nothing here is saved, and the shop is a proposal. Each watered day brings one Dewdrop.</p>
-        </header>
-
+  const parts: Record<Tab, ReactNode> = {
+    days: (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Jump to">
             {JUMPS.map(([name, to]) => (
@@ -142,7 +119,8 @@ export function TreeDemo() {
             <label className="flex flex-col gap-1">Tree shape<input type="number" min={1} value={seed} onChange={(e) => setSeed(Math.max(1, Math.floor(Number(e.target.value)) || 1))} className={field} /></label>
           </div>
         </div>
-
+    ),
+    visits: (
         <section aria-labelledby="visits" className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <h2 id="visits" className="font-serif text-[1.375rem] text-ink">Who comes by</h2>
@@ -159,14 +137,15 @@ export function TreeDemo() {
               if (pose && watered < from) { setPlaying(false); setDay(Math.min(LAST, dayOf(from, pace))); }
             }} className={field}><option value="chance">Now and then</option>{POSES.map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}<option value="none">Not there</option></select></label>
           </div>
-          <details className="group">
-            <summary className="flex min-h-11 cursor-pointer items-center text-small text-ink underline decoration-stone underline-offset-4">What you two look like</summary>
-            <div className="grid grid-cols-2 gap-3 pt-2 text-caption text-ink-soft">
-              {([0, 1] as const).map((i) => <LookFields key={i} name={i ? "The other" : "One of you"} look={pair[i]} field={field} onChange={(look) => setPair(i ? [pair[0], look] : [look, pair[1]])} />)}
-            </div>
-          </details>
         </section>
-
+    ),
+    characters: (
+        <section aria-labelledby="characters" className="flex flex-col gap-3">
+          <h2 id="characters" className="font-serif text-[1.375rem] text-ink">What you two look like</h2>
+          <CharacterEditor pair={pair} onChange={setPair} />
+        </section>
+    ),
+    shop: (
         <section aria-labelledby="shop" className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-x-4">
             <h2 id="shop" className="font-serif text-[1.375rem] text-ink">What Dewdrops could bring</h2>
@@ -197,7 +176,68 @@ export function TreeDemo() {
           ))}
           {bought.length ? <Button variant="quiet" className="self-start" onClick={() => setBought([])}>Start the shop again</Button> : null}
         </section>
+    ),
+  };
+
+  return (
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-paper pt-[env(safe-area-inset-top)] lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-6 lg:p-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-1 lg:gap-3">
+        <section aria-label="The tree" className="relative min-h-0 flex-1 overflow-hidden lg:rounded-sheet">
+          <div role="img" aria-label={`The tree after ${watered} watered days`} data-scene className="absolute inset-0">
+            <TreeCanvas className="size-full" growth={GROWTH} tree={tree} phase={phase} extras={extras} />
+          </div>
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4">
+            <p className={cn("rounded-control bg-paper/92 px-3.5 py-2 shadow-float", !wide && tab && tab !== "days" && "invisible")}>
+              <span className="block font-serif text-body leading-tight text-ink">{t.tree.stages[stage]}</span>
+              <span className="text-caption text-ink-soft">{date}</span>
+            </p>
+            <p className="flex min-h-11 items-center gap-2 rounded-control bg-paper/92 px-3.5 text-small text-ink shadow-float numerals-tabular">
+              <Droplet aria-hidden strokeWidth={1.5} className="size-[1.125rem] text-ink-soft" />
+              <span className="sr-only">Dewdrops left:</span> <span data-dew>{dew}</span>
+            </p>
+          </div>
+        </section>
+        {wide || !tab || tab === "visits" ? (
+        <div className="flex min-h-14 items-center justify-between gap-3 px-4 pt-1 lg:px-0 lg:pt-0">
+          <p aria-live="polite" data-who className="min-w-0 text-small text-ink-soft max-lg:line-clamp-2 max-lg:leading-snug">{sentence(who)}</p>
+          <Button size="sm" variant="secondary" className="min-h-11 shrink-0" onClick={() => setVisit((v) => v + 1)}><Footprints aria-hidden />Visit again</Button>
+        </div>
+        ) : null}
+        {wide || !tab || tab === "days" ? (
+        <div className="flex items-center gap-3 px-4 pt-1 lg:px-0 lg:pt-0">
+          <Button size="icon" aria-label={running ? "Pause" : "Play the years"} onClick={() => { if (day >= LAST) setDay(0); setPlaying(!running); }}>
+            {running ? <Pause aria-hidden /> : <Play aria-hidden />}
+          </Button>
+          <label className="flex min-w-0 flex-1 flex-col text-small text-ink">
+            <span className="flex justify-between gap-3 numerals-tabular"><span>Day {day}</span><span className="text-ink-soft">{watered} watered</span></span>
+            <input type="range" min={0} max={1000} value={toSlider(day)} aria-label="Day" aria-valuetext={`Day ${day}, ${date}`} onChange={(e) => { setPlaying(false); setDay(toDay(Number(e.target.value))); }} className="h-11 w-full accent-(--color-primary)" />
+          </label>
+        </div>
+        ) : null}
       </div>
+
+      {wide ? (
+        <div className="relative flex min-h-0 flex-col gap-6 overflow-y-auto p-1 pr-2">
+          <header className="flex flex-col gap-1.5">
+            <h1 className="font-serif text-subheading text-ink">Our tree, in the days to come</h1>
+            <p className="text-small text-ink-soft text-pretty">A preview only: nothing here is saved, and the shop is a proposal. Each watered day brings one Dewdrop.</p>
+          </header>
+          {TABS.map(([id]) => <Fragment key={id}>{parts[id]}</Fragment>)}
+        </div>
+      ) : (
+        <>
+          <h1 className="sr-only">Our tree, in the days to come</h1>
+          {tab ? <div id="part" key={tab} className="relative h-[46dvh] shrink-0 overflow-x-hidden overflow-y-auto overscroll-contain border-t border-line px-4 pt-4 pb-6">{parts[tab]}</div> : null}
+          <div role="group" aria-label="Controls" className="grid shrink-0 grid-cols-4 border-t border-line pb-[env(safe-area-inset-bottom)]">
+            {TABS.map(([id, name, Icon]) => (
+              <button key={id} type="button" aria-expanded={tab === id} aria-controls={tab === id ? "part" : undefined} onClick={() => setTab(tab === id ? null : id)} className={cn("flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-caption", tab === id ? "text-brand" : "text-ink-soft")}>
+                <Icon aria-hidden strokeWidth={1.5} className="size-5" />
+                {name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -211,21 +251,6 @@ function sentence(who: readonly string[]) {
   const list = others.length > 1 ? `${others.slice(0, -1).join(", ")} and ${others.at(-1)}` : (others[0] ?? "");
   const said = list && `${list[0].toUpperCase()}${list.slice(1)}.`;
   return people ? `${first}. ${said}`.trim() : said;
-}
-
-function LookFields({ name, look, field, onChange }: { name: string; look: Look; field: string; onChange: (look: Look) => void }) {
-  const pick = <K extends "hair" | "skin" | "top">(key: K, label: string, options: Record<Look[K], unknown>) => (
-    <label className="flex flex-col gap-1">{label}<select value={look[key]} onChange={(e) => onChange({ ...look, [key]: e.target.value })} className={field}>{Object.keys(options).map((o) => <option key={o}>{o}</option>)}</select></label>
-  );
-  return (
-    <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className="pb-1 text-small text-ink">{name}</legend>
-      {pick("hair", "Hair", HAIR)}
-      <label className="flex flex-col gap-1">Worn<select value={look.worn} onChange={(e) => onChange({ ...look, worn: e.target.value as Look["worn"] })} className={field}>{WORN.map((w) => <option key={w}>{w}</option>)}</select></label>
-      {pick("skin", "Skin", SKIN)}
-      {pick("top", "Top", TOP)}
-    </fieldset>
-  );
 }
 
 function note(item: Item, own: Bought | undefined, watered: number, bought: readonly Bought[], pace: number): string {
