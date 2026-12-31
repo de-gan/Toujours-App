@@ -279,8 +279,9 @@ test("characters: every choice can be seen, whole, on anybody", async () => {
 });
 
 test("the characters' choices are the ones the database accepts, each with a name in both languages", () => {
-  const migration = readFileSync("supabase/migrations/20270106120000_tree_characters.sql", "utf8");
-  const accepted = (column) => [...migration.match(new RegExp(`check \\(${column} in \\(([^)]*)\\)`))[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const migrations = ["20270106120000_tree_characters", "20270107120000_tree_buzz_cut"].map((m) => readFileSync(`supabase/migrations/${m}.sql`, "utf8")).join();
+  // the latest list is the one that holds
+  const accepted = (column) => [...[...migrations.matchAll(new RegExp(`check \\(${column} in \\(([^)]*)\\)`, "g"))].at(-1)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   for (const [part, options] of Object.entries(LOOKS_OF)) {
     assert.deepEqual(accepted(part === "hairColour" ? "hair_colour" : part), [...options], part);
     for (const t of [en.tree, fr.tree]) assert.deepEqual(Object.keys(t.looks[part]), [...options], part);

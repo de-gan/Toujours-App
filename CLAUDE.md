@@ -87,7 +87,7 @@ src/
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
 supabase/
-  migrations/              49 forward-only migrations, all applied to production
+  migrations/              50 forward-only migrations, all applied to production
   tests/tree/              2 SQL suites: the shared tree, and the characters
   tests/world/             10 SQL suites for the retired world, whose database objects remain
   tests/coloring/          1 SQL suite, run the same way
@@ -169,7 +169,7 @@ One shared, ever-growing pixel-art tree. It replaced Our Little World (garden, h
 - Either partner waters, once per shared day (`couple_spaces.day_timezone`), for exactly 1 Dewdrop. **Nothing is ever punished**: a missed day only waits. No streaks.
 - The database decides the day, the reward and the growth. The client sends no arguments (only a character's look). Growth is derived from the count of watered days, so there are no jobs.
 - The picture is a pure function of the seed, the watered days and `tree_settings.growth`. Changing those numbers, or the order of random draws in `skeletonOf`, changes trees that already exist.
-- **Characters:** each partner chooses how their own looks (`tree_characters`, `tree_save_character()`; migration `20270106120000`, applied 2026-12-31). They are by the tree about one time in four, the same for both.
+- **Characters:** each partner chooses how their own looks (`tree_characters`, `tree_save_character()`; migrations `20270106120000` and `20270107120000`, applied 2026-12-31). They are by the tree about one time in four, the same for both.
 - **Pixel art** follows `docs/PIXEL_ART_STYLE_GUIDE.md`. Claude draws every sprite in OpenPixel; the user reviews. Art is in `art/tree/`; tools are `npm run art:import`, `art:check`, `art:palette` (`scripts/tree-art/`).
 - **The old world's 45 tables, its rows and its functions stay in the database.** The couple used them. Never drop, rename or empty them. The old code is at commit `4ebd1cb`.
 

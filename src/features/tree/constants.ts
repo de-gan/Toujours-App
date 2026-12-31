@@ -18,10 +18,10 @@ export const CREATURE_IDS = ["songbird", "rabbit", "squirrel", "stag", "wren", "
 /** Drawn decorations, waiting for phase 3. */
 export const DECORATION_IDS = ["lantern-brass"] as const;
 
-/** What a character can look like: the checks of public.tree_characters (migration tree_characters). Every choice is open to everyone. */
+/** What a character can look like: the checks of public.tree_characters (migrations tree_characters, tree_buzz_cut). Every choice is open to everyone. */
 export const LOOKS_OF = {
   gender: ["woman", "man"],
-  hair: ["bald", "short", "curly", "bun", "ponytail", "long", "braids"],
+  hair: ["bald", "buzz", "short", "curly", "bun", "ponytail", "long", "braids"],
   hairColour: ["black", "brown", "auburn", "blond", "grey"],
   skin: ["fair", "olive", "caramel", "brown", "deep"],
   outfit: ["trousers", "shorts", "skirt", "dress"],

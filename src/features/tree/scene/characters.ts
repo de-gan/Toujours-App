@@ -40,7 +40,7 @@ function keyOf(look: Look): Record<string, ColorName> {
   const bare = look.outfit !== "trousers";
   const key: Record<string, ColorName> = {
     s, S, u, t, T, l, L, m: t,
-    ...(look.hair === "bald" ? { h: s, H: shine } : { h, H }),
+    ...(look.hair === "bald" ? { h: s, H: shine } : look.hair === "buzz" ? { h: H, H } : { h, H }),
     ...(look.sleeves === "long" ? { a: t, A: u } : { a: s, A: S }),
     ...(bare ? { N: s, n: S } : { N: L, n: l }),
     ...(look.outfit === "dress" ? { Q: t, q: u } : { Q: L, q: l }),
@@ -91,6 +91,14 @@ const LYING = [
 
 /* ------------------------------------------------------------------- hair */
 
+/** A buzz cut follows the skull: a thin cap in the lighter tone, as the scalp shows through, fading into the skin at the sides. */
+const BUZZ = new Map<readonly string[], readonly string[]>([
+  [HEAD.front, ["..hhhhh..", ".hhhhhhh.", ".SsssssS.", ".ssesess.", ".krsssrk.", ".kksSskk."]],
+  [HEAD.rest, ["..hhhhh..", ".hhhhhhh.", ".SsssssS.", ".ssSsSss.", ".krsssrk.", ".kksSskk."]],
+  [HEAD.side, [".hhhhh..", "hhhhhhh.", "hhSssss.", "SSssses.", "kkSssss.", "kk.sS..."]],
+  ...LYING.map((rows) => [rows, rows.map((r) => r.replace("shsshhk", "shssshk").replace("sesshHh", "sessshh").replace("srshHh.", "srsshh."))] as const),
+]);
+
 type View = "front" | "side" | "lying";
 /** Drawn before the head, or after it; (dx, dy) from the head's corner (the whole body's when lying). */
 type Lock = { rows: string[]; dx: number; dy: number; behind?: true };
@@ -123,7 +131,8 @@ const wide = (rows: readonly string[]) => Math.max(...rows.map((r) => r.length))
 const part = (rows: readonly string[], key: Sprite["key"], x: number, y: number, flip = false): Part => ({ s: { rows, key }, x, y, flip });
 
 /** A head (or a lying body) with its hair, its corner at (x, y). */
-function haired(look: Look, view: View, rows: readonly string[], key: Sprite["key"], x: number, y: number, flip = false): Part[] {
+function haired(look: Look, view: View, full: readonly string[], key: Sprite["key"], x: number, y: number, flip = false): Part[] {
+  const rows = (look.hair === "buzz" && BUZZ.get(full)) || full;
   const locks = (HAIR[look.hair]?.[view] ?? []).map((l) => ({ behind: l.behind, part: part(l.rows, key, flip ? x + wide(rows) - l.dx - wide(l.rows) : x + l.dx, y + l.dy, flip) }));
   return [...locks.filter((l) => l.behind).map((l) => l.part), part(rows, key, x, y, flip), ...locks.filter((l) => !l.behind).map((l) => l.part)];
 }

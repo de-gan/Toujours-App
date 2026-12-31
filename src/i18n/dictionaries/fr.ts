@@ -1520,7 +1520,7 @@ const fr: Dictionary = {
       notYet: "{name} n’a pas encore choisi son personnage.",
       groups: { gender: "Genre", hair: "Coiffure", hairColour: "Couleur des cheveux", skin: "Teint", outfit: "Vêtements", sleeves: "Manches", top: "Couleur du haut", dress: "Couleur de la robe", trousers: "Couleur du pantalon", shorts: "Couleur du short", skirt: "Couleur de la jupe" },
       gender: { woman: "Femme", man: "Homme" },
-      hair: { bald: "Chauve", short: "Courts", curly: "Bouclés", bun: "Chignon", ponytail: "Queue", long: "Longs", braids: "Tresses" },
+      hair: { bald: "Chauve", buzz: "Rasés", short: "Courts", curly: "Bouclés", bun: "Chignon", ponytail: "Queue", long: "Longs", braids: "Tresses" },
       hairColour: { black: "Noir", brown: "Brun", auburn: "Auburn", blond: "Blond", grey: "Gris" },
       skin: { fair: "Clair", olive: "Olive", caramel: "Caramel", brown: "Brun", deep: "Foncé" },
       outfit: { trousers: "Pantalon", shorts: "Short", skirt: "Jupe", dress: "Robe" },

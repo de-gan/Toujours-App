@@ -1513,7 +1513,7 @@ const en = {
       notYet: "{name} hasn’t chosen a character yet.",
       groups: { gender: "Gender", hair: "Hair", hairColour: "Hair colour", skin: "Skin tone", outfit: "Clothes", sleeves: "Sleeves", top: "Top colour", dress: "Dress colour", trousers: "Trousers colour", shorts: "Shorts colour", skirt: "Skirt colour" },
       gender: { woman: "Woman", man: "Man" },
-      hair: { bald: "Bald", short: "Short", curly: "Curly", bun: "Bun", ponytail: "Ponytail", long: "Long", braids: "Braids" },
+      hair: { bald: "Bald", buzz: "Buzz cut", short: "Short", curly: "Curly", bun: "Bun", ponytail: "Ponytail", long: "Long", braids: "Braids" },
       hairColour: { black: "Black", brown: "Brown", auburn: "Auburn", blond: "Blond", grey: "Grey" },
       skin: { fair: "Fair", olive: "Olive", caramel: "Caramel", brown: "Brown", deep: "Deep" },
       outfit: { trousers: "Trousers", shorts: "Shorts", skirt: "Skirt", dress: "Dress" },

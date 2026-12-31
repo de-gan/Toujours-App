@@ -17,7 +17,7 @@ declare
   v_msgs bigint;
   good constant text[] := array['woman', 'braids', 'brown', 'caramel', 'trousers', 'long', 'cream', 'denim'];
   look text[];
-  choices constant jsonb := '[["woman","man"],["bald","short","curly","bun","ponytail","long","braids"],["black","brown","auburn","blond","grey"],["fair","olive","caramel","brown","deep"],["trousers","shorts","skirt","dress"],["long","short"],["cream","burgundy","rose","gold","sage","blue","lilac","charcoal"],["denim","navy","sand","olive","burgundy","white"]]';
+  choices constant jsonb := '[["woman","man"],["bald","buzz","short","curly","bun","ponytail","long","braids"],["black","brown","auburn","blond","grey"],["fair","olive","caramel","brown","deep"],["trousers","shorts","skirt","dress"],["long","short"],["cream","burgundy","rose","gold","sage","blue","lilac","charcoal"],["denim","navy","sand","olive","burgundy","white"]]';
   call constant text := 'select public.tree_save_character($1[1],$1[2],$1[3],$1[4],$1[5],$1[6],$1[7],$1[8])';
 begin
   insert into auth.users (id, email, aud, role)
