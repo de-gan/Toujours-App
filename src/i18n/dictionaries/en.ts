@@ -871,7 +871,7 @@ const en = {
       between: "between {a} and {b}",
       near: "Close enough to meet for coffee.",
       timeApart: { same: "Same time", ahead: "{name} is {hours} ahead", behind: "{name} is {hours} behind" },
-      setPrompt: "Choose the city you’re in to see the distance between you. It’s set by hand, never tracked.",
+      setPrompt: "Choose the city you’re in to see the distance between you. Only the city is kept, never where you are.",
       waitingPartner: "{name} hasn’t shared a city yet.",
       notSharing: "Share your city to see the distance.",
       manage: "Your city",
@@ -885,6 +885,16 @@ const en = {
       dialogTitle: "Your city",
       dialogBody:
         "Only the name you type is sent to a city search service. What’s saved is the city centre, not where you are.",
+      /** In the iOS app only. */
+      iphone: {
+        label: "Use my iPhone’s location",
+        hint: "Updates your city when you open Toujours, never in the background. Apple names the city from your approximate position.",
+        finding: "Finding your city…",
+        saved: "Your city: {city}",
+        failed: "Your city couldn’t be found. Try again, or search for it below.",
+        denied: "Location is turned off for Toujours in your iPhone’s Settings. You can still search for your city below.",
+        openSettings: "Open iPhone Settings",
+      },
       searchLabel: "City",
       searchPlaceholder: "Search for a city…",
       searching: "Searching…",

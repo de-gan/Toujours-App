@@ -14,6 +14,7 @@
  *   location: each person writes only their own row.
  * - The other person's screen updates through Realtime.
  */
+import type { z } from "zod";
 import { getMemberContext } from "@/features/auth/context";
 import { registerUploadedAsset, removeMediaIfUnused, sweepUnusedMedia } from "@/features/media/server/assets";
 import { isLocale } from "@/i18n/config";
@@ -25,6 +26,7 @@ import {
   answerSchema,
   bucketItemSchema,
   checkInSchema,
+  citySchema,
   completionSchema,
   dayToTimestamp,
   drawSchema,
@@ -34,6 +36,7 @@ import {
   type AnswerInput,
   type BucketItemInput,
   type CheckInInput,
+  type CityInput,
   type CompletionInput,
   type DrawInput,
   type LocationInput,
@@ -300,21 +303,40 @@ export async function findPlaces(query: string, locale: string): Promise<ActionR
   return places ? { ok: true, data: places } : fail("searchFailed");
 }
 
+const cityColumns = ({ label, latitude, longitude, timezone }: z.output<typeof citySchema>) => ({
+  location_label: label,
+  // Never more precise than a city centre needs.
+  latitude: Math.round(latitude * 100) / 100,
+  longitude: Math.round(longitude * 100) / 100,
+  timezone,
+});
+
+/** The iPhone is in another city. Only for someone who still has one set; sharing stays as it was. */
+export async function keepCity(input: CityInput): Promise<ActionResult<null>> {
+  const ctx = await getMemberContext();
+  if (!ctx) return fail("notSignedIn");
+  const parsed = citySchema.safeParse(input);
+  if (!parsed.success) return fail("invalidInput");
+  const { data, error } = await ctx.supabase
+    .from("member_locations")
+    .update(cityColumns(parsed.data))
+    .eq("user_id", ctx.member.id)
+    .select("id");
+  if (error) return fail("failed", error);
+  return data?.length ? done : fail("notFound");
+}
+
 export async function saveLocation(input: LocationInput): Promise<ActionResult<null>> {
   const ctx = await getMemberContext();
   if (!ctx) return fail("notSignedIn");
   const parsed = locationSchema.safeParse(input);
   if (!parsed.success) return fail("invalidInput");
-  const { label, latitude, longitude, timezone, sharing } = parsed.data;
+  const { sharing } = parsed.data;
   const { error } = await ctx.supabase.from("member_locations").upsert(
     {
       space_id: ctx.member.spaceId,
       user_id: ctx.member.id,
-      location_label: label,
-      // Never more precise than a city centre needs.
-      latitude: Math.round(latitude * 100) / 100,
-      longitude: Math.round(longitude * 100) / 100,
-      timezone,
+      ...cityColumns(parsed.data),
       share_distance: sharing,
     },
     { onConflict: "space_id,user_id" },

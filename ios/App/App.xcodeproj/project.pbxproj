@@ -20,6 +20,7 @@
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		7A0000000000000000000005 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0000000000000000000006 /* AppLock.swift */; };
 		7A0000000000000000000008 /* PushInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0000000000000000000009 /* PushInfo.swift */; };
+		7A000000000000000000000A /* CityFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A000000000000000000000B /* CityFinder.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +40,7 @@
 		7A0000000000000000000006 /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		7A0000000000000000000007 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		7A0000000000000000000009 /* PushInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushInfo.swift; sourceTree = "<group>"; };
+		7A000000000000000000000B /* CityFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityFinder.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -78,6 +80,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				7A0000000000000000000006 /* AppLock.swift */,
 				7A0000000000000000000009 /* PushInfo.swift */,
+				7A000000000000000000000B /* CityFinder.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -175,6 +178,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				7A0000000000000000000005 /* AppLock.swift in Sources */,
 				7A0000000000000000000008 /* PushInfo.swift in Sources */,
+				7A000000000000000000000A /* CityFinder.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 			);

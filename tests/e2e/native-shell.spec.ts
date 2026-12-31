@@ -121,6 +121,14 @@ test.describe("in a browser", () => {
     await expect(page.getByRole("checkbox", { name: /^Notes/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Allow notifications" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "App lock" })).toHaveCount(0);
+    // A city is only searched for: a browser never offers the iPhone's location.
+    await page.goto("/en/together");
+    const city = page.getByRole("button", { name: /^(Your city|Choose my city)$/ });
+    await expect(async () => {
+      await city.click();
+      await expect(page.getByRole("dialog").getByLabel("City", { exact: true })).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    await expect(page.getByRole("checkbox", { name: /iPhone’s location/ })).toHaveCount(0);
   });
 });
 

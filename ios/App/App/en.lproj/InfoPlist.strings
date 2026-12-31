@@ -1,5 +1,6 @@
-/* Shown by iOS the first time the camera or the photos are used. */
+/* Shown by iOS the first time each of these is used. */
 "NSCameraUsageDescription" = "To take a photo for a coloring page or your wishes.";
 "NSPhotoLibraryUsageDescription" = "To turn your photos into coloring pages, or add them to your wishes.";
 "NSPhotoLibraryAddUsageDescription" = "To save your finished colorings to your photos.";
 "NSFaceIDUsageDescription" = "To unlock Toujours, if you turn on the lock.";
+"NSLocationWhenInUseUsageDescription" = "To fill in your city, so you can see how far apart you are. Only the city is kept.";
