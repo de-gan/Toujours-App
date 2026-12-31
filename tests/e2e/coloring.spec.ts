@@ -137,7 +137,7 @@ test.describe("cancelling a photo, on the design page", () => {
   test("cancel forgets the photo and its settings, at either step", async ({ page }) => {
     const response = await page.goto("/en/design/coloring");
     test.skip(response?.status() === 404, "the design page only exists in development");
-    const choose = page.getByRole("button", { name: /^Choose a photo/ });
+    const choose = page.getByRole("button", { name: /^Choose a photo One clear/ });
     const cancel = page.getByRole("button", { name: "Cancel", exact: true });
 
     await choosePhoto(page);
@@ -325,7 +325,7 @@ test.describe.serial("in the test couple's book", () => {
 
       await page.getByRole("button", { name: "Cancel", exact: true }).click();
       answer();
-      await expect(page.getByRole("button", { name: /^Choose a photo/ })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("button", { name: /^Choose a photo One clear/ })).toBeVisible({ timeout: 20_000 });
       await other.reload();
       await expect(other.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(other.getByText(title)).toHaveCount(0);
