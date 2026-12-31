@@ -2,15 +2,14 @@ import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { getI18n } from "@/i18n/server";
 import { cn } from "@/lib/utils";
-import { coloringPath, createPath, creationsPath } from "../paths";
+import { coloringPath, finishedPath } from "../paths";
 
-/** The book's title, and its three parts as links: each is a page of its own. */
-export async function ColoringHeader({ current }: { current: "discover" | "creations" | "create" }) {
+/** The book's title, and its two parts as links: what is under way, and what is finished. */
+export async function ColoringHeader({ current }: { current: "going" | "finished" }) {
   const { locale, t } = await getI18n();
   const tabs = [
-    { id: "discover", href: coloringPath(locale) },
-    { id: "creations", href: creationsPath(locale) },
-    { id: "create", href: createPath(locale) },
+    { id: "going", href: coloringPath(locale) },
+    { id: "finished", href: finishedPath(locale) },
   ] as const;
   return (
     <>

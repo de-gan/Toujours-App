@@ -93,7 +93,7 @@ test.describe("in the app", () => {
     test("Settings and the welcome letter don't mention it, and no present is sent to Home", async ({ page }) => {
       await page.goto("/en/settings");
       await expect(page.getByRole("checkbox", { name: /^Letters/ })).toBeVisible();
-      await expect(page.getByRole("checkbox", { name: /^Presents/ })).toBeHidden();
+      await expect(page.getByRole("checkbox", { name: /^Presents/ })).toHaveCount(0);
 
       const home = await (await page.goto("/en"))!.text();
       expect(home).not.toMatch(/\\"kind\\":\\"present\\"/);
@@ -115,8 +115,12 @@ test.describe("in a browser", () => {
     await expect(page).toHaveURL(/\/en\/surprises$/);
     await expect(tabs(page)).toHaveCount(6);
     await expect(page.locator("html")).not.toHaveAttribute("data-shell");
+    // Notifications are the iPhone's: a browser keeps the choices, and offers nothing to allow.
     await page.goto("/en/settings");
-    await expect(page.getByRole("checkbox", { name: /^Presents/ })).toBeVisible();
+    await expect(page.getByText("Notifications arrive in the Toujours app on your iPhone.")).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /^Notes/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Allow notifications" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "App lock" })).toHaveCount(0);
   });
 });
 

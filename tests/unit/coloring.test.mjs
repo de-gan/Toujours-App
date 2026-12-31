@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { ColoringStore } from "../../src/features/coloring/client/store.ts";
-import { CATEGORY_IDS, ILLUSTRATION_CATEGORY, ILLUSTRATION_IDS, REGIONS_MAX } from "../../src/features/coloring/constants.ts";
+import { ILLUSTRATION_IDS, REGIONS_MAX } from "../../src/features/coloring/constants.ts";
 import { MIN_RADIUS, PRESETS, PRESET_IDS, convertPhoto } from "../../src/features/coloring/convert/convert.ts";
 import en from "../../src/i18n/dictionaries/en.ts";
 import fr from "../../src/i18n/dictionaries/fr.ts";
@@ -27,7 +27,7 @@ function assertPage(page, name) {
   assert.ok(page.regions.length <= REGIONS_MAX);
 }
 
-test("every illustration has its drawing, thumbnail, category and both titles", () => {
+test("every illustration has its drawing, thumbnail and both titles", () => {
   const stats = read(`${DATA}/stats.json`);
   assert.deepEqual(readdirSync(`${DATA}/data`).sort(), ILLUSTRATION_IDS.map((id) => `${id}.json`).sort());
   for (const id of ILLUSTRATION_IDS) {
@@ -36,10 +36,6 @@ test("every illustration has its drawing, thumbnail, category and both titles", 
     assert.deepEqual(stats[id], { w: page.w, h: page.h, regions: page.regions.length, colors: page.palette.length });
     assert.ok(existsSync(`public/coloring/${id}.svg`), id);
     assert.ok(en.coloring.illustrations[id] && fr.coloring.illustrations[id], id);
-  }
-  for (const category of CATEGORY_IDS) {
-    assert.ok(Object.values(ILLUSTRATION_CATEGORY).includes(category), `${category} is empty`);
-    assert.ok(en.coloring.categories[category] && fr.coloring.categories[category]);
   }
 });
 

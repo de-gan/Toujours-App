@@ -71,7 +71,7 @@ src/
     design/                living style guide and art review pages (404 in production)
     (space)/               AppShell + <Suspense><MemberGate>: every private section
       page.tsx             Home
-      coloring/  coloring/creations/  coloring/create/  coloring/[workId]   (/canvas and /memories redirect here)
+      coloring/  coloring/finished/  coloring/create/  coloring/[workId]   (/canvas and /memories redirect here)
       letters/  letters/notes/  letters/new/  letters/[letterId]/(edit)
       together/  together/check-ins/  together/connection/
       surprises/  surprises/manage/[presentId]
@@ -87,10 +87,12 @@ src/
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
 supabase/
-  migrations/              50 forward-only migrations, all applied to production
+  functions/push/          sends notifications to Apple; no database access (Deno, outside tsconfig)
+  migrations/              51 forward-only migrations, all applied to production
   tests/tree/              2 SQL suites: the shared tree, and the characters
   tests/world/             10 SQL suites for the retired world, whose database objects remain
   tests/coloring/          1 SQL suite, run the same way
+  tests/push/              1 SQL suite: notifications
   baseline/                schema snapshot from 2026-12-11 (stale: predates 17 migrations)
   bootstrap/               bootstrap_space.sql (administrator creates a space)
   config.jsonc             pulled from production; never `config push` from a stale copy
@@ -101,7 +103,7 @@ ios/                       its Xcode project; mobile/www/ is its offline page
 docs/                      architecture, database, design, feature docs (git-ignored!)
 ```
 
-Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media, settings, surprises, together, tree, welcome`. Each keeps UI, data access, validation and business logic apart. New work follows the same shape.
+Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media, push, settings, surprises, together, tree, welcome`. Each keeps UI, data access, validation and business logic apart. New work follows the same shape.
 
 ### 3.3 Data access and state
 
@@ -141,17 +143,17 @@ Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Lette
 | Section | What exists | Key data |
 |---|---|---|
 | **Home** | A greeting, then each person's own arrangement of widgets: main countdown, other countdowns, daily affirmation, moods, distance, Daily Connection, wishes (bucket list), shared monthly calendar, coming up, and Our Tree. Edit mode: add, remove, resize (small/medium/large), reorder with dnd-kit. Each widget streams on its own and sizes itself with container queries. | `home_layouts` (one row per user, owner-only RLS, `save_home_layout`; no row means `DEFAULT_LAYOUT`), registry `features/home/widgets/registry.ts` |
-| **Coloring** | A coloring book (it replaced the Canvas on 2026-12-30): illustrations and photos turned into numbered pages, filled by tapping. Private until its owner shares it (a new photo page offers that, ticked by default), then both color it live. Conversion runs on the device. The Canvas and the old gallery were retired, but their tables remain and must not be dropped or renamed. `docs/COLORING.md` | `coloring_pages`, `coloring_works`, `coloring_*()`; `boards`, `board_items` (kept in case the Canvas returns); `albums`, `memories`, `memory_albums` (legacy) |
+| **Coloring** | A coloring book (it replaced the Canvas on 2026-12-30): illustrations and photos turned into numbered pages, filled by tapping. New ones are shared from the start (a photo page's box can be unticked) and both color them live; the owner can stop sharing. One page holds "New" and everything in progress; finished ones have their own tab. Conversion runs on the device. The Canvas and the old gallery were retired, but their tables remain and must not be dropped or renamed. `docs/COLORING.md` | `coloring_pages`, `coloring_works`, `coloring_*()`; `boards`, `board_items` (kept in case the Canvas returns); `albums`, `memories`, `memory_albums` (legacy) |
 | **Letters** | Kinds and occasions, scheduled (`publish_at`) and locked (`unlock_at`) letters, sealed envelopes, author-only edits, read receipts. **Note jars** under `/letters/notes`: sealed notes drawn one at a time. | `letters` + `letter_translations` (title and body live here, `is_source = true`), `letter_reads`, `list_sealed_letters()`, `save_letter()`; `jar_notes`, `draw_jar_note()` |
 | **Together** | Mood check-ins, the shared bucket list, the distance strip (coordinates never sent to the partner), Daily Connection, Check-ins, Conversation Cards. | `mood_checkins`, `bucket_list_items`, `member_locations`, `get_together_distance()`, `connection_*`, `conversation_*` |
 | **Countdowns and calendar** | Several countdowns with one main; shared events with types, location and yearly repeats. The calendar also shows the derived anniversary, sealed letters and presents. | `events` (+ `show_countdown`, `is_main`, `repeats_yearly`), `set_main_countdown()` |
 | **Affirmation** | One shared daily affirmation per space ("reveal another" is personal and not recorded). | `affirmations`, `affirmation_days`, `daily_affirmation()` |
 | **Surprises** | The owner's workshop (`/surprises/manage`) and the stage where presents appear, unlock and are opened. Each present is **one** experience of nine types (letter, photo, media, quiz, puzzle, scratch, wheel, mystery, lesson). A lesson is a long message, then quiz questions (answers checked like a quiz's), then a closing message; it replaced the fortune cookie (migration `20270101120000_present_lesson`). The Christmas theme is the current one. | `surprises` (`present_type`), `surprise_items.config` (validated by `experiences/schemas.ts`), `surprise_item_secrets` (owner-only), `check_present_answer()` |
 | **Our Tree** | One shared tree, watered once a day by either partner (§5). | `trees`, `tree_waterings`, `tree_ledger`, `tree_*()`; 45 `world*` tables (retired, never drop) |
-| **Settings** | Name, language, theme, distance unit, city, notification choices (stored only), password, the Face ID lock (iOS app only, kept on that iPhone), owner-only space settings (read-only for the partner, D-1), leaving Toujours (`delete_my_account()`). | `profiles`, `user_preferences`, `couple_spaces` |
+| **Settings** | Name, language, theme, distance unit, city, notification choices and reminder time (allowing them: iOS app only), password, the Face ID lock (iOS app only, kept on that iPhone), owner-only space settings (read-only for the partner, D-1), leaving Toujours (`delete_my_account()`). | `profiles`, `user_preferences`, `couple_spaces` |
 
 - **Not surfaced:** the `games`, `game_*` and `home_updates` tables exist without a UI. Don't build on them without asking.
-- **Notifications:** not built. Settings stores choices in `user_preferences.notification_preferences` (`letters`, `surprises`, `reunion`, `moods`, `memories`; a missing key means yes). There is no service worker, no Web Push and no email notification. **[PLANNED]** in `docs/mobile/native-plan.md` §13.
+- **Notifications:** the database side is live but **switched off** (migration `20270108120000`: `push_devices`, `notification_outbox`, `push_settings.on_since`, and `push_tick()`, run by `pg_cron` once a minute: the one approved job). The app side is built (`features/push/`, `lib/native/push.ts`, `ios/App/App/PushInfo.swift`; texts in `supabase/functions/push/messages.ts`): the iPhone registers at each launch once iOS allows it, and signing out removes it. Settings stores choices in `user_preferences.notification_preferences` (news: `letters`, `notes`, `moods`, `connection`, `countdowns`, `memories`, a missing key means yes; `reminder_mood`, `reminder_connection`, `reminder_tree`, a missing key means no) and `reminder_time`. There is no service worker, no Web Push and no email notification. See `docs/mobile/native-plan.md` §13.0.
 - **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/tree`) are the living style guide and review pages. They call `notFound()` in production. `/design/tree` is the real tree page in memory, at any age, light and seed; `/design/tree/demo` slides through the days to come, and tries a proposed shop and visiting animals (phases 2 and 3).
 - Open Phase 2 decisions are in `docs/phase-2/architecture.md` §9.
 
@@ -183,7 +185,7 @@ One shared, ever-growing pixel-art tree. It replaced Our Little World (garden, h
 
 Permissions that must not change:
 - Both members view all shared content and can create colorings.
-- A coloring is private until its owner shares it; both then fill it, and only its owner shares or removes it.
+- A new coloring is shared by default; both fill a shared one, and only its owner shares, unshares or removes it. A private one is never shown to the partner.
 - Users edit and delete only their own uploaded media.
 - Only a letter's author edits or deletes it.
 - Only the owner edits Surprises; the partner experiences them.
@@ -273,7 +275,7 @@ Full detail: `docs/ARCHITECTURE.md` §10 and `docs/DATABASE.md` §3 (policy help
 - **Rendering:** memoize what's passed to dnd-kit, keep static art server-rendered, and avoid page-wide rerenders on pointer moves (the coloring camera uses transforms).
 - **Animation:** CSS `transform`/`opacity`, only a few elements moving at once, paused in hidden tabs, stopped under reduced motion. Nothing runs continuously when idle. Music (Web Audio) is created only on a press and never autoplays.
 - **Database:** one RPC per action returning the snapshot; per-request `cache` for shared reads; indexes for policy lookups; no N+1 signed-URL calls.
-- **Realtime:** one channel per page per concern, signals only, debounced re-reads, paused while hidden. **No polling and no background processes.** Time-based state is computed lazily from timestamps.
+- **Realtime:** one channel per page per concern, signals only, debounced re-reads, paused while hidden. **No polling and no background processes** (except `push_tick()`, for notifications). Time-based state is computed lazily from timestamps.
 - **Mobile:** verify on a 375 px phone (and 320 px) and in the Pixel 7 Playwright project. Measure idle network (it should be 0 requests) after changes to live surfaces.
 
 ---

@@ -40,6 +40,8 @@ const nextConfig: NextConfig = {
         destination: "/:lang/coloring",
         permanent: false,
       })),
+      // My creations became the coloring book's first page (finished ones have their own).
+      { source: "/:lang(en|fr)/coloring/creations", destination: "/:lang/coloring", permanent: false },
       { source: "/:lang(en|fr)/world/:path*", destination: "/:lang/tree", permanent: false },
     ];
   },

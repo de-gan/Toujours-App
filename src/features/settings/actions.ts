@@ -23,13 +23,15 @@ import { defaultLocale, isLocale } from "@/i18n/config";
 import { requireSupabaseEnv } from "@/lib/supabase/env";
 import type { Database } from "@/lib/supabase/database.types";
 import { removePrivateColorings } from "@/features/coloring/server/leave";
-import { saveDisplayPreferences } from "./server/display-preferences";
+import { forgetPhone } from "@/features/push/server/phone";
+import { readDisplayPreferences, saveDisplayPreferences } from "./server/display-preferences";
 import { rememberTheme } from "./server/theme";
 import {
   deleteAccountSchema,
   displayNameSchema,
   notificationsSchema,
   passwordChangeSchema,
+  reminderTimeSchema,
   spaceSettingsSchema,
   themeSchema,
   type DeleteAccountInput,
@@ -103,9 +105,26 @@ export async function saveNotifications(input: unknown): Promise<ActionResult> {
   if (!ctx) return fail("notSignedIn");
   const parsed = notificationsSchema.safeParse(input);
   if (!parsed.success) return fail("invalidInput");
+  const { member, supabase } = ctx;
+  // Merged, not replaced: older choices nothing sends any more stay as they were.
+  const current = await supabase.from("user_preferences").select("notification_preferences").eq("user_id", member.id).maybeSingle();
+  if (current.error) return fail("failed", current.error);
+  const { data, error } = await supabase
+    .from("user_preferences")
+    .update({ notification_preferences: { ...readDisplayPreferences(current.data?.notification_preferences), ...parsed.data } })
+    .eq("user_id", member.id)
+    .select("user_id");
+  return error || !data?.length ? fail("failed", error) : done;
+}
+
+export async function saveReminderTime(input: unknown): Promise<ActionResult> {
+  const ctx = await getMemberContext();
+  if (!ctx) return fail("notSignedIn");
+  const parsed = reminderTimeSchema.safeParse(input);
+  if (!parsed.success) return fail("invalidInput");
   const { data, error } = await ctx.supabase
     .from("user_preferences")
-    .update({ notification_preferences: parsed.data })
+    .update({ reminder_time: parsed.data })
     .eq("user_id", ctx.member.id)
     .select("user_id");
   return error || !data?.length ? fail("failed", error) : done;
@@ -209,6 +228,7 @@ export async function deleteAccount(input: DeleteAccountInput, locale: unknown):
   // Colorings kept private always go, and so do the photos kept with them.
   if (!deleteContent && !(await removePrivateColorings(supabase, member))) return fail("failed");
 
+  await forgetPhone(supabase);
   const { error } = await supabase.rpc("delete_my_account", { p_delete_content: deleteContent });
   if (error) return fail("failed", error);
 

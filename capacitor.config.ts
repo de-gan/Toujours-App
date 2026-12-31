@@ -30,6 +30,8 @@ const config: CapacitorConfig = {
     SplashScreen: { launchShowDuration: 4000, launchFadeOutDuration: 250 },
     // SwiftUI makes room for the keyboard (ios/App/App/App.swift). The plugin's own resizing has no effect there.
     Keyboard: { resize: KeyboardResize.None },
+    // Nothing is shown over the open app: its pages already update themselves.
+    PushNotifications: { presentationOptions: [] },
   },
 };
 

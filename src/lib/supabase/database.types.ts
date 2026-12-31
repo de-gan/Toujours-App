@@ -1655,6 +1655,67 @@ export type Database = {
           },
         ]
       }
+      notification_outbox: {
+        Row: {
+          attempts: number
+          created_at: string
+          dedupe_key: string
+          event: string
+          happened_at: string
+          id: string
+          last_error: string | null
+          parts: string[]
+          recipient_id: string
+          request_id: number | null
+          space_id: string
+          status: string
+          subject_id: string | null
+          tried_at: string | null
+          push_applies: boolean | null
+        }
+        ComputedFields: "push_applies"
+        Insert: {
+          attempts?: number
+          created_at?: string
+          dedupe_key: string
+          event: string
+          happened_at: string
+          id?: string
+          last_error?: string | null
+          parts?: string[]
+          recipient_id: string
+          request_id?: number | null
+          space_id: string
+          status?: string
+          subject_id?: string | null
+          tried_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string
+          event?: string
+          happened_at?: string
+          id?: string
+          last_error?: string | null
+          parts?: string[]
+          recipient_id?: string
+          request_id?: number | null
+          space_id?: string
+          status?: string
+          subject_id?: string | null
+          tried_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_outbox_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "couple_spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1680,6 +1741,53 @@ export type Database = {
           preferred_language?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      push_devices: {
+        Row: {
+          created_at: string
+          environment: string
+          id: string
+          last_seen_at: string
+          timezone: string
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          environment: string
+          id?: string
+          last_seen_at?: string
+          timezone: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          environment?: string
+          id?: string
+          last_seen_at?: string
+          timezone?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_settings: {
+        Row: {
+          on_since: string | null
+          only_row: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          on_since?: string | null
+          only_row?: boolean
+        }
+        Update: {
+          on_since?: string | null
+          only_row?: boolean
         }
         Relationships: []
       }
@@ -2188,6 +2296,7 @@ export type Database = {
         Row: {
           display_preferences: NonNullable<Json>
           notification_preferences: NonNullable<Json>
+          reminder_time: string
           timezone: string
           updated_at: string
           user_id: string
@@ -2196,6 +2305,7 @@ export type Database = {
         Insert: {
           display_preferences?: NonNullable<Json>
           notification_preferences?: NonNullable<Json>
+          reminder_time?: string
           timezone?: string
           updated_at?: string
           user_id: string
@@ -2203,6 +2313,7 @@ export type Database = {
         Update: {
           display_preferences?: NonNullable<Json>
           notification_preferences?: NonNullable<Json>
+          reminder_time?: string
           timezone?: string
           updated_at?: string
           user_id?: string
@@ -4455,7 +4566,28 @@ export type Database = {
       my_space_id: { Args: Record<PropertyKey, never>; Returns: string }
       only_boolean_values: { Args: { p: Json }; Returns: boolean }
       path_space_id: { Args: { p_name: string }; Returns: string }
+      push_applies: {
+        Args: {
+          o: Omit<
+            Database["public"]["Tables"]["notification_outbox"]["Row"],
+            Database["public"]["Tables"]["notification_outbox"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      push_collect: { Args: { p_from: string }; Returns: undefined }
+      push_reaches: { Args: { p_at: string; p_user: string }; Returns: boolean }
+      push_settle: {
+        Args: { p_content: string; p_request: number }
+        Returns: undefined
+      }
+      push_tick: { Args: Record<PropertyKey, never>; Returns: number }
+      push_wants: { Args: { p_key: string; p_user: string }; Returns: boolean }
       realtime_topic_space: { Args: { p_topic: string }; Returns: string }
+      register_push_device: {
+        Args: { p_environment: string; p_timezone: string; p_token: string }
+        Returns: undefined
+      }
       save_conversation_card: {
         Args: { p_card: string; p_saved: boolean }
         Returns: Json
@@ -4514,6 +4646,7 @@ export type Database = {
       tree_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       tree_today: { Args: { p_space: string }; Returns: string }
       tree_water: { Args: Record<PropertyKey, never>; Returns: Json }
+      unregister_push_device: { Args: { p_token: string }; Returns: undefined }
       world_announce: {
         Args: { p_kind: string; p_space: string }
         Returns: number

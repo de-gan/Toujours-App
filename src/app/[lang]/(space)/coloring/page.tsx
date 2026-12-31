@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/layout/page-loading";
 import { requireMember } from "@/features/auth/session";
-import { Discover } from "@/features/coloring/components/discover";
+import { Gallery } from "@/features/coloring/components/gallery";
 import { ColoringHeader } from "@/features/coloring/components/header";
 import { loadWorks } from "@/features/coloring/server/queries";
 import { getI18n } from "@/i18n/server";
@@ -13,15 +13,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.coloring.title };
 }
 
-/** The colouring book: the illustrations to choose from, and how far you are with each. */
-async function DiscoverContent() {
+/** The colouring book: a place for a new one, then everything under way (RLS decides whose). */
+async function ColoringContent() {
   const { locale } = await getI18n();
   const member = await requireMember(locale);
   const works = await loadWorks(await createSupabaseServerClient(), member);
   return (
     <>
-      <ColoringHeader current="discover" />
-      <Discover works={works} />
+      <ColoringHeader current="going" />
+      <Gallery view="going" works={works} spaceId={member.spaceId} />
     </>
   );
 }
@@ -29,7 +29,7 @@ async function DiscoverContent() {
 export default function ColoringPage() {
   return (
     <Suspense fallback={<PageLoading />}>
-      <DiscoverContent />
+      <ColoringContent />
     </Suspense>
   );
 }

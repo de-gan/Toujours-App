@@ -23,6 +23,9 @@ export const notificationsSchema = z.object(
   >,
 );
 
+/** The daily reminder's time, as a time field gives it. */
+export const reminderTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
 /** A real calendar day, YYYY-MM-DD, not in the future (checked against `today`). */
 const pastDay = (today: string) =>
   z

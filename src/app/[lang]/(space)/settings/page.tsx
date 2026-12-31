@@ -6,6 +6,7 @@ import { PageLoading } from "@/components/layout/page-loading";
 import { getSpacePeople } from "@/features/auth/people";
 import { requireMember } from "@/features/auth/session";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
+import { PushPermission } from "@/features/push/components/push-permission";
 import { AccountForm } from "@/features/settings/components/account-form";
 import { AppLockSetting } from "@/features/settings/components/app-lock-setting";
 import { CitySetting } from "@/features/settings/components/city-setting";
@@ -61,8 +62,8 @@ async function SettingsContent() {
         <ThemeChoice theme={settings.theme} />
       </SettingsGroup>
       <SettingsGroup id="settings-notifications" title={ts.notifications}>
-        <p className="max-w-measure text-small text-ink-soft">{t.settings.notifications.intro}</p>
-        <NotificationChoices notifications={settings.notifications} partnerName={partnerName} />
+        <PushPermission />
+        <NotificationChoices notifications={settings.notifications} reminderTime={settings.reminderTime} partnerName={partnerName} />
       </SettingsGroup>
       <SettingsGroup id="settings-space" title={ts.space}>
         <SpaceSettings space={settings.space} partnerName={partnerName} />

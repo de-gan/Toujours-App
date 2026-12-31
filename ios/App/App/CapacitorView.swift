@@ -13,5 +13,7 @@ public struct CapacitorView: UIViewControllerRepresentable {
 final class BridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppLockPlugin())
+        bridge?.registerPluginInstance(PushInfoPlugin())
+        if let bridge { LaunchTap.shared.pass(to: bridge.notificationRouter) }
     }
 }

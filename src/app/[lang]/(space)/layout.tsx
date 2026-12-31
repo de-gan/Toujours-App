@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { PageLoading } from "@/components/layout/page-loading";
 import { MemberGate } from "@/features/auth/components/member-gate";
+import { PushPhone } from "@/features/push/components/push-phone";
 
 /**
  * The shared space: every section a couple uses day to day.
@@ -16,6 +17,7 @@ export default function SpaceLayout({ children }: LayoutProps<"/[lang]">) {
       <Suspense fallback={<PageLoading />}>
         <MemberGate>{children}</MemberGate>
       </Suspense>
+      <PushPhone />
     </AppShell>
   );
 }
