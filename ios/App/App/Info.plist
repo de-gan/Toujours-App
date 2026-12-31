@@ -23,9 +23,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>To take a photo for your canvas, your wishes or your stars.</string>
+	<string>To take a photo for a coloring page or your wishes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>To add your photos to your canvas, your wishes or your stars.</string>
+	<string>To turn your photos into coloring pages, or add them to your wishes.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>To save your finished colorings to your photos.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

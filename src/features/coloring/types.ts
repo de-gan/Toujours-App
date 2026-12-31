@@ -47,3 +47,6 @@ export type ColoringError =
 export type ColoringResult<T> = { ok: true; data: T } | { ok: false; error: ColoringError };
 
 export type { Page, PresetId };
+
+/** A photo page just saved, and whether the partner can already color it. */
+export type SavedPage = { id: string; shared: boolean };

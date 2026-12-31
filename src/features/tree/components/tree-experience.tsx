@@ -21,6 +21,7 @@ import type { TreeState } from "../model";
 import type { TreePerson, TreeResult, WaterResult } from "../types";
 import { LOOKS } from "../scene/characters";
 import { companyAt } from "../scene/people";
+import { companySafe } from "../scene/portrait";
 import { CharacterPicture, LookEditor } from "./look-editor";
 import { Fact, ScenePanel } from "./panel";
 import { TreeCanvas } from "./tree-canvas";
@@ -49,6 +50,8 @@ export function TreeExperience({ initial, io, me, partner, spaceId, className }:
   const [notice, setNotice] = useState<{ text: string; tone: "good" | "error" } | null>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  /** The editor leaves the picture only part of the screen, so it comes closer. */
+  const [near, setNear] = useState(false);
   /** Your character while you are changing it; null when it is as saved. */
   const [draft, setDraft] = useState<Look | null>(null);
   /** You have just chosen how you look, so this once it isn't left to chance. */
@@ -128,6 +131,7 @@ export function TreeExperience({ initial, io, me, partner, spaceId, className }:
     const looks = [{ id: me.id, look: shown }, { id: partner?.id ?? "", look: theirs }].sort((a, b) => (a.id < b.id ? -1 : 1)).flatMap((c) => c.look ?? []);
     return companyAt({ seed: tree.seed, cycles: tree.cycles, growth, today: clock.today, phase: clock.phase, looks, always: editing || arrived });
   }, [tree, growth, clock.today, clock.phase, me.id, partner?.id, shown, theirs, editing, arrived]);
+  const safe = useMemo(() => (editing && near && tree && company ? companySafe(growth, tree.cycles, company.extras) : undefined), [editing, near, tree, company, growth]);
   const there = !company ? "" : shown && theirs ? w.people[company.pose.id as "lying"] : shown ? w.people.you : interpolate(w.people.partner, { name: partner?.name ?? "" });
 
   const today = tree?.watered_today ?? null;
@@ -143,6 +147,7 @@ export function TreeExperience({ initial, io, me, partner, spaceId, className }:
           tree={tree ? { seed: tree.seed, cycles: tree.cycles, damp: today !== null } : null}
           phase={clock.phase}
           paused={hidden}
+          safe={safe}
           extras={company?.extras}
           overlay={pouring ? (picture, view) => <Watering picture={picture} view={view} /> : undefined}
         />
@@ -155,7 +160,7 @@ export function TreeExperience({ initial, io, me, partner, spaceId, className }:
             <span className="font-serif text-body leading-tight">{tree.stage ? w.stages[tree.stage] : w.title}</span>
           </button>
           <div className="flex shrink-0 gap-2">
-            <button ref={dresser} type="button" aria-label={w.looks.title} title={w.looks.title} aria-expanded={editing} onClick={() => { setOpen(false); setNotice(null); setEditing(true); }} className={cn(chip, "w-11 cursor-pointer justify-center px-0 transition-colors duration-200 hover:bg-paper")}>
+            <button ref={dresser} type="button" aria-label={w.looks.title} title={w.looks.title} aria-expanded={editing} onClick={() => { setOpen(false); setNotice(null); setNear(window.matchMedia("(width < 40rem)").matches); setEditing(true); }} className={cn(chip, "w-11 cursor-pointer justify-center px-0 transition-colors duration-200 hover:bg-paper")}>
               <UserRound aria-hidden strokeWidth={1.5} className="size-[1.125rem] shrink-0 text-ink-soft" />
             </button>
             <p className={cn(chip, "numerals-tabular")}>

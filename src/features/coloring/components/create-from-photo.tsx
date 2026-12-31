@@ -16,7 +16,7 @@ import { Field, Input } from "@/components/ui/field";
 import { prepareFile } from "@/features/media/client/prepare";
 import { removeObjects, uploadPhoto } from "@/features/media/client/upload";
 import { useI18n } from "@/i18n/client";
-import { plural } from "@/i18n/format";
+import { interpolate, plural } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { savePhotoPage } from "../actions";
 import { Converter, drawPage, readCrop, type Crop, type Pixels } from "../client/converter";
@@ -24,7 +24,7 @@ import { THUMB_MAX, TITLE_MAX } from "../constants";
 import { PRESETS, PRESET_IDS, type PresetId } from "../convert/convert";
 import type { Page } from "../geometry";
 import { workPath } from "../paths";
-import type { ColoringResult } from "../types";
+import type { ColoringResult, SavedPage } from "../types";
 import type { SavePageInput } from "../schemas";
 import { CropFrame } from "./crop-frame";
 
@@ -44,14 +44,17 @@ function thumbnail(page: Page): string | null {
 export function CreateFromPhoto({
   spaceId,
   userId,
+  partner,
   save = savePhotoPage,
   onSaved,
 }: {
   spaceId: string;
   userId: string;
+  /** The other person's name; null while there is nobody to share with. */
+  partner: string | null;
   /** The design page keeps pages in memory instead. */
-  save?: (input: SavePageInput) => Promise<ColoringResult<string>>;
-  onSaved?: (id: string, page: Page, photo: File | null) => void;
+  save?: (input: SavePageInput) => Promise<ColoringResult<SavedPage>>;
+  onSaved?: (id: string, page: Page, photo: File | null, shared: boolean) => void;
 }) {
   const { locale, t } = useI18n();
   const tc = t.coloring;
@@ -71,6 +74,7 @@ export function CreateFromPhoto({
   const [view, setView] = useState<"finished" | "outline">("finished");
   const [title, setTitle] = useState("");
   const [untitled, setUntitled] = useState(false);
+  const [share, setShare] = useState(true);
   const [keepPhoto, setKeepPhoto] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -111,6 +115,7 @@ export function CreateFromPhoto({
     setFailed(false);
     setSettings((old) => ({ ...old, ...next }));
   };
+  const sharing = share && partner !== null;
   const working = Boolean(pixels) && !failed && result?.for !== settings;
 
   const submit = async () => {
@@ -131,11 +136,12 @@ export function CreateFromPhoto({
         kept = upload.photo;
         uploaded = [kept.path, ...Object.entries(kept.derivatives).map(([variant, extension]) => `${upload.photo.path}.${variant}.${extension}`)];
       }
-      const saved = await save({ title, preset: result.for.preset, page: result.page, thumb, photo: kept });
+      const saved = await save({ title, preset: result.for.preset, page: result.page, thumb, share: sharing, photo: kept });
       if (!saved.ok) return void toast.error(tc.errors[saved.error]);
       uploaded = [];
-      if (onSaved) onSaved(saved.data, result.page, keepPhoto ? file : null);
-      else router.push(workPath(locale, saved.data));
+      if (sharing && !saved.data.shared) toast.error(tc.create.shareFailed);
+      if (onSaved) onSaved(saved.data.id, result.page, keepPhoto ? file : null, saved.data.shared);
+      else router.push(workPath(locale, saved.data.id));
     } catch {
       toast.error(t.media.uploadErrors.network);
     } finally {
@@ -260,7 +266,8 @@ export function CreateFromPhoto({
         <Field label={tc.create.name} error={untitled && !title.trim() ? tc.create.nameNeeded : undefined}>
           {(control) => <Input {...control} value={title} maxLength={TITLE_MAX} placeholder={tc.create.namePlaceholder} onChange={(event) => setTitle(event.target.value)} />}
         </Field>
-        <Check label={tc.create.keep} hint={tc.create.keepHint} checked={keepPhoto} onChange={setKeepPhoto} />
+        {partner !== null ? <Check label={interpolate(tc.create.share, { name: partner })} hint={tc.create.shareHint} checked={share} onChange={setShare} /> : null}
+        <Check label={tc.create.keep} hint={sharing ? tc.create.keepSharedHint : tc.create.keepHint} checked={keepPhoto} onChange={setKeepPhoto} />
         <Button size="lg" onClick={submit} disabled={!result || working || saving}>{saving ? tc.create.saving : tc.create.save}</Button>
       </div>
     </div>

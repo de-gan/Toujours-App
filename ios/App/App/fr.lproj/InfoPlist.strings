@@ -1,3 +1,4 @@
 /* Shown by iOS the first time the camera or the photos are used. */
-"NSCameraUsageDescription" = "Pour prendre une photo pour votre toile, vos envies ou vos étoiles.";
-"NSPhotoLibraryUsageDescription" = "Pour ajouter vos photos à votre toile, vos envies ou vos étoiles.";
+"NSCameraUsageDescription" = "Pour prendre une photo à colorier, ou pour vos envies.";
+"NSPhotoLibraryUsageDescription" = "Pour faire de vos photos des coloriages, ou les ajouter à vos envies.";
+"NSPhotoLibraryAddUsageDescription" = "Pour enregistrer vos coloriages terminés dans vos photos.";

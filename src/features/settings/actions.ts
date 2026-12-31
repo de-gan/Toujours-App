@@ -22,6 +22,7 @@ import { MEDIA_BUCKET } from "@/features/media/constants";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { requireSupabaseEnv } from "@/lib/supabase/env";
 import type { Database } from "@/lib/supabase/database.types";
+import { removePrivateColorings } from "@/features/coloring/server/leave";
 import { saveDisplayPreferences } from "./server/display-preferences";
 import { rememberTheme } from "./server/theme";
 import {
@@ -204,6 +205,9 @@ export async function deleteAccount(input: DeleteAccountInput, locale: unknown):
       if (error) return fail("failed", error);
     }
   }
+
+  // Colorings kept private always go, and so do the photos kept with them.
+  if (!deleteContent && !(await removePrivateColorings(supabase, member))) return fail("failed");
 
   const { error } = await supabase.rpc("delete_my_account", { p_delete_content: deleteContent });
   if (error) return fail("failed", error);

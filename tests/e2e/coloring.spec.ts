@@ -41,8 +41,12 @@ async function fill(page: Page, times: number) {
 }
 
 async function choosePhoto(page: Page) {
-  await page.locator('input[type="file"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from(await samplePhoto(page), "base64") });
-  await expect(page.getByRole("application")).toBeVisible();
+  const buffer = Buffer.from(await samplePhoto(page), "base64");
+  // A photo chosen before the page has hydrated goes unnoticed: choose it again.
+  await expect(async () => {
+    await page.locator('input[type="file"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer });
+    await expect(page.getByRole("application")).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 test.describe("on the design page", () => {
@@ -162,6 +166,12 @@ test.describe.serial("in the test couple's book", () => {
       await a.getByRole("button", { name: "Turn it into a page" }).click();
       await expect(a.getByText(/\d+ areas · \d+ colors/)).toBeVisible({ timeout: 30_000 });
       await a.getByLabel("Title").fill(title);
+      // Shared unless they say otherwise; the photo's hint follows.
+      const share = a.getByRole("checkbox", { name: /^Share it with/ });
+      await expect(share).toBeChecked();
+      await expect(a.getByText("for both of you")).toBeVisible();
+      await share.uncheck();
+      await expect(a.getByText("Only you see it, unless you share the coloring.")).toBeVisible();
       await a.getByRole("button", { name: "Save and start coloring" }).click();
       await a.waitForURL(/\/coloring\/[0-9a-f-]{36}$/, { timeout: 45_000 });
       path = new URL(a.url()).pathname;
@@ -226,6 +236,31 @@ test.describe.serial("in the test couple's book", () => {
         await expect(a.getByRole("link", { name: title })).toHaveCount(0);
         await expect(a.locator("[data-coloring-screen]").filter({ visible: true })).toHaveCount(0);
       }
+      await Promise.all([a.context().close(), b.context().close()]);
+    }
+  });
+
+  test("a photo page is shared from the start when the box stays ticked", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const [a, b] = await Promise.all([signIn(browser, "a"), signIn(browser, "b")]);
+    const title = `Ours ${Date.now()}`;
+    let path = "";
+    try {
+      await a.goto("/en/coloring/create");
+      await choosePhoto(a);
+      await a.getByRole("button", { name: "Turn it into a page" }).click();
+      await expect(a.getByText(/\d+ areas · \d+ colors/)).toBeVisible({ timeout: 30_000 });
+      await a.getByLabel("Title").fill(title);
+      await a.getByRole("button", { name: "Save and start coloring" }).click();
+      await a.waitForURL(/\/coloring\/[0-9a-f-]{36}$/, { timeout: 45_000 });
+      path = new URL(a.url()).pathname;
+      await b.goto("/en/coloring/creations");
+      await b.getByText(title).click();
+      await expect(b.locator("[data-coloring-screen]")).toBeVisible();
+      await a.getByRole("button", { name: "More", exact: true }).click();
+      await expect(a.getByRole("button", { name: /^Stop sharing with/ })).toBeVisible();
+    } finally {
+      if (path) await remove(a, path);
       await Promise.all([a.context().close(), b.context().close()]);
     }
   });

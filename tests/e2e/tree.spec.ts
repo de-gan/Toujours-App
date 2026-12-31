@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
-import { signedOut } from "./credentials";
+import { signedOut, worldCredentials } from "./credentials";
 
 /**
  * Our Tree. Watering is once a day and pays a Dewdrop, so the rules are
@@ -121,6 +121,32 @@ test.describe("on the tree's review page", () => {
     await scene.getByRole("button", { name: "Water the tree" }).click();
     await expect(scene.getByText("You watered it today.")).toBeVisible();
     await expect.poll(() => running(page)).toBe(0);
+  });
+});
+
+test.describe("in the test couple's space", () => {
+  test.use({ storageState: signedOut });
+
+  test("coming back to the tree reads it again", async ({ page }, testInfo) => {
+    test.skip(!worldCredentials || testInfo.project.name !== "mobile", "the phone run, with the world test couple");
+    await page.goto("/en/sign-in");
+    await page.getByLabel("Email").fill(worldCredentials!.a.email);
+    await page.locator('input[type="password"]').fill(worldCredentials!.a.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL(/\/(en|fr)$/, { timeout: 30_000 });
+    const tab = async (path: string) => {
+      await page.locator(`nav a[href="${path}"]`).filter({ visible: true }).first().click();
+      await page.waitForURL((url) => url.pathname === path);
+    };
+    await page.goto("/en");
+    await tab("/en/tree");
+    await expect(page.locator("[data-scene] canvas").first()).toBeVisible({ timeout: 30_000 });
+    await tab("/en");
+    await expect(page.locator("[data-scene]").filter({ visible: true })).toHaveCount(0);
+    // The page was kept while you were away and heard nothing: your partner may have watered.
+    const read = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/en/tree");
+    await tab("/en/tree");
+    await read;
   });
 });
 
