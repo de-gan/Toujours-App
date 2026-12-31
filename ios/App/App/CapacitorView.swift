@@ -14,6 +14,7 @@ final class BridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppLockPlugin())
         bridge?.registerPluginInstance(PushInfoPlugin())
+        bridge?.registerPluginInstance(CityFinderPlugin())
         if let bridge { LaunchTap.shared.pass(to: bridge.notificationRouter) }
     }
 }

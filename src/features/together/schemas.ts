@@ -127,6 +127,9 @@ export const locationSchema = z.object({
     .nullable(),
   sharing: z.boolean(),
 });
+/** The city alone, found by the iPhone: whether it is shared stays as it was. */
+export const citySchema = locationSchema.omit({ sharing: true });
+export type CityInput = z.input<typeof citySchema>;
 export type LocationInput = z.input<typeof locationSchema>;
 
 /** A completion day is stored as midday UTC, so it reads as the same day everywhere. */

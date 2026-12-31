@@ -3,8 +3,8 @@
 /**
  * The distance between you, as a strip at the top of Together: the number,
  * the two cities at either end of a small arc, and the time it is in each.
- * Your city, and whether you share it, are set in the "Your city" dialog. Locations are set by hand (a city
- * centre), never tracked. The partner's city and the distance arrive only
+ * Your city, and whether you share it, are set in the "Your city" dialog. A location is a
+ * city centre, chosen by hand or, in the iOS app, found by the iPhone when Toujours is opened. The partner's city and the distance arrive only
  * while you both share (get_together_distance); coordinates never leave
  * their owner's row.
  */
@@ -21,8 +21,10 @@ import { useI18n } from "@/i18n/client";
 import { intlLocale, type Locale } from "@/i18n/config";
 import { formatNumber, interpolate } from "@/i18n/format";
 import { findPlaces, removeLocation, saveLocation, setLocationSharing } from "../actions";
+import { rememberAutoCity } from "../client/auto-city";
 import { useMinute } from "../client/use-minute";
 import type { DistanceView, Place } from "../types";
+import { IphoneCity } from "./iphone-city";
 
 type Person = { name: string; ink: PartnerInk };
 
@@ -230,6 +232,8 @@ export function CityDialog({
         setError(t.together.errors[result.error]);
         return;
       }
+      // Chosen by hand: the iPhone no longer decides.
+      rememberAutoCity(null);
       setQuery("");
       setPlaces(null);
       onOpenChange(false);
@@ -245,7 +249,10 @@ export function CityDialog({
           <div className="flex flex-col gap-4 border-b border-line pb-6">
             <p className="flex flex-wrap items-baseline justify-between gap-3">
               <span className="font-serif text-subheading text-ink">{mine.label}</span>
-              <Button variant="quiet" size="sm" disabled={saving} onClick={() => run(removeLocation, td.removed)}>
+              <Button variant="quiet" size="sm" disabled={saving} onClick={() => {
+                  rememberAutoCity(null);
+                  run(removeLocation, td.removed);
+                }}>
                 {td.remove}
               </Button>
             </p>
@@ -267,6 +274,15 @@ export function CityDialog({
             </label>
           </div>
         ) : null}
+        <IphoneCity
+          key={mine ? "set" : "none"}
+          sharing={sharing}
+          disabled={saving}
+          onSaved={(message) => {
+            onOpenChange(false);
+            onChanged(message);
+          }}
+        />
         <Field label={td.searchLabel}>
           {(control) => (
             <Input

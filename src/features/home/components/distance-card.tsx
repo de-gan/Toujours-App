@@ -3,8 +3,8 @@
 /**
  * The distance between you, on Home: the number (in the space's unit, the
  * other beside it), and an arc from one city to the other, each in its
- * person's ink with the time there. Cities are set by hand (a city centre,
- * never tracked), here, on Together or in Settings; the partner's city and
+ * person's ink with the time there. A city is a centre, set by
+ * hand or by the iPhone (IphoneCity), here, on Together or in Settings; the partner's city and
  * the distance arrive only while you both share (get_together_distance).
  * Nothing is shown that either of you hasn't set.
  *

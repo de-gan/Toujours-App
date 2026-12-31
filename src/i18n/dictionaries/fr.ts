@@ -872,7 +872,7 @@ const fr: Dictionary = {
       near: "Assez près pour prendre un café ensemble.",
       timeApart: { same: "Même heure", ahead: "{name} a {hours} d’avance", behind: "{name} a {hours} de retard" },
       setPrompt:
-        "Choisissez la ville où vous êtes pour voir la distance qui vous sépare. Elle se règle à la main, sans suivi.",
+        "Choisissez la ville où vous êtes pour voir la distance qui vous sépare. Seule la ville est enregistrée, jamais l’endroit où vous êtes.",
       waitingPartner: "{name} n’a pas encore partagé de ville.",
       notSharing: "Partagez votre ville pour voir la distance.",
       manage: "Votre ville",
@@ -886,6 +886,15 @@ const fr: Dictionary = {
       dialogTitle: "Votre ville",
       dialogBody:
         "Seul le nom saisi est envoyé à un service de recherche de villes. On enregistre le centre de la ville, pas l’endroit où vous êtes.",
+      iphone: {
+        label: "Utiliser la position de mon iPhone",
+        hint: "Votre ville se met à jour quand vous ouvrez Toujours, jamais en arrière-plan. Apple trouve son nom à partir de votre position approximative.",
+        finding: "Recherche de votre ville…",
+        saved: "Votre ville\u00a0: {city}",
+        failed: "Votre ville est introuvable. Réessayez, ou cherchez-la ci-dessous.",
+        denied: "La position est désactivée pour Toujours dans les Réglages de votre iPhone. Vous pouvez toujours chercher votre ville ci-dessous.",
+        openSettings: "Ouvrir les Réglages",
+      },
       searchLabel: "Ville",
       searchPlaceholder: "Rechercher une ville…",
       searching: "Recherche…",
