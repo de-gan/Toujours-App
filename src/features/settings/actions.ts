@@ -24,6 +24,7 @@ import { requireSupabaseEnv } from "@/lib/supabase/env";
 import type { Database } from "@/lib/supabase/database.types";
 import { removePrivateColorings } from "@/features/coloring/server/leave";
 import { forgetPhone } from "@/features/push/server/phone";
+import { cancelWidgetKey } from "@/features/widgets/server/key";
 import { readDisplayPreferences, saveDisplayPreferences } from "./server/display-preferences";
 import { rememberTheme } from "./server/theme";
 import {
@@ -229,6 +230,7 @@ export async function deleteAccount(input: DeleteAccountInput, locale: unknown):
   if (!deleteContent && !(await removePrivateColorings(supabase, member))) return fail("failed");
 
   await forgetPhone(supabase);
+  await cancelWidgetKey(supabase);
   const { error } = await supabase.rpc("delete_my_account", { p_delete_content: deleteContent });
   if (error) return fail("failed", error);
 

@@ -83,27 +83,28 @@ src/
   i18n/                    config, server/client helpers, format, dictionaries/{en,fr}.ts
   lib/supabase/            server, browser and proxy clients; env; generated database.types.ts
   lib/realtime/            join-channel.ts, use-live-refresh.ts
-  lib/native/              telling the iOS app from a browser (user agent) and what it leaves out; presentation only. Vibrations (`haptics.ts`) the city finder (`city.ts`) and the Face ID lock (`app-lock.ts`, native in `ios/App/App/AppLock.swift`)
+  lib/native/              telling the iOS app from a browser (user agent) and what it leaves out; presentation only. Vibrations (`haptics.ts`), the widgets (`widgets.ts`), the city finder (`city.ts`) and the Face ID lock (`app-lock.ts`, native in `ios/App/App/AppLock.swift`)
   lib/                     log.ts motion.ts use-now.ts use-time-zone.ts utils.ts
   styles/globals.css       every design token
 supabase/
   functions/push/          sends notifications to Apple; no database access (Deno, outside tsconfig)
-  migrations/              52 forward-only migrations, all applied to production
+  migrations/              53 forward-only migrations, all applied to production
   tests/tree/              2 SQL suites: the shared tree, and the characters
   tests/world/             10 SQL suites for the retired world, whose database objects remain
   tests/coloring/          1 SQL suite, run the same way
   tests/push/              1 SQL suite: notifications
+  tests/widgets/           1 SQL suite: the Home Screen widgets' keys and what they may read
   baseline/                schema snapshot from 2026-12-11 (stale: predates 17 migrations)
   bootstrap/               bootstrap_space.sql (administrator creates a space)
   config.jsonc             pulled from production; never `config push` from a stale copy
 tests/e2e/                 Playwright specs + auth.setup.ts
 tests/unit/                node --test suites (the tree, its pixel engine)
 capacitor.config.ts        the iOS app: a Capacitor shell that loads www.toujours.live (docs/mobile/native-plan.md §11)
-ios/                       its Xcode project; mobile/www/ is its offline page
+ios/                       its Xcode project (`App/ToujoursWidgets/`: the Home Screen widgets, SwiftUI); mobile/www/ is its offline page
 docs/                      architecture, database, design, feature docs (git-ignored!)
 ```
 
-Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media, push, settings, surprises, together, tree, welcome`. Each keeps UI, data access, validation and business logic apart. New work follows the same shape.
+Features are `affirmation, auth, coloring, countdowns, home, jar, letters, media, push, settings, surprises, together, tree, welcome, widgets`. Each keeps UI, data access, validation and business logic apart. New work follows the same shape.
 
 ### 3.3 Data access and state
 
@@ -147,13 +148,14 @@ Primary navigation (`components/layout/navigation.tsx`): **Home, Together, Lette
 | **Letters** | Kinds and occasions, scheduled (`publish_at`) and locked (`unlock_at`) letters, sealed envelopes, author-only edits, read receipts. **Note jars** under `/letters/notes`: sealed notes drawn one at a time. | `letters` + `letter_translations` (title and body live here, `is_source = true`), `letter_reads`, `list_sealed_letters()`, `save_letter()`; `jar_notes`, `draw_jar_note()` |
 | **Together** | Mood check-ins, the shared bucket list, the distance strip (coordinates never sent to the partner; a city is chosen by hand or, in the iOS app, kept up to date from the iPhone's approximate location, only while the app is open and only as a city centre), Daily Connection, Check-ins, Conversation Cards. | `mood_checkins`, `bucket_list_items`, `member_locations`, `get_together_distance()`, `connection_*`, `conversation_*` |
 | **Countdowns and calendar** | Several countdowns with one main; shared events with types, location and yearly repeats. The calendar also shows the derived anniversary, sealed letters and presents. | `events` (+ `show_countdown`, `is_main`, `repeats_yearly`), `set_main_countdown()` |
-| **Affirmation** | One shared daily affirmation per space ("reveal another" is personal and not recorded). | `affirmations`, `affirmation_days`, `daily_affirmation()` |
+| **Affirmation** | One shared daily affirmation per space ("reveal another" changes it for both). | `affirmations`, `affirmation_days`, `daily_affirmation()` |
 | **Surprises** | The owner's workshop (`/surprises/manage`) and the stage where presents appear, unlock and are opened. Each present is **one** experience of nine types (letter, photo, media, quiz, puzzle, scratch, wheel, mystery, lesson). A lesson is a long message, then quiz questions (answers checked like a quiz's), then a closing message; it replaced the fortune cookie (migration `20270101120000_present_lesson`). The Christmas theme is the current one. | `surprises` (`present_type`), `surprise_items.config` (validated by `experiences/schemas.ts`), `surprise_item_secrets` (owner-only), `check_present_answer()` |
 | **Our Tree** | One shared tree, watered once a day by either partner (§5). | `trees`, `tree_waterings`, `tree_ledger`, `tree_*()`; 45 `world*` tables (retired, never drop) |
 | **Settings** | Name, language, theme, distance unit, city, notification choices and reminder time (allowing them: iOS app only), password, the Face ID lock (iOS app only, kept on that iPhone), owner-only space settings (read-only for the partner, D-1), leaving Toujours (`delete_my_account()`). | `profiles`, `user_preferences`, `couple_spaces` |
 
 - **Not surfaced:** the `games`, `game_*` and `home_updates` tables exist without a UI. Don't build on them without asking.
 - **Notifications:** sending is **on** since 2026-12-31 (off: set `push_settings.on_since` to null; migration `20270108120000`: `push_devices`, `notification_outbox`, `push_settings.on_since`, and `push_tick()`, run by `pg_cron` once a minute: the one approved job). The app side is built (`features/push/`, `lib/native/push.ts`, `ios/App/App/PushInfo.swift`; texts in `supabase/functions/push/messages.ts`): the iPhone registers at each launch once iOS allows it, and signing out removes it. Settings stores choices in `user_preferences.notification_preferences` (news: `letters`, `notes`, `moods`, `connection`, `countdowns`, `memories`, a missing key means yes; `reminder_mood`, `reminder_connection`, `reminder_tree`, a missing key means no) and `reminder_time`. There is no service worker, no Web Push and no email notification. See `docs/mobile/native-plan.md` §13.0.
+- **Home Screen widgets** (iOS app; partner's mood without its note, main countdown, distance, the day's affirmation): `ios/App/ToujoursWidgets/`. They ask by themselves with a key of their own: `widget_state(key)`, the only function `anon` may call (migration `20270110120000`; `features/widgets/`, `lib/native/widgets.ts`, `ios/App/App/WidgetBridge.swift`). Signing out cancels the key. Their moods, icons and colours are copies: `tests/unit/widgets.test.mjs`. See `docs/mobile/native-plan.md` §12.3.
 - **Development-only pages** (`/[lang]/design`, `/design/coloring`, `/design/christmas`, `/design/tree`) are the living style guide and review pages. They call `notFound()` in production. `/design/tree` is the real tree page in memory, at any age, light and seed; `/design/tree/demo` slides through the days to come, and tries a proposed shop and visiting animals (phases 2 and 3).
 - Open Phase 2 decisions are in `docs/phase-2/architecture.md` §9.
 
@@ -308,7 +310,7 @@ npm run dev          # next dev (a long-running dev server on :3200 may belong t
 npm run typecheck    # tsc --noEmit (run `npx next typegen` first on a fresh checkout)
 npm run lint         # eslint
 npm run build        # next build (also validates Cache Components rules)
-npm run test:unit    # node --test tests/unit (the tree, its pixel engine)
+npm run test:unit    # node --test tests/unit (the tree, its pixel engine, the widgets' copies)
 npm run test:e2e     # playwright: setup → desktop (1440) and mobile (Pixel 7) projects; dev server on :3100
 npm run db:types     # regenerate database.types.ts from production
 ```

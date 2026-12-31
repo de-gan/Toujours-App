@@ -1,0 +1,9 @@
+/* The widget gallery. */
+"mood.name" = "Humeur";
+"mood.description" = "Comment va votre partenaire.";
+"countdown.name" = "Compte à rebours";
+"countdown.description" = "Le jour que vous attendez le plus.";
+"distance.name" = "Entre vous";
+"distance.description" = "La distance qui vous sépare.";
+"affirmation.name" = "Les mots du jour";
+"affirmation.description" = "L’affirmation du jour, la même pour vous deux.";
