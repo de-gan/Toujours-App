@@ -18,7 +18,7 @@ import { readWork, removeWork, saveFills, shareWork, startOver } from "../action
 import { saveImage } from "../client/save-image";
 import { ColoringStore, type Backend } from "../client/store";
 import { useColoring, useColoringLive } from "../client/use-coloring";
-import { coloringPath, creationsPath } from "../paths";
+import { coloringPath, finishedPath } from "../paths";
 import type { ColoringResult, OpenWork, WorkState } from "../types";
 import { Palette } from "./palette";
 import { Sheet, type SheetHandle } from "./sheet";
@@ -71,6 +71,8 @@ export function ColoringScreen({
   const completedAt = useColoring(store, (s) => s.completedAt);
   const percent = Math.floor((100 * filled) / total);
   const title = work.source.kind === "illustration" ? tc.illustrations[work.source.id] : work.source.title;
+  /** The tab this coloring is on now. */
+  const back = completedAt ? finishedPath(locale) : coloringPath(locale);
   const name = partner ?? t.together.someone;
 
   // The picture paints itself once more, only when it is finished while we watch.
@@ -133,7 +135,7 @@ export function ColoringScreen({
     act(async () => {
       const result = await backend.remove(store.id);
       if (!result.ok) return void failed(result.error);
-      router.replace(creationsPath(locale));
+      router.replace(back);
     });
   const download = () =>
     act(async () => {
@@ -154,7 +156,7 @@ export function ColoringScreen({
     <div data-coloring-screen className="fixed inset-0 z-45 flex flex-col bg-paper pt-[env(safe-area-inset-top)] text-ink">
       <header className="flex h-14 shrink-0 items-center gap-1 px-1.5">
         <Button asChild variant="quiet" size="icon" className="rounded-full px-0! hover:bg-ivory">
-          <Link href={work.mine || shared ? creationsPath(locale) : coloringPath(locale)} aria-label={tc.back}>
+          <Link href={back} aria-label={tc.back}>
             <ArrowLeft aria-hidden strokeWidth={1.4} className={icon} />
           </Link>
         </Button>

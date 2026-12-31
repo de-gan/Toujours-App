@@ -14,6 +14,7 @@
  */
 import { after } from "next/server";
 import { getMemberContext } from "@/features/auth/context";
+import { getSpacePeople } from "@/features/auth/people";
 import { registerUploadedAsset, removeMediaIfUnused, sweepUnusedMedia, type RegisteredAsset } from "@/features/media/server/assets";
 import { sweepOrphanedUploads } from "@/features/media/server/cleanup";
 import type { Supabase } from "@/features/media/server/media";
@@ -46,15 +47,46 @@ type StartArgs = Database["public"]["Functions"]["coloring_start"]["Args"];
 /** An illustration or a page. Generated argument types can't say that a parameter accepts null. */
 const start = (supabase: Supabase, args: { [K in keyof StartArgs]: StartArgs[K] | null }) => supabase.rpc("coloring_start", args as StartArgs);
 
-/** My colouring of an illustration: started now, or the one already under way. */
+/**
+ * A colouring of an illustration: the one already started (ours before mine,
+ * and left as it is), or a new one, shared with my partner from the start.
+ */
 export async function startIllustration(id: string): Promise<ColoringResult<string>> {
   const ctx = await getMemberContext();
   if (!ctx) return fail("notSignedIn");
   const parsed = illustrationSchema.safeParse(id);
   if (!parsed.success) return fail("invalidInput");
-  const { data, error } = await start(ctx.supabase, { p_illustration: parsed.data, p_page: null, p_regions: ILLUSTRATIONS[parsed.data].regions });
+  const { supabase, member } = ctx;
+
+  // RLS shows my own and the shared one, never a private one of my partner's.
+  const existing = () =>
+    supabase
+      .from("coloring_works")
+      .select("id")
+      .eq("space_id", member.spaceId)
+      .eq("illustration_id", parsed.data)
+      .order("shared", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+  const [{ data: found, error: findError }, { partner }] = await Promise.all([existing(), getSpacePeople(supabase, member)]);
+  if (findError) return fail("failed", findError);
+  if (found) return { ok: true, data: found.id };
+
+  const { data: work, error } = await start(supabase, { p_illustration: parsed.data, p_page: null, p_regions: ILLUSTRATIONS[parsed.data].regions });
   if (error) return refusal(error);
-  return { ok: true, data };
+  if (!partner) return { ok: true, data: work };
+
+  const { error: shareError } = await supabase.rpc("coloring_share", { p_work: work, p_shared: true });
+  if (!shareError) return { ok: true, data: work };
+  // Not shared after all: the empty one goes. If my partner started the same
+  // picture a moment before me, theirs is the one we colour.
+  const { error: removeError } = await supabase.rpc("coloring_remove", { p_work: work });
+  if (removeError) logError("coloring.startIllustration", removeError);
+  if (shareError.message.includes("coloring:exists")) {
+    const { data: ours } = await existing();
+    if (ours) return { ok: true, data: ours.id };
+  }
+  return refusal(shareError);
 }
 
 export async function saveFills(input: FillInput): Promise<ColoringResult<WorkState>> {

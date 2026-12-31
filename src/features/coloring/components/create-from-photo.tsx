@@ -9,7 +9,7 @@
  */
 import { ImagePlus, Minus, Plus, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Check } from "@/components/ui/choice";
@@ -142,6 +142,14 @@ export function CreateFromPhoto({
     setShare(true);
     setKeepPhoto(true);
   };
+  // Next may keep this page and show it again: once its photo is saved, it starts afresh.
+  const done = useRef(false);
+  const startAfresh = useEffectEvent(() => {
+    if (!done.current) return;
+    done.current = false;
+    reset();
+  });
+  useLayoutEffect(() => startAfresh(), []);
   const cancel = () => {
     if (!attempt.current) return reset();
     // The save takes back what it stored, then resets.
@@ -182,7 +190,10 @@ export function CreateFromPhoto({
       }
       if (sharing && !saved.data.shared) toast.error(tc.create.shareFailed);
       if (onSaved) onSaved(saved.data.id, result.page, keepPhoto ? file : null, saved.data.shared);
-      else router.push(workPath(locale, saved.data.id));
+      else {
+        done.current = true;
+        router.push(workPath(locale, saved.data.id));
+      }
     } catch {
       toast.error(t.media.uploadErrors.network);
     } finally {

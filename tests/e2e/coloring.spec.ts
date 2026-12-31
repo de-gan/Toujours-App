@@ -173,12 +173,15 @@ test.describe.serial("in the test couple's book", () => {
     return page;
   }
 
+  /** A coloring's card on the book's page (or on Finished). */
+  const card = (page: Page, title: string) => page.getByRole("link", { name: title }).filter({ visible: true });
+
   async function remove(page: Page, path: string) {
     await page.goto(path);
     await page.getByRole("button", { name: "More", exact: true }).click();
     await page.getByRole("button", { name: "Remove" }).click();
     await page.getByRole("dialog").last().getByRole("button", { name: "Remove" }).click();
-    await page.waitForURL(/\/coloring\/creations$/);
+    await page.waitForURL(/\/coloring(\/finished)?$/);
   }
 
   test("a photo page is private until shared, then both colour it, live", async ({ browser }) => {
@@ -213,7 +216,7 @@ test.describe.serial("in the test couple's book", () => {
       // Private: the partner sees neither the page nor its card.
       await b.goto(path);
       await expect(b.locator("[data-coloring-screen]")).toHaveCount(0);
-      await b.goto("/en/coloring/creations");
+      await b.goto("/en/coloring");
       await expect(b.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(b.getByText(title)).toHaveCount(0);
 
@@ -280,11 +283,20 @@ test.describe.serial("in the test couple's book", () => {
       await a.getByRole("button", { name: "Save and start coloring" }).click();
       await a.waitForURL(/\/coloring\/[0-9a-f-]{36}$/, { timeout: 45_000 });
       path = new URL(a.url()).pathname;
-      await b.goto("/en/coloring/creations");
+      await b.goto("/en/coloring");
       await b.getByText(title).click();
       await expect(b.locator("[data-coloring-screen]")).toBeVisible();
       await a.getByRole("button", { name: "More", exact: true }).click();
       await expect(a.getByRole("button", { name: /^Stop sharing with/ })).toBeVisible();
+      await a.keyboard.press("Escape");
+
+      // The next photo starts from nothing, without a reload.
+      await a.getByRole("link", { name: "Back", exact: true }).click();
+      await a.getByRole("button", { name: "New", exact: true }).click();
+      await a.getByRole("dialog").getByRole("link", { name: /^From a photo/ }).click();
+      await a.waitForURL(/\/coloring\/create$/);
+      await expect(a.getByRole("button", { name: /^Choose a photo One clear/ }).filter({ visible: true })).toBeVisible();
+      await expect(a.getByLabel("Title").filter({ visible: true })).toHaveCount(0);
     } finally {
       if (path) await remove(a, path);
       await Promise.all([a.context().close(), b.context().close()]);
@@ -320,7 +332,7 @@ test.describe.serial("in the test couple's book", () => {
       await page.getByRole("button", { name: "Save and start coloring" }).click();
       await stored;
       const other = await page.context().newPage();
-      await other.goto("/en/coloring/creations");
+      await other.goto("/en/coloring");
       await expect(other.getByText(title)).toBeVisible();
 
       await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -332,7 +344,7 @@ test.describe.serial("in the test couple's book", () => {
     } finally {
       answer();
       // Whatever failed above, leave nothing behind.
-      await page.goto("/en/coloring/creations");
+      await page.goto("/en/coloring");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const left = page.getByRole("link", { name: title });
       if (await left.count()) await remove(page, (await left.first().getAttribute("href"))!);
@@ -340,36 +352,84 @@ test.describe.serial("in the test couple's book", () => {
     }
   });
 
-  test("an illustration opened from Discover is kept in My creations", async ({ browser }) => {
-    test.setTimeout(90_000);
-    const page = await signIn(browser, "a");
+  test("New offers a photo or an illustration, which is shared from the start; only finished ones move", async ({ browser }) => {
+    test.setTimeout(150_000);
+    const [a, b] = await Promise.all([signIn(browser, "a"), signIn(browser, "b")]);
+    const title = "Autumn finds";
     let path = "";
     try {
-      await page.goto("/en/coloring");
-      await page.getByRole("button", { name: "Seasonal" }).click();
-      await expect(page.getByRole("button", { name: /^Peony/ })).toHaveCount(0);
-      await page.getByRole("button", { name: /^Autumn finds/ }).click();
-      await page.waitForURL(/\/coloring\/[0-9a-f-]{36}$/, { timeout: 30_000 });
-      path = new URL(page.url()).pathname;
-      await fill(page, 2);
-      await page.waitForTimeout(2500);
-      await page.getByRole("link", { name: "Back" }).click();
-      await page.waitForURL(/\/coloring\/creations$/);
-      await expect(page.getByRole("link", { name: /Autumn finds/ })).toContainText("% colored");
-      await expect(page.locator("[data-coloring-screen]").filter({ visible: true })).toHaveCount(0);
+      await a.goto("/en/coloring");
+      const tile = a.getByRole("button", { name: "New", exact: true });
+      await expect(tile).toBeVisible();
+      await expect(a.getByRole("navigation", { name: "Coloring book" }).getByRole("link")).toHaveText(["In progress", "Finished"]);
+      expect(await card(a, title).count(), "left over from an earlier run").toBe(0);
 
-      // Opened again without a reload: still there, and still saving.
-      await page.getByRole("link", { name: /Autumn finds/ }).click();
-      const screen = page.locator("[data-coloring-screen]").filter({ visible: true });
+      // From a photo, and back: the choice is closed again.
+      await tile.click();
+      await a.getByRole("dialog").getByRole("link", { name: /^From a photo/ }).click();
+      await a.waitForURL(/\/coloring\/create$/);
+      await a.getByRole("link", { name: "Coloring", exact: true }).filter({ visible: true }).first().click();
+      await a.waitForURL(/\/coloring$/);
+      await expect(a.getByRole("dialog")).toHaveCount(0);
+
+      await tile.click();
+      await a.getByRole("dialog").getByRole("button", { name: /^Autumn finds/ }).click();
+      await a.waitForURL(/\/coloring\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+      path = new URL(a.url()).pathname;
+      await fill(a, 2);
+      await a.waitForTimeout(2500);
+
+      // Shared without asking: the partner has it, and picking it from New opens the same one.
+      await b.goto("/en/coloring");
+      await expect(card(b, title)).toContainText("% colored");
+      await b.getByRole("button", { name: "New", exact: true }).click();
+      await b.getByRole("dialog").getByRole("button", { name: /^Autumn finds/ }).click();
+      await b.waitForURL((url) => url.pathname === path);
+
+      // Back in the book: the placeholder and a picture are the same size.
+      await a.getByRole("link", { name: "Back", exact: true }).click();
+      await a.waitForURL(/\/coloring$/);
+      await expect(card(a, title)).toContainText("% colored");
+      const [placeholder, picture] = [await tile.boundingBox(), await card(a, title).locator("img").boundingBox()];
+      expect(Math.abs(placeholder!.width - picture!.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(placeholder!.height - picture!.height)).toBeLessThanOrEqual(1);
+      await a.getByRole("link", { name: "Finished", exact: true }).click();
+      await a.waitForURL(/\/coloring\/finished$/);
+      await expect(a.getByRole("link", { name: "Finished", exact: true }).filter({ visible: true })).toHaveAttribute("aria-current", "page");
+      await expect(card(a, title)).toHaveCount(0);
+
+      // Opened again without a reload: still there, and still saving. Then finished: it moves.
+      await a.getByRole("link", { name: "In progress", exact: true }).filter({ visible: true }).click();
+      await card(a, title).click();
+      const screen = a.locator("[data-coloring-screen]").filter({ visible: true });
       await expect(screen).toHaveCount(1);
-      const before = await filledCount(page);
-      expect(before).toBeGreaterThan(0);
-      await fill(page, 1);
-      await page.waitForTimeout(2500);
-      await page.reload();
-      await expect.poll(() => filledCount(page)).toBe(before + 1);
+      expect(await filledCount(a)).toBeGreaterThan(0);
+      await fill(a, await a.locator("[data-area]").count());
+      await expect(a.getByRole("heading", { name: "Finished", exact: true })).toBeVisible();
+      await a.waitForTimeout(2500);
+      await a.getByRole("link", { name: "Back", exact: true }).click();
+      await a.waitForURL(/\/coloring\/finished$/);
+      await expect(card(a, title)).toBeVisible();
+      await a.goto("/en/coloring");
+      await expect(a.getByRole("button", { name: "New", exact: true })).toBeVisible();
+      await expect(card(a, title)).toHaveCount(0);
     } finally {
-      if (path) await remove(page, path);
+      if (path) await remove(a, path);
+      await Promise.all([a.context().close(), b.context().close()]);
+    }
+  });
+
+  test("in French at 320 px: the choice fits, and the old address still arrives", async ({ browser }) => {
+    const page = await signIn(browser, "b");
+    try {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto("/fr/coloring/creations");
+      await page.waitForURL(/\/fr\/coloring$/);
+      await page.getByRole("button", { name: "Nouveau", exact: true }).click();
+      await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(15);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      expect(await page.getByRole("dialog").evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBeLessThanOrEqual(0);
+    } finally {
       await page.context().close();
     }
   });

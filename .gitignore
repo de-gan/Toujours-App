@@ -23,6 +23,7 @@ docs/
 # misc
 .DS_Store
 *.pem
+*.p8
 npm-debug.log*
 
 # vercel

@@ -52,3 +52,7 @@ export function CardCaption({ title, detail, share, finished, shared, finishedLa
 }
 
 export const galleryGrid = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8 lg:gap-y-10";
+
+/** A place with no picture yet, exactly the size of one. */
+export const cardPlaceholder =
+  "flex aspect-[3/4] w-full flex-col items-center justify-center gap-3 rounded-media bg-ivory shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors duration-200 group-hover:bg-linen";
