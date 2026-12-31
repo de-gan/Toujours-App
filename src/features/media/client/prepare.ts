@@ -6,8 +6,9 @@
  *   GIF               no copies, so the animation is kept
  *   video             thumb + poster from a frame near the start
  *
- * Copies are re-encoded pixels, so they carry no EXIF (no GPS). The original
- * is kept untouched as the archive copy.
+ * Copies are re-encoded pixels, so they carry no EXIF (no GPS). A photo's
+ * original is kept as the archive copy, without where it was taken
+ * (strip-location.ts). Videos are kept as they are.
  */
 import {
   DERIVATIVE_SIZES,
@@ -23,6 +24,7 @@ import {
   type ImageMime,
   type VideoMime,
 } from "../constants";
+import { stripLocation } from "./strip-location";
 
 export type Derivative = { blob: Blob; ext: DerivativeExt };
 
@@ -90,6 +92,14 @@ async function prepareImage(file: File, mime: ImageMime): Promise<PreparedFile |
     // e.g. HEIC outside Safari: we couldn't show it in the gallery either.
     return "unreadable";
   }
+  let kept: File;
+  try {
+    const bytes = stripLocation(new Uint8Array(await file.arrayBuffer()));
+    kept = new File([bytes], file.name, { type: file.type, lastModified: file.lastModified });
+  } catch {
+    bitmap.close();
+    return "unreadable";
+  }
   const { width, height } = bitmap;
   const derivatives: PreparedFile["derivatives"] = {};
 
@@ -107,8 +117,8 @@ async function prepareImage(file: File, mime: ImageMime): Promise<PreparedFile |
   }
   bitmap.close();
 
-  const previewUrl = URL.createObjectURL(derivatives.thumb?.blob ?? file);
-  return { file, mime, isVideo: false, width, height, derivatives, previewUrl };
+  const previewUrl = URL.createObjectURL(derivatives.thumb?.blob ?? kept);
+  return { file: kept, mime, isVideo: false, width, height, derivatives, previewUrl };
 }
 
 function once(target: HTMLVideoElement, event: string, timeoutMs: number): Promise<boolean> {

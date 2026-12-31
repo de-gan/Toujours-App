@@ -11,6 +11,7 @@
  *   the drawing once.
  */
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, type Ref } from "react";
+import { haptic } from "@/lib/native/haptics";
 import { cn } from "@/lib/utils";
 import { Camera } from "../client/camera";
 import type { ColoringStore } from "../client/store";
@@ -163,16 +164,23 @@ export function Sheet({
     return hit === null || hit === undefined ? null : Number(hit);
   };
 
+  /** Fills an area, and lets the phone answer the touch. */
+  const fill = (area: number) => {
+    if (!store.fill(area)) return false;
+    haptic(store.snapshot.completedAt ? "success" : "tap");
+    return true;
+  };
+
   useGestures(frame, camera, (event) => {
     const { clientX: x, clientY: y } = event;
     if (store.snapshot.completedAt) return;
     const hit = areaAt(x, y);
-    if (hit !== null && store.fill(hit)) return;
+    if (hit !== null && fill(hit)) return;
     // Near a marked area counts as on it: small ones are easy to miss.
     for (const reach of FORGIVENESS) {
       for (let turn = 0; turn < 8; turn++) {
         const near = areaAt(x + reach * Math.cos((turn * Math.PI) / 4), y + reach * Math.sin((turn * Math.PI) / 4));
-        if (near !== null && store.fill(near)) return;
+        if (near !== null && fill(near)) return;
       }
     }
     if (hit !== null && !store.isFilled(hit)) {
@@ -222,7 +230,7 @@ export function Sheet({
       n: find,
       // Fills the area that N found, then moves on to the next.
       Enter: () => {
-        if (target.current !== null && store.fill(target.current)) {
+        if (target.current !== null && fill(target.current)) {
           target.current = null;
           find();
         } else find();

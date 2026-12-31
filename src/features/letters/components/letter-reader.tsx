@@ -26,6 +26,7 @@ import type { SpacePerson } from "@/features/auth/people";
 import { useI18n } from "@/i18n/client";
 import { formatRelativeDays, interpolate } from "@/i18n/format";
 import { duration, ease } from "@/lib/motion";
+import { haptic } from "@/lib/native/haptics";
 import { cn } from "@/lib/utils";
 import { deleteLetter, markLetterOpened } from "../actions";
 import { useTimeZone } from "@/lib/use-time-zone";
@@ -164,6 +165,7 @@ function RecipientView({
     // Recorded once; RLS accepts it only for a readable letter. A failure
     // doesn't stop the reading.
     void markLetterOpened(letter.id);
+    haptic("soft");
     setStage(reduce ? "open" : "opening");
   };
 

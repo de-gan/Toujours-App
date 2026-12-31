@@ -38,6 +38,8 @@ export const savePageSchema = z.object({
   preset: z.enum(PRESET_IDS),
   page: pageSchema,
   thumb: z.string().max(THUMB_MAX).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/),
+  /** Color it together from the start. */
+  share: z.boolean(),
   /** The original, when the person keeps it with the page. */
   photo: z
     .object({

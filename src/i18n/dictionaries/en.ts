@@ -615,7 +615,11 @@ const en = {
       name: "Title",
       namePlaceholder: "Us, last summer",
       nameNeeded: "Give it a title.",
+      share: "Share it with {name}",
+      shareHint: "You’ll color it together. Otherwise only you see it, and you can share it later.",
+      shareFailed: "Your page is saved, but not shared. Try again from its menu.",
       keep: "Keep the photo with it",
+      keepSharedHint: "It appears beside the finished picture, for both of you.",
       keepHint: "It appears beside the finished picture. Only you see it, unless you share the coloring.",
       save: "Save and start coloring",
       saving: "Saving…",
@@ -1556,6 +1560,14 @@ const en = {
       password: "Password",
       leave: "Leave Toujours",
     },
+    /** Only in the iOS app. */
+    lock: {
+      title: "App lock",
+      labels: { face: "Lock with Face ID", touch: "Lock with Touch ID", passcode: "Lock with your passcode", none: "Lock the app" },
+      hint: "Toujours asks when it opens, and after a minute away. On this iPhone only.",
+      noPasscode: "Set a passcode in your iPhone’s Settings first.",
+      unchanged: "The lock wasn’t changed.",
+    },
     account: {
       name: "Your name",
       nameHint: "How Toujours names you to your partner.",
@@ -1614,7 +1626,7 @@ const en = {
       kept: "Stays in the space for {name}, credited to “a former member”.",
       keptAlone: "You’re the only one in this space, so it will be deleted with everything in it.",
       deleteContent: "Delete everything I made too",
-      deleteContentHint: "Your memories and their photos and videos, letters you sent, albums, dates, wishes and presents.",
+      deleteContentHint: "Your memories and their photos and videos, colorings you started, letters you sent, albums, dates, wishes and presents.",
       nothingMade: "You haven’t added anything to the space.",
       made: {
         memories: { one: "{count} memory", other: "{count} memories" },

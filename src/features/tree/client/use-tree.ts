@@ -4,9 +4,10 @@
  * The tree on this screen: the last state the database returned. It is
  * re-read when your partner changes something (a signal on the private topic
  * `tree:{space}`: a kind and a version, never contents), when the day or the
- * light turns, and when the tab comes back after missing either. Nothing polls.
+ * light turns, and when the tab or the page comes back after missing either.
+ * Nothing polls.
  */
-import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { z } from "zod";
 import { joinChannel } from "@/lib/realtime/join-channel";
 import { isNewer, type TreeState } from "../model";
@@ -19,11 +20,20 @@ export function useTree(initial: TreeState, read: () => Promise<TreeResult>, spa
   const take = useCallback((next: TreeState) => setState((current) => (isNewer(current, next) ? next : current)), []);
 
   const reread = useEffectEvent(async () => {
-    const result = await read();
-    if (result.ok) take(result.data);
+    // Out of reach for a moment: what is shown stays, and the next signal or return reads again.
+    const result = await read().catch(() => null);
+    if (result?.ok) take(result.data);
   });
   const isKnown = useEffectEvent((version: number) => (state.tree?.version ?? 0) >= version);
   const isPast = useEffectEvent(() => Date.now() > Math.min(Date.parse(state.clock.next_day_at), Date.parse(state.clock.next_phase_at)));
+
+  // Next keeps a page you leave and shows it again when you return. It heard
+  // nothing meanwhile, so read again.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) void reread();
+    opened.current = true;
+  }, []);
 
   // Your partner's changes.
   useEffect(() => {

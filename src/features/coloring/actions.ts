@@ -9,8 +9,8 @@
  * - Colourings change only through the coloring_* functions, which check the
  *   caller again and join the fills of two people. Photo pages are written
  *   under RLS, by their author only.
- * - The photo itself is kept only if the person asks, as hidden media: their
- *   partner can't open it, even when the page is shared.
+ * - The photo itself is kept only if the person leaves that box ticked, as
+ *   hidden media: their partner sees it only once a shared coloring is finished.
  */
 import { after } from "next/server";
 import { getMemberContext } from "@/features/auth/context";
@@ -22,7 +22,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { ILLUSTRATIONS } from "./illustrations";
 import { fillSchema, illustrationSchema, savePageSchema, stateSchema, workIdSchema, type FillInput, type SavePageInput } from "./schemas";
 import { loadWorkState } from "./server/queries";
-import type { ColoringError, ColoringResult, WorkState } from "./types";
+import type { ColoringError, ColoringResult, SavedPage, WorkState } from "./types";
 
 const fail = (error: ColoringError, cause?: unknown): { ok: false; error: ColoringError } => {
   if (cause) logError("coloring", cause);
@@ -96,14 +96,18 @@ export async function shareWork(id: string, shared: boolean): Promise<ColoringRe
   return error ? refusal(error) : state(data);
 }
 
-/** Saves a converted photo as a page and starts colouring it. */
-export async function savePhotoPage(input: SavePageInput): Promise<ColoringResult<string>> {
+/**
+ * Saves a converted photo as a page and starts colouring it, shared if they
+ * chose so. If only the sharing fails the page is kept, private, and
+ * `shared` says so.
+ */
+export async function savePhotoPage(input: SavePageInput): Promise<ColoringResult<SavedPage>> {
   const ctx = await getMemberContext();
   if (!ctx) return fail("notSignedIn");
   const parsed = savePageSchema.safeParse(input);
   if (!parsed.success) return fail("invalidInput");
   const { supabase, member } = ctx;
-  const { title, preset, page, thumb, photo } = parsed.data;
+  const { title, preset, page, thumb, share, photo } = parsed.data;
 
   let asset: RegisteredAsset | null = null;
   if (photo) {
@@ -139,11 +143,18 @@ export async function savePhotoPage(input: SavePageInput): Promise<ColoringResul
     return refusal(startError);
   }
 
+  let shared = false;
+  if (share) {
+    const { error: shareError } = await supabase.rpc("coloring_share", { p_work: work, p_shared: true });
+    if (shareError) logError("coloring.savePhotoPage", shareError);
+    shared = !shareError;
+  }
+
   after(async () => {
     await sweepOrphanedUploads(supabase, member).catch(() => 0);
     await sweepUnusedMedia(supabase, member, "coloring").catch(() => undefined);
   });
-  return { ok: true, data: work };
+  return { ok: true, data: { id: work, shared } };
 }
 
 /** Removes a colouring of mine. A photo page goes with it, and the photo kept beside it. */
