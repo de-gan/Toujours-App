@@ -26,6 +26,7 @@
 		7A0000000000000000000015 /* News.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0000000000000000000014 /* News.swift */; };
 		7A0000000000000000000017 /* Words.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0000000000000000000016 /* Words.swift */; };
 		7A0000000000000000000019 /* Cards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0000000000000000000018 /* Cards.swift */; };
+		7A0000000000000000000040 /* LockCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A000000000000000000003F /* LockCards.swift */; };
 		7A000000000000000000001B /* Example.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A000000000000000000001A /* Example.swift */; };
 		7A000000000000000000001D /* ToujoursWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A000000000000000000001C /* ToujoursWidgets.swift */; };
 		7A000000000000000000001F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7A000000000000000000001E /* Assets.xcassets */; };
@@ -93,6 +94,7 @@
 		7A0000000000000000000014 /* News.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "News.swift"; path = "News.swift"; sourceTree = "<group>"; };
 		7A0000000000000000000016 /* Words.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Words.swift"; path = "Words.swift"; sourceTree = "<group>"; };
 		7A0000000000000000000018 /* Cards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Cards.swift"; path = "Cards.swift"; sourceTree = "<group>"; };
+		7A000000000000000000003F /* LockCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LockCards.swift"; path = "LockCards.swift"; sourceTree = "<group>"; };
 		7A000000000000000000001A /* Example.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Example.swift"; path = "Example.swift"; sourceTree = "<group>"; };
 		7A000000000000000000001C /* ToujoursWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ToujoursWidgets.swift"; path = "ToujoursWidgets.swift"; sourceTree = "<group>"; };
 		7A000000000000000000001E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "Assets.xcassets"; sourceTree = "<group>"; };
@@ -176,6 +178,7 @@
 				7A0000000000000000000014 /* News.swift */,
 				7A0000000000000000000016 /* Words.swift */,
 				7A0000000000000000000018 /* Cards.swift */,
+				7A000000000000000000003F /* LockCards.swift */,
 				7A000000000000000000001A /* Example.swift */,
 				7A000000000000000000001C /* ToujoursWidgets.swift */,
 				7A000000000000000000001E /* Assets.xcassets */,
@@ -326,6 +329,7 @@
 				7A0000000000000000000015 /* News.swift in Sources */,
 				7A0000000000000000000017 /* Words.swift in Sources */,
 				7A0000000000000000000019 /* Cards.swift in Sources */,
+				7A0000000000000000000040 /* LockCards.swift in Sources */,
 				7A000000000000000000001B /* Example.swift in Sources */,
 				7A000000000000000000001D /* ToujoursWidgets.swift in Sources */,
 			);

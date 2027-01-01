@@ -145,12 +145,12 @@ struct DistanceFace: View {
                             .overlay(alignment: .bottomLeading) { Dot(tone: "Sage") }.overlay(alignment: .bottomTrailing) { Dot(tone: "Clay") }
                             .padding(.bottom, 6)
                         HStack(alignment: .top) {
-                            City(name: distance.mine, tone: "Sage")
+                            City(name: words.city(distance.mine), tone: "Sage")
                             Spacer(minLength: 12)
-                            City(name: distance.theirs, tone: "Clay")
+                            City(name: words.city(distance.theirs), tone: "Clay")
                         }
                     } else {
-                        VStack(alignment: .leading, spacing: 2) { City(name: distance.mine, tone: "Sage"); City(name: distance.theirs, tone: "Clay") }.padding(.top, 6)
+                        VStack(alignment: .leading, spacing: 2) { City(name: words.city(distance.mine), tone: "Sage"); City(name: words.city(distance.theirs), tone: "Clay") }.padding(.top, 6)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -165,9 +165,8 @@ struct DistanceFace: View {
     private struct City: View {
         let name: String
         let tone: String
-        /// "Lyon, France" is "Lyon" here.
         var body: some View {
-            Text(name.split(separator: ",").first.map(String.init) ?? name).font(Type.label()).foregroundStyle(Color(tone)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(name).font(Type.label()).foregroundStyle(Color(tone)).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 
