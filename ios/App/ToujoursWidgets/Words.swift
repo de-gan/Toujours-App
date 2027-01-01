@@ -18,6 +18,7 @@ struct Words {
     var affirmation: String { say("Today’s words", "Les mots du jour") }
     var distance: String { say("Between you", "Entre vous") }
     func days(_ count: Int) -> String { french ? (count == 1 ? "jour" : "jours") : (count == 1 ? "day" : "days") }
+    func hours(_ count: Int) -> String { french ? (count == 1 ? "heure" : "heures") : (count == 1 ? "hour" : "hours") }
     var today: String { say("Today", "Aujourd’hui") }
     var now: String { say("Now", "En ce moment") }
 
@@ -50,6 +51,9 @@ struct Words {
         style.timeZone = TimeZone(identifier: zone) ?? .current
         return date.formatted(style)
     }
+
+    /// "Lyon, France" is "Lyon" here.
+    func city(_ label: String) -> String { label.split(separator: ",").first.map(String.init) ?? label }
 
     func length(_ distance: News.Distance) -> (value: String, unit: String) {
         let miles = distance.unit == "mi"

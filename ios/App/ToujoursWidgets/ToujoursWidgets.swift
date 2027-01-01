@@ -54,44 +54,60 @@ private func link(_ path: String) -> URL? {
 private struct Frame<Face: View>: View {
     @Environment(\.widgetFamily) private var family
     let path: String
+    let subject: LockSubject
+    let entry: Entry
     @ViewBuilder let face: (Bool) -> Face
     var body: some View {
-        face(family == .systemMedium).widgetURL(link(path)).containerBackground(Color("Paper"), for: .widget)
+        switch family {
+        case .accessoryCircular: lock(.circle)
+        case .accessoryRectangular: lock(.rectangle)
+        case .accessoryInline: lock(.line)
+        default: face(family == .systemMedium).widgetURL(link(path)).containerBackground(Color("Paper"), for: .widget)
+        }
+    }
+
+    private func lock(_ shape: LockShape) -> some View {
+        LockFace(subject: subject, situation: entry.situation, now: entry.date, shape: shape)
+            .widgetURL(link(path)).containerBackground(.clear, for: .widget)
     }
 }
+
+private let everywhere: [WidgetFamily] = [.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline]
 
 struct MoodWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "mood", provider: Provider()) { entry in
-            Frame(path: "/together/check-ins") { MoodFace(situation: entry.situation, now: entry.date, wide: $0) }
+            Frame(path: "/together/check-ins", subject: .mood, entry: entry) { MoodFace(situation: entry.situation, now: entry.date, wide: $0) }
         }
-        .configurationDisplayName("mood.name").description("mood.description").supportedFamilies([.systemSmall, .systemMedium])
+        .configurationDisplayName("mood.name").description("mood.description").supportedFamilies(everywhere)
     }
 }
 
 struct CountdownWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "countdown", provider: Provider()) { entry in
-            Frame(path: "/") { CountdownFace(situation: entry.situation, now: entry.date, wide: $0) }
+            Frame(path: "/", subject: .countdown, entry: entry) { CountdownFace(situation: entry.situation, now: entry.date, wide: $0) }
         }
-        .configurationDisplayName("countdown.name").description("countdown.description").supportedFamilies([.systemSmall, .systemMedium])
+        .configurationDisplayName("countdown.name").description("countdown.description").supportedFamilies(everywhere)
     }
 }
 
 struct DistanceWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "distance", provider: Provider()) { entry in
-            Frame(path: "/together") { DistanceFace(situation: entry.situation, wide: $0) }
+            Frame(path: "/together", subject: .distance, entry: entry) { DistanceFace(situation: entry.situation, wide: $0) }
         }
-        .configurationDisplayName("distance.name").description("distance.description").supportedFamilies([.systemSmall, .systemMedium])
+        .configurationDisplayName("distance.name").description("distance.description").supportedFamilies(everywhere)
     }
 }
 
 struct AffirmationWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "affirmation", provider: Provider()) { entry in
-            Frame(path: "/") { AffirmationFace(situation: entry.situation, now: entry.date, wide: $0) }
+            Frame(path: "/", subject: .affirmation, entry: entry) { AffirmationFace(situation: entry.situation, now: entry.date, wide: $0) }
         }
-        .configurationDisplayName("affirmation.name").description("affirmation.description").supportedFamilies([.systemSmall, .systemMedium])
+        .configurationDisplayName("affirmation.name").description("affirmation.description")
+        // A sentence fits neither a circle nor the line above the clock.
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }

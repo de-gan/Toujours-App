@@ -101,6 +101,7 @@ extension News.Countdown {
         let days = max(0, Int(startAt.timeIntervalSince(date) / 86_400))
         let each = (0...3).map { startAt.addingTimeInterval(-86_400 * Double(days - $0)) }.filter { $0 <= startAt }
         let over = calendar().dateInterval(of: .day, for: startAt)?.end
-        return each + [startAt, over, endAt].compactMap { $0 }
+        let hours = (1...23).map { startAt.addingTimeInterval(-3600 * Double($0)) }
+        return each + hours + [startAt, over, endAt].compactMap { $0 }
     }
 }
